@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b0912">
-<title>VORTYX EMPIRE</title>
+<title>VORTYX AGENCY</title>
 
 <style>
 :root{
@@ -325,7 +325,7 @@ tr:last-child td{border-bottom:0}
   </button>
 
   <div style="margin-top:28px;padding:12px;border-top:1px solid var(--border)">
-    <div style="font-size:10px;color:var(--muted)">VORTYX EMPIRE</div>
+    <div style="font-size:10px;color:var(--muted)">VORTYX AGENCY</div>
     <div style="font-size:11px;color:var(--gold);margin-top:5px">Romania · Germany</div>
   </div>
 </aside>
@@ -723,10 +723,10 @@ tr:last-child td{border-bottom:0}
     <section class="module" id="module-settings">
       <div class="section">
         <div class="section-title">Settings</div>
-        <div class="page-sub">Configurarea VORTYX EMPIRE</div>
+        <div class="page-sub">Configurarea VORTYX AGENCY</div>
         <div class="section">
           <div class="section-title">Identitate agenție</div>
-          <div class="form-row"><label>Nume aplicație</label><input class="field" value="VORTYX EMPIRE" disabled></div>
+          <div class="form-row"><label>Nume aplicație</label><input class="field" value="VORTYX AGENCY" disabled></div>
           <div class="form-row"><label>Piețe</label><input class="field" value="România · Germania" disabled></div>
           <div class="form-row"><label>Temă</label><input class="field" value="Matte Black · Royal Purple · Restrained Gold" disabled></div>
         </div>
@@ -748,7 +748,7 @@ tr:last-child td{border-bottom:0}
 <div class="toast" id="toast"></div>
 
 <script>
-/* VORTYX EMPIRE – aplicație frontend nouă
+/* VORTYX AGENCY – aplicație frontend nouă
    Datele de mai jos sunt locale, până la conectarea backendului original.
 */
 
@@ -1017,7 +1017,7 @@ function saveContact(id){
   closeModal();renderAll();
 }
 /* =========================================================
-   VORTYX EMPIRE – PARTEA 2
+   VORTYX AGENCY – PARTEA 2
    IMPORT BACKSTAGE · ISTORIC · BACKUP · EXPORT
 ========================================================= */
 
@@ -1216,6 +1216,32 @@ function backstageManagerId(agentName,country){
   }else if(manager.country==="ALL"&&country) manager.country=country;
   return manager.id;
 }
+async function vortyxSyncBackstageCreatorToSupabase(creator){
+  if(!window.vortyxSupabase) throw new Error("Supabase nu este conectat. Autentifică-te și încearcă din nou.");
+  const username=String(creator.username||creator.tiktok_username||"").trim().replace(/^@/,"");
+  if(!username) throw new Error("Creator Backstage fără username TikTok.");
+  const payload={
+    full_name:String(creator.name||creator.full_name||username).trim(),
+    tiktok_username:username,
+    country:String(creator.country||"RO").trim()
+  };
+  const found=await window.vortyxSupabase.from("creators")
+    .select("id,tiktok_username").ilike("tiktok_username",username).limit(2);
+  if(found.error) throw found.error;
+  if((found.data||[]).length>1) throw new Error("Username-ul @"+username+" apare de mai multe ori în public.creators. Corectează duplicatele înainte de sincronizare.");
+  if((found.data||[]).length===1){
+    const result=await window.vortyxSupabase.from("creators").update(payload)
+      .eq("id",found.data[0].id).select("id").single();
+    if(result.error) throw result.error;
+    creator.supabaseId=result.data.id;
+    return "updated";
+  }
+  const result=await window.vortyxSupabase.from("creators").insert(payload).select("id").single();
+  if(result.error) throw result.error;
+  creator.supabaseId=result.data.id;
+  return "inserted";
+}
+
 async function importBackstageFromCreators(){
   const input=document.getElementById("backstageFile");
   const file=input?.files?.[0];
@@ -1251,6 +1277,7 @@ async function importBackstageFromCreators(){
       throw new Error("Nu am identificat coloana «Numele de utilizator al creatorului» / Username. Verifică exportul Backstage.");
     if(cols.diamonds<0)throw new Error("Lipsește coloana «Diamante» din raportul Backstage.");
     let added=0,updated=0,skipped=0,managerCreated=0;
+    const importedCreators=[];
     const previousMonth=backstagePreviousMonth(month);
     const importedAt=new Date().toISOString();
     for(const row of rows.slice(headerIndex+1)){
@@ -1284,6 +1311,7 @@ async function importBackstageFromCreators(){
         if(!existed)managerCreated++;
       }else if(!priorManager)creator.managerId="";
       creator.lastBackstageImport=importedAt;
+      importedCreators.push(creator);
       const previousValues={
         diamonds:backstageNumber(get("previousDiamonds")),
         liveMinutes:backstageDurationMinutes(get("previousDuration")),
@@ -1294,11 +1322,20 @@ async function importBackstageFromCreators(){
         diamonds:creator.diamonds,liveMinutes:creator.liveMinutes,liveDays:creator.liveDays
       },country);
     }
+    let syncedNew=0,syncedUpdated=0;
+    for(const creator of importedCreators){
+      try{
+        const result=await vortyxSyncBackstageCreatorToSupabase(creator);
+        if(result==="inserted")syncedNew++;else syncedUpdated++;
+      }catch(syncError){
+        throw new Error("Creatorul @"+creator.username+" a fost importat local, dar sincronizarea în public.creators a eșuat: "+syncError.message);
+      }
+    }
     saveState();
     addActivity("Import Backstage "+country+": "+added+" noi, "+updated+" actualizați");
     renderAll();
-    status.textContent=`Import finalizat: ${added} creatori noi · ${updated} actualizați · ${skipped} ignorați · ${managerCreated} manageri noi identificați.`;
-    notify("Import Backstage finalizat cu succes.");
+    status.textContent=`Import finalizat: ${added} creatori noi · ${updated} actualizați · ${skipped} ignorați · ${managerCreated} manageri noi · ${syncedNew} noi + ${syncedUpdated} actualizați în Supabase.`;
+    notify("Import Backstage și sincronizare Supabase finalizate.");
   }catch(error){
     console.error("Import Backstage Creators Agency:",error);
     status.textContent="EROARE IMPORT: "+error.message;
@@ -1561,7 +1598,7 @@ function exportContacts(){
 
 function exportBackup(){
   const backup={
-    application:"VORTYX EMPIRE",
+    application:"VORTYX AGENCY",
     version:"1.0.0",
     exportedAt:new Date().toISOString(),
     data:state
@@ -1698,7 +1735,7 @@ validateLocalData();
 addBackupControls();
 renderAll();
 
-console.log("VORTYX EMPIRE frontend initialized.");
+console.log("VORTYX AGENCY frontend initialized.");
 </script>
 <style>
 #vortyxAuth{
@@ -1787,7 +1824,7 @@ console.log("VORTYX EMPIRE frontend initialized.");
 
 <script>
 /* =====================================================
-   VORTYX EMPIRE – SUPABASE AUTHENTICATION
+   VORTYX AGENCY – SUPABASE AUTHENTICATION
    Configurează valorile reale ale proiectului.
 ===================================================== */
 
@@ -2081,7 +2118,7 @@ vortyxInitializeAuth();
 </body>
 <script>
 /* =========================================================
-   VORTYX EMPIRE – PARTEA 3
+   VORTYX AGENCY – PARTEA 3
    MODULE OPERAȚIONALE
 ========================================================= */
 
@@ -2373,8 +2410,8 @@ async function vortyxLoadMatchesFromSupabase(){
 
   const {data:rows,error} = await window.vortyxSupabase
     .from("matches")
-    .select("id,creator_one_id,creator_two_id,requested_tiktok_username,scheduled_at,country,language,status")
-    .order("scheduled_at",{ascending:true});
+    .select("id,creator_one_id,creator_two_id,requested_tiktok_username,opponent_tiktok_username,opponent_profile_url,scheduled_at,country,language,status,score_creator_one,score_creator_two,telegram_chat_id,confirmed_at,telegram_notified_at")
+    .order("scheduled_at",{ascending:true,nullsFirst:true});
   if(error) throw error;
 
   const ids = [...new Set((rows||[]).flatMap(row => [row.creator_one_id,row.creator_two_id]).filter(Boolean))];
@@ -2382,7 +2419,7 @@ async function vortyxLoadMatchesFromSupabase(){
   if(ids.length){
     const {data:creatorRows,error:creatorError} = await window.vortyxSupabase
       .from("creators")
-      .select("id,full_name,tiktok_username")
+      .select("id,full_name,tiktok_username,country,language")
       .in("id",ids);
     if(creatorError) console.warn("Nu s-au putut încărca numele creatorilor pentru Match Center:",creatorError);
     (creatorRows||[]).forEach(creator => { remoteMatchCreators[String(creator.id)] = creator; });
@@ -2391,14 +2428,23 @@ async function vortyxLoadMatchesFromSupabase(){
   remoteMatches = (rows||[]).map(row => {
     const first = remoteMatchCreators[String(row.creator_one_id)] || {};
     const second = remoteMatchCreators[String(row.creator_two_id)] || {};
+    const externalUsername = String(row.opponent_tiktok_username || "").replace(/^@/,"");
+    const opponentUsername = externalUsername || String(second.tiktok_username || "").replace(/^@/,"");
     return {
       id:String(row.id),
+      creatorOneId:row.creator_one_id || null,
+      creatorTwoId:row.creator_two_id || null,
+      requestedUsername:String(row.requested_tiktok_username || first.tiktok_username || "").replace(/^@/,""),
       creatorName:first.full_name || first.tiktok_username || (row.creator_one_id ? "Creator " + String(row.creator_one_id).slice(0,8) : "Solicitare Telegram"),
-      opponent:second.full_name || second.tiktok_username || row.requested_tiktok_username || "În așteptare asignare",
+      opponent:externalUsername ? "@"+externalUsername : (second.full_name || second.tiktok_username || (row.creator_two_id ? "Creator 2" : "Așteaptă adversar")),
+      opponentProfileUrl:row.opponent_profile_url || (opponentUsername ? "https://www.tiktok.com/@"+opponentUsername : ""),
       date:row.scheduled_at || "",
       status:row.status || "pending",
-      scoreCreator:null,
-      scoreOpponent:null,
+      scoreCreator:row.score_creator_one,
+      scoreOpponent:row.score_creator_two,
+      telegramChatId:row.telegram_chat_id || "",
+      telegramNotifiedAt:row.telegram_notified_at || "",
+      confirmedAt:row.confirmed_at || "",
       link:"",
       remote:true,
       country:row.country || ""
@@ -2450,44 +2496,203 @@ async function vortyxFindMatchCreator(usernameOrName){
   return {data:Array.isArray(result.data)&&result.data.length?result.data[0]:null,error:null};
 }
 
+function vortyxCleanMatchUsername(value){
+  return String(value||"").trim()
+    .replace(/^https?:\/\/(www\.)?tiktok\.com\/@?/i,"")
+    .replace(/^@/,"").replace(/[?#].*$/,"").replace(/\/.*$/,"").trim();
+}
+
+async function vortyxFindMatchCreatorExact(username){
+  const clean=vortyxCleanMatchUsername(username);
+  if(!clean) return {data:null,error:null};
+  const result=await window.vortyxSupabase
+    .from("creators")
+    .select("id,full_name,tiktok_username,country,language")
+    .ilike("tiktok_username",clean)
+    .limit(2);
+  if(result.error) return result;
+  const rows=result.data||[];
+  if(rows.length>1) return {data:null,error:new Error("Există mai mulți creatori cu acest username în public.creators. Corectează duplicatele înainte de confirmare.")};
+  return {data:rows[0]||null,error:null};
+}
+
+function vortyxToggleOpponentFields(){
+  const type=document.getElementById("matchOpponentType")?.value||"agency";
+  const agency=document.getElementById("matchOpponentAgencyWrap");
+  const external=document.getElementById("matchOpponentExternalWrap");
+  if(agency) agency.style.display=type==="agency"?"block":"none";
+  if(external) external.style.display=type==="external"?"block":"none";
+}
+
+async function openConfirmTelegramMatchModal(id){
+  const match=remoteMatches.find(m=>String(m.id)===String(id));
+  if(!match){notify("Solicitarea nu mai este în lista online. Reîncarcă Match Center.");return;}
+  if(!match.requestedUsername){
+    notify("Solicitarea nu conține username-ul creatorului din Telegram.");return;
+  }
+  if(!window.vortyxSupabase||!vortyxSession){
+    notify("Autentifică-te pentru a confirma solicitarea.");return;
+  }
+  try{
+    const localFirst=state.creators.find(c=>
+      vortyxCleanMatchUsername(c.username||c.tiktok_username||"").toLowerCase()===
+      vortyxCleanMatchUsername(match.requestedUsername).toLowerCase()
+    );
+    if(!localFirst){
+      notify("Creatorul @"+match.requestedUsername+" nu apare în lista Creatori Agenție importată din Backstage. Solicitarea nu poate fi confirmată.");
+      return;
+    }
+    const firstResult=await vortyxFindMatchCreatorExact(match.requestedUsername);
+    if(firstResult.error) throw firstResult.error;
+    if(!firstResult.data){
+      notify("Creatorul @"+match.requestedUsername+" nu a fost găsit în public.creators. Verifică sincronizarea Backstage cu Supabase.");
+      return;
+    }
+    const first=firstResult.data;
+    const available=state.creators.filter(c=>{
+      const username=String(c.username||c.tiktok_username||"").replace(/^@/,"").toLowerCase();
+      return username && username!==String(first.tiktok_username||"").replace(/^@/,"").toLowerCase();
+    });
+    openModal(`
+      <h2>Confirmă solicitarea Telegram</h2>
+      <p class="page-sub">Solicitarea existentă va fi actualizată. Nu se creează un al doilea meci.</p>
+      <div class="card" style="margin:12px 0">
+        <div class="stat-label">CREATOR 1 · SOLICITANT</div>
+        <strong>${escapeHTML(first.full_name||first.tiktok_username||match.requestedUsername)}</strong>
+        <div class="stat-note">@${escapeHTML(String(first.tiktok_username||match.requestedUsername).replace(/^@/,""))}</div>
+      </div>
+      <div class="form-row">
+        <label>Tip adversar</label>
+        <select id="matchOpponentType" class="field" onchange="vortyxToggleOpponentFields()">
+          <option value="agency">Creator din Creatori Agenție</option>
+          <option value="external">Adversar extern – username introdus manual</option>
+        </select>
+      </div>
+      <div class="form-row" id="matchOpponentAgencyWrap">
+        <label>Creator 2 · din Creatori Agenție</label>
+        <select id="matchOpponentAgency" class="field">
+          <option value="">Selectează adversarul</option>
+          ${available.map(c=>`<option value="${escapeHTML(c.username||c.tiktok_username||"")}">${escapeHTML(c.name||c.full_name||c.username||c.tiktok_username)} · @${escapeHTML(String(c.username||c.tiktok_username||"").replace(/^@/,""))}</option>`).join("")}
+        </select>
+      </div>
+      <div class="form-row" id="matchOpponentExternalWrap" style="display:none">
+        <label>Username TikTok adversar extern</label>
+        <input id="matchOpponentExternal" class="field" placeholder="@username sau link profil TikTok">
+        <div class="stat-note">Adversarul extern nu va fi adăugat în Creatori Agenție.</div>
+      </div>
+      <div class="form-row">
+        <label>Data meciului</label>
+        <input id="matchDate" class="field" type="date">
+      </div>
+      <div class="form-row">
+        <label>Ora meciului</label>
+        <input id="matchTime" class="field" type="time">
+      </div>
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="closeModal()">Anulează</button>
+        <button class="btn" id="confirmTelegramMatchButton" onclick="confirmTelegramMatch('${escapeHTML(match.id)}','${escapeHTML(match.requestedUsername)}')">Confirmă meciul</button>
+      </div>
+    `);
+  }catch(error){
+    console.error("Deschidere confirmare solicitare Telegram:",error);
+    notify("Nu s-a putut pregăti confirmarea: "+(error.message||"eroare"));
+  }
+}
+
+async function confirmTelegramMatch(matchId,requestedUsername){
+  const date=document.getElementById("matchDate")?.value||"";
+  const time=document.getElementById("matchTime")?.value||"";
+  const opponentType=document.getElementById("matchOpponentType")?.value||"agency";
+  const agencyUsername=document.getElementById("matchOpponentAgency")?.value||"";
+  const externalInput=document.getElementById("matchOpponentExternal")?.value||"";
+  if(!date||!time){notify("Selectează data și ora meciului.");return;}
+  const localDateTime=new Date(date+"T"+time);
+  if(Number.isNaN(localDateTime.getTime())||localDateTime.getTime()<=Date.now()){
+    notify("Data și ora meciului trebuie să fie valide și în viitor.");return;
+  }
+  const button=document.getElementById("confirmTelegramMatchButton");
+  if(button){button.disabled=true;button.textContent="SE CONFIRMĂ...";}
+  try{
+    if(!window.vortyxSupabase||!vortyxSession?.access_token) throw new Error("Sesiunea Supabase nu este activă. Autentifică-te din nou.");
+    const firstResult=await vortyxFindMatchCreatorExact(requestedUsername);
+    if(firstResult.error) throw firstResult.error;
+    const first=firstResult.data;
+    if(!first) throw new Error("Creatorul solicitant nu există în Creatori Agenție / public.creators.");
+    let second=null, externalUsername="";
+    if(opponentType==="agency"){
+      if(!agencyUsername) throw new Error("Selectează adversarul din Creatori Agenție.");
+      const secondResult=await vortyxFindMatchCreatorExact(agencyUsername);
+      if(secondResult.error) throw secondResult.error;
+      second=secondResult.data;
+      if(!second) throw new Error("Adversarul selectat nu există în public.creators. Verifică sincronizarea Backstage.");
+      if(String(first.id)===String(second.id)) throw new Error("Creatorii trebuie să fie diferiți.");
+    }else{
+      externalUsername=vortyxCleanMatchUsername(externalInput);
+      if(!/^[A-Za-z0-9._]{2,24}$/.test(externalUsername)) throw new Error("Username TikTok invalid. Introdu @username sau linkul profilului.");
+    }
+    const response=await fetch("https://vortyx-ai-engine-2026.aquarium-reef12.workers.dev/api/matches/confirm",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+vortyxSession.access_token
+      },
+      body:JSON.stringify({
+        match_id:String(matchId),
+        creator_one_id:first.id,
+        opponent_type:opponentType,
+        creator_two_id:second?.id||null,
+        opponent_tiktok_username:externalUsername||null,
+        scheduled_at:localDateTime.toISOString()
+      })
+    });
+    let result={};
+    try{result=await response.json();}catch(_){}
+    if(!response.ok||result.ok===false) throw new Error(result.error||("Worker a răspuns cu HTTP "+response.status));
+    closeModal();
+    await vortyxLoadMatchesFromSupabase();
+    if(result.telegram_notified===true){
+      notify("Meci confirmat. Creatorul a primit notificarea Telegram cu adversarul și ora.");
+    }else{
+      notify(result.warning||"Meciul a fost confirmat în Supabase. Notificarea Telegram nu a fost trimisă.");
+    }
+  }catch(error){
+    console.error("Confirmare meci Telegram:",error);
+    notify("Nu s-a putut confirma meciul: "+(error.message||"eroare necunoscută"));
+    if(button){button.disabled=false;button.textContent="Confirmă meciul";}
+  }
+}
+
 function openMatchModal(){
   openModal(`
     <h2>Adaugă Match</h2>
-
     <div class="form-row">
-      <label>Creatorul tău</label>
+      <label>Creator 1 · Creatori Agenție</label>
       <select id="matchCreator" class="field">
         <option value="">Selectează creator</option>
-        ${state.creators.map(c=>`
-          <option value="${c.id}">${escapeHTML(c.name)} (${escapeHTML(c.country||"")})</option>
-        `).join("")}
+        ${state.creators.map(c=>`<option value="${escapeHTML(c.username||c.tiktok_username||"")}">${escapeHTML(c.name||c.full_name||c.username||c.tiktok_username)} (${escapeHTML(c.country||"")})</option>`).join("")}
       </select>
     </div>
-
     <div class="form-row">
-      <label>Adversar / colaborator</label>
-      <input id="matchOpponent" class="field" placeholder="@username">
+      <label>Tip adversar</label>
+      <select id="matchOpponentType" class="field" onchange="vortyxToggleOpponentFields()">
+        <option value="agency">Creator din Creatori Agenție</option>
+        <option value="external">Adversar extern – username introdus manual</option>
+      </select>
     </div>
-
-    <div class="form-row">
-      <label>Data meciului</label>
-      <input id="matchDate" class="field" type="date">
+    <div class="form-row" id="matchOpponentAgencyWrap">
+      <label>Creator 2 · Creatori Agenție</label>
+      <select id="matchOpponentAgency" class="field">
+        <option value="">Selectează adversarul</option>
+        ${state.creators.map(c=>`<option value="${escapeHTML(c.username||c.tiktok_username||"")}">${escapeHTML(c.name||c.full_name||c.username||c.tiktok_username)} · @${escapeHTML(String(c.username||c.tiktok_username||"").replace(/^@/,""))}</option>`).join("")}
+      </select>
     </div>
-    <div class="form-row">
-      <label>Ora meciului</label>
-      <input id="matchTime" class="field" type="time">
+    <div class="form-row" id="matchOpponentExternalWrap" style="display:none">
+      <label>Username TikTok adversar extern</label>
+      <input id="matchOpponentExternal" class="field" placeholder="@username sau link profil TikTok">
+      <div class="stat-note">Adversarul extern nu va fi adăugat în Creatori Agenție.</div>
     </div>
-
-    <div class="form-row">
-      <label>Platformă / link</label>
-      <input id="matchLink" class="field" placeholder="Link LIVE sau TikTok">
-    </div>
-
-    <div class="form-row">
-      <label>Observații</label>
-      <textarea id="matchNotes" class="field" style="width:100%;min-height:70px"></textarea>
-    </div>
-
+    <div class="form-row"><label>Data meciului</label><input id="matchDate" class="field" type="date"></div>
+    <div class="form-row"><label>Ora meciului</label><input id="matchTime" class="field" type="time"></div>
     <div class="modal-actions">
       <button class="btn secondary" onclick="closeModal()">Anulează</button>
       <button class="btn" onclick="saveMatch()">Salvează Match</button>
@@ -2496,92 +2701,73 @@ function openMatchModal(){
 }
 
 async function saveMatch(){
-  const creatorId=document.getElementById("matchCreator")?.value;
-  const opponent=document.getElementById("matchOpponent")?.value.trim();
+  const creatorUsername=document.getElementById("matchCreator")?.value||"";
   const date=document.getElementById("matchDate")?.value||"";
   const time=document.getElementById("matchTime")?.value||"";
-
-  if(!creatorId||!opponent){
-    notify("Alege creatorul și completează username-ul TikTok al adversarului.");
-    return;
+  const opponentType=document.getElementById("matchOpponentType")?.value||"agency";
+  const agencyUsername=document.getElementById("matchOpponentAgency")?.value||"";
+  const externalInput=document.getElementById("matchOpponentExternal")?.value||"";
+  if(!creatorUsername){notify("Selectează Creator 1 din Creatori Agenție.");return;}
+  if(!date||!time){notify("Selectează data și ora meciului.");return;}
+  const localDateTime=new Date(date+"T"+time);
+  if(Number.isNaN(localDateTime.getTime())||localDateTime.getTime()<=Date.now()){
+    notify("Data și ora meciului trebuie să fie valide și în viitor.");return;
   }
-  if(!date||!time){
-    notify("Selectează data și ora meciului.");
-    return;
-  }
-  if(!window.vortyxSupabase || !vortyxSession){
-    notify("Autentifică-te în VORTYX EMPIRE pentru a salva meciul online.");
-    return;
-  }
-
-  const creator=state.creators.find(c=>String(c.id)===String(creatorId));
-  if(!creator){notify("Creatorul selectat nu mai există în lista locală.");return;}
-  const creatorUsername=String(creator.username||creator.tiktok_username||"").trim().replace(/^@/,"");
-  if(!creatorUsername){
-    notify("Creatorul selectat nu are username TikTok. Completează username-ul în profilul creatorului.");
-    return;
-  }
-
-  const localDateTime=date+"T"+time;
-  const parsedDate=new Date(localDateTime);
-  if(Number.isNaN(parsedDate.getTime()) || parsedDate.getTime()<=Date.now()){
-    notify("Data și ora meciului trebuie să fie valide și în viitor.");
-    return;
-  }
-
-  const saveButton=document.querySelector("#modalContent button.btn:not(.secondary)");
-  if(saveButton){saveButton.disabled=true;saveButton.textContent="SE SALVEAZĂ...";}
+  if(!window.vortyxSupabase||!vortyxSession){notify("Autentifică-te în VORTYX AGENCY pentru a salva meciul online.");return;}
+  const button=document.querySelector("#modalContent button.btn:not(.secondary)");
+  if(button){button.disabled=true;button.textContent="SE SALVEAZĂ...";}
   try{
-    const firstResult=await vortyxFindMatchCreator(creatorUsername);
+    const firstResult=await vortyxFindMatchCreatorExact(creatorUsername);
     if(firstResult.error) throw firstResult.error;
-    const secondResult=await vortyxFindMatchCreator(opponent);
-    if(secondResult.error) throw secondResult.error;
     const first=firstResult.data;
-    const second=secondResult.data;
-
-    if(!first){
-      throw new Error("Creatorul selectat nu există încă în tabela public.creators folosită de Telegram. Verifică username-ul sau sincronizarea creatorilor.");
+    if(!first) throw new Error("Creatorul selectat nu există în tabela public.creators. Verifică sincronizarea Backstage.");
+    let second=null, externalUsername="";
+    if(opponentType==="agency"){
+      if(!agencyUsername) throw new Error("Selectează Creator 2 din Creatori Agenție.");
+      const secondResult=await vortyxFindMatchCreatorExact(agencyUsername);
+      if(secondResult.error) throw secondResult.error;
+      second=secondResult.data;
+      if(!second) throw new Error("Adversarul selectat nu există în public.creators.");
+      if(String(first.id)===String(second.id)) throw new Error("Creatorii trebuie să fie diferiți.");
+    }else{
+      externalUsername=vortyxCleanMatchUsername(externalInput);
+      if(!/^[A-Za-z0-9._]{2,24}$/.test(externalUsername)) throw new Error("Username TikTok invalid. Introdu @username sau linkul profilului.");
     }
-    if(!second){
-      throw new Error("Adversarul @"+opponent.replace(/^@/,"")+" nu există în tabela public.creators. Adaugă/sincronizează creatorul înainte de programarea meciului.");
-    }
-    if(String(first.id)===String(second.id)){
-      throw new Error("Creatorii trebuie să fie diferiți.");
-    }
-
-    const scheduledAt=new Date(parsedDate.getTime()).toISOString();
-    const {data,error}=await window.vortyxSupabase
-      .from("matches")
-      .insert({
-        creator_one_id:first.id,
-        creator_two_id:second.id,
-        requested_tiktok_username:null,
-        scheduled_at:scheduledAt,
-        country:first.country||second.country||creator.country||null,
-        language:first.language||second.language||null,
-        status:"scheduled"
-      })
-      .select("id")
-      .single();
+    const insertRow={
+      creator_one_id:first.id,
+      creator_two_id:opponentType==="agency"?second.id:null,
+      opponent_tiktok_username:opponentType==="external"?externalUsername:null,
+      opponent_profile_url:opponentType==="external"?"https://www.tiktok.com/@"+externalUsername:null,
+      requested_tiktok_username:null,
+      scheduled_at:localDateTime.toISOString(),
+      country:first.country||second?.country||null,
+      language:first.language||second?.language||null,
+      status:"scheduled"
+    };
+    const {data,error}=await window.vortyxSupabase.from("matches").insert(insertRow).select("id").single();
     if(error) throw error;
     if(!data?.id) throw new Error("Supabase nu a confirmat salvarea meciului.");
-
-    addActivity("Match programat online: "+(first.full_name||first.tiktok_username)+" vs "+(second.full_name||second.tiktok_username));
+    addActivity("Match programat online: "+(first.full_name||first.tiktok_username)+" vs "+(opponentType==="external"?"@"+externalUsername:(second.full_name||second.tiktok_username)));
     closeModal();
     await vortyxLoadMatchesFromSupabase();
-    notify("Meci programat și salvat online. Va apărea și în Telegram.");
+    notify("Meciul a fost salvat online.");
   }catch(error){
     console.error("Salvare Match în Supabase:",error);
     notify("Meciul nu a fost salvat: "+(error.message||"eroare Supabase"));
-    if(saveButton){saveButton.disabled=false;saveButton.textContent="Salvează Match";}
+    if(button){button.disabled=false;button.textContent="Salvează Match";}
   }
 }
 
+function vortyxFindMatchById(id){
+  return remoteMatches.find(m=>String(m.id)===String(id)) ||
+    (Array.isArray(state.matches)?state.matches.find(m=>String(m.id)===String(id)):null);
+}
+
 function openMatchScoreModal(id){
-  const match=state.matches.find(m=>m.id===id);
+  const match=vortyxFindMatchById(id);
   if(!match)return;
-  const first=Number.isFinite(Number(match.scoreCreator))?match.scoreCreator:"";
-  const second=Number.isFinite(Number(match.scoreOpponent))?match.scoreOpponent:"";
+  const first=match.scoreCreator??"";
+  const second=match.scoreOpponent??"";
   openModal(`
     <h2>Rezultatul Match-ului</h2>
     <p class="page-sub" style="margin-bottom:16px">Introdu punctele obținute de fiecare creator în TikTok LIVE Match.</p>
@@ -2595,33 +2781,51 @@ function openMatchScoreModal(id){
     </div>
     <div class="modal-actions">
       <button class="btn secondary" onclick="closeModal()">Anulează</button>
-      <button class="btn" onclick="saveMatchScore('${match.id}')">Salvează punctajul</button>
+      <button class="btn" id="saveMatchScoreButton" onclick="saveMatchScore('${escapeHTML(match.id)}')">Salvează punctajul</button>
     </div>
   `);
 }
 
-function saveMatchScore(id){
-  const match=state.matches.find(m=>m.id===id);
+async function saveMatchScore(id){
+  const match=vortyxFindMatchById(id);
   if(!match)return;
   const first=document.getElementById("matchScoreCreator")?.value.trim();
   const second=document.getElementById("matchScoreOpponent")?.value.trim();
-  if(first===""||second===""){
-    notify("Completează punctajul ambilor creatori.");
-    return;
-  }
+  if(first===""||second===""){notify("Completează punctajul ambilor creatori.");return;}
   const score1=Number(first), score2=Number(second);
   if(!Number.isSafeInteger(score1)||!Number.isSafeInteger(score2)||score1<0||score2<0){
-    notify("Punctajele trebuie să fie numere întregi pozitive.");
-    return;
+    notify("Punctajele trebuie să fie numere întregi pozitive.");return;
   }
-  match.scoreCreator=score1;
-  match.scoreOpponent=score2;
-  match.status="Finalizat";
-  match.resultSavedAt=new Date().toISOString();
-  saveState();
-  closeModal();
-  renderMatches();
-  notify("Punctajul meciului a fost salvat.");
+  const button=document.getElementById("saveMatchScoreButton");
+  if(button){button.disabled=true;button.textContent="SE SALVEAZĂ...";}
+  try{
+    if(match.remote){
+      if(!window.vortyxSupabase||!vortyxSession) throw new Error("Sesiunea Supabase nu este activă.");
+      const {data,error}=await window.vortyxSupabase.from("matches")
+        .update({score_creator_one:score1,score_creator_two:score2})
+        .eq("id",id).select("id");
+      if(error) throw error;
+      if(!Array.isArray(data)||data.length!==1) throw new Error("Supabase nu a confirmat salvarea punctajului. Verifică politica RLS UPDATE pentru matches.");
+      match.scoreCreator=score1;
+      match.scoreOpponent=score2;
+      closeModal();
+      renderMatches();
+      notify("Punctajul a fost salvat online.");
+      return;
+    }
+    match.scoreCreator=score1;
+    match.scoreOpponent=score2;
+    match.status="Finalizat";
+    match.resultSavedAt=new Date().toISOString();
+    saveState();
+    closeModal();
+    renderMatches();
+    notify("Punctajul meciului a fost salvat.");
+  }catch(error){
+    console.error("Salvare punctaj:",error);
+    notify("Punctajul nu a fost salvat: "+(error.message||"eroare"));
+    if(button){button.disabled=false;button.textContent="Salvează punctajul";}
+  }
 }
 
 function formatMatchDate(value){
@@ -2650,28 +2854,41 @@ function renderMatches(){
   const allMatches = [...remoteMatches, ...(Array.isArray(state.matches)?state.matches:[])];
   section.innerHTML=`
     <div class="section-head">
-      <div class="section-title">Meciuri programate · online + locale</div>
+      <div>
+        <div class="section-title">Solicitări Telegram și meciuri programate</div>
+        <div class="page-sub">Solicitările Telegram sunt actualizate înregistrarea existentă, fără duplicare.</div>
+      </div>
       <button class="btn" onclick="openMatchModal()">+ Adaugă Match</button>
     </div>
     ${allMatches.length?`
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>CREATOR</th><th>ADVERSAR</th><th>DATA ȘI ORA</th>
-            <th>PUNCTAJ MATCH</th><th>STATUS</th><th>LINK</th><th>ACȚIUNI</th>
+            <th>CREATOR 1</th><th>ADVERSAR</th><th>DATA ȘI ORA</th>
+            <th>PUNCTAJ MATCH</th><th>STATUS</th><th>NOTIFICARE</th><th>ACȚIUNI</th>
           </tr></thead>
           <tbody>
             ${allMatches.map(m=>{
-              const hasScore=m.scoreCreator!==null&&m.scoreCreator!==undefined&&m.scoreOpponent!==null&&m.scoreOpponent!==undefined;
+              const hasScore=m.scoreCreator!==null&&m.scoreCreator!==undefined&&m.scoreCreator!==""&&m.scoreOpponent!==null&&m.scoreOpponent!==undefined&&m.scoreOpponent!=="";
+              const pending=m.remote&&String(m.status||"").toLowerCase()==="pending";
+              const statusLabel=hasScore?"Finalizat":
+                (String(m.status||"").toLowerCase()==="pending"?"Solicitare Telegram":
+                (String(m.status||"").toLowerCase()==="confirmed"?"Confirmat":
+                (String(m.status||"").toLowerCase()==="scheduled"?"Programat":(m.status||"Planificat"))));
+              const opponentCell=m.opponentProfileUrl
+                ? `<a href="${escapeHTML(m.opponentProfileUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--purple2)">${escapeHTML(m.opponent||"Profil TikTok")} ↗</a>`
+                : escapeHTML(m.opponent||"");
+              const notification=m.telegramNotifiedAt?"Trimisă":(pending?"În așteptare":"—");
               return `<tr>
-                <td>${escapeHTML(m.creatorName||"")}</td>
-                <td>${escapeHTML(m.opponent||"")}</td>
+                <td>${escapeHTML(m.creatorName||"")}${pending&&m.requestedUsername?`<div class="stat-note">@${escapeHTML(m.requestedUsername)}</div>`:""}</td>
+                <td>${opponentCell}</td>
                 <td>${escapeHTML(formatMatchDate(m.date))}</td>
                 <td><strong>${hasScore?escapeHTML(formatMatchPoints(m.scoreCreator)+" – "+formatMatchPoints(m.scoreOpponent)):"Nesetat"}</strong></td>
-                <td><span class="tag">${escapeHTML(m.status||"Planificat")}</span></td>
-                <td>${m.link?`<a href="${escapeHTML(m.link)}" target="_blank" rel="noopener noreferrer" style="color:var(--purple2)">Deschide</a>`:"—"}</td>
+                <td><span class="tag">${escapeHTML(statusLabel)}</span></td>
+                <td>${escapeHTML(notification)}</td>
                 <td style="white-space:nowrap">
-                  <button class="btn secondary" onclick="openMatchScoreModal('${m.id}')">${hasScore?"Editează punctaj":"Adaugă punctaj"}</button>
+                  ${pending?`<button class="btn gold-btn" onclick="openConfirmTelegramMatchModal('${escapeHTML(m.id)}')">Completează și confirmă</button>`:""}
+                  ${!pending?`<button class="btn secondary" onclick="openMatchScoreModal('${escapeHTML(m.id)}')">${hasScore?"Editează punctaj":"Adaugă punctaj"}</button>`:""}
                   <button type="button" class="btn danger" data-delete-match="${escapeHTML(String(m.id))}">Șterge</button>
                 </td>
               </tr>`;
@@ -2679,12 +2896,12 @@ function renderMatches(){
           </tbody>
         </table>
       </div>
-    `:'<div class="empty">Nu există meciuri programate.</div>'}
+    `:'<div class="empty">Nu există solicitări sau meciuri înregistrate.</div>'}
   `;
 }
 
 function completeMatch(id){
-  const match=state.matches.find(m=>m.id===id);
+  const match=vortyxFindMatchById(id);
   if(!match)return;
   openMatchScoreModal(id);
 }
@@ -2732,6 +2949,7 @@ async function deleteMatch(id){
   notify("Meciul local a fost șters. Acesta nu era salvat în Supabase.");
 }
 window.deleteMatch = deleteMatch;
+window.openConfirmTelegramMatchModal = openConfirmTelegramMatchModal;
 
 // Delegare de eveniment: butonul funcționează și după ce tabelul este redesenat.
 document.addEventListener("click",function(event){
@@ -3068,7 +3286,7 @@ async function vortyxDeleteAllRecruitment(){
 }
 
 
-/* VORTYX EMPIRE — IDENTIFICARE MANAGER AUTENTIFICAT */
+/* VORTYX AGENCY — IDENTIFICARE MANAGER AUTENTIFICAT */
 
 function getLoggedRecruitmentManager() {
   if (!vortyxProfile || !vortyxSession) {
@@ -3406,7 +3624,7 @@ async function deleteRecruitment(id){
 
 
 /* =====================================================
-   VORTYX EMPIRE — RECRUITMENT XLS IMPORT
+   VORTYX AGENCY — RECRUITMENT XLS IMPORT
    Independent de Backstage / state.creators
 ===================================================== */
 
@@ -3727,7 +3945,7 @@ const originalExportBackup=exportBackup;
 
 exportBackup=function(){
   const backup={
-    application:"VORTYX EMPIRE",
+    application:"VORTYX AGENCY",
     version:"1.1.0",
     exportedAt:new Date().toISOString(),
     data:state
@@ -3845,7 +4063,7 @@ renderAll=function(){
 
 renderAll();
 
-console.log("VORTYX EMPIRE modules loaded.");
+console.log("VORTYX AGENCY modules loaded.");
 
 </script>
 </html>
