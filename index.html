@@ -2015,6 +2015,83 @@ async function vortyxLogin(){
   await vortyxLoadProfile(data.session);
 }
 
+
+async function vortyxLoadCreatorsFromSupabase() {
+    if (!vortyxSupabase) {
+        console.error("VORTYX: Supabase nu este inițializat.");
+        return false;
+    }
+
+    try {
+        const { data, error } = await vortyxSupabase
+            .from("creators")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        const normalizedCreators = (data || []).map(row => {
+            const meta = row.import_metadata &&
+                         typeof row.import_metadata === "object"
+                ? row.import_metadata
+                : {};
+
+            return {
+                ...meta,
+                id: row.id,
+                name: row.full_name || meta.name || row.tiktok_username || "",
+                full_name: row.full_name || "",
+                username: row.tiktok_username || "",
+                tiktok_username: row.tiktok_username || "",
+                tiktokUrl: row.tiktok_url || meta.tiktokUrl || "",
+                country: row.country || meta.country || "RO",
+                status: row.status || meta.status || "Activ",
+                diamonds: meta.diamonds ?? row.diamonds ?? 0,
+                liveMinutes: meta.liveMinutes ?? row.liveMinutes ?? 0,
+                liveDays: meta.liveDays ?? row.liveDays ?? 0,
+                managerId: row.manager_id || meta.managerId || null,
+                backstageAgent: meta.backstageAgent || "",
+                lastBackstageImport: meta.lastBackstageImport || null
+            };
+        });
+
+        // Elimină duplicatele după username
+        const uniqueCreators = [
+            ...new Map(
+                normalizedCreators.map(c => [
+                    String(c.username || "").toLowerCase(),
+                    c
+                ])
+            ).values()
+        ];
+
+        state.creators = uniqueCreators;
+
+        saveState();
+
+        if (typeof renderAll === "function") {
+            renderAll();
+        } else if (typeof renderCreators === "function") {
+            renderCreators();
+        }
+
+        console.log(
+            "VORTYX: Creatori încărcați din Supabase:",
+            uniqueCreators.length
+        );
+
+        return true;
+
+    } catch (error) {
+        console.error(
+            "VORTYX: Eroare la încărcarea creatorilor:",
+            error
+        );
+        return false;
+    }
+}
+
+
 async function vortyxLoadProfile(session){
   vortyxSession=session;
 
