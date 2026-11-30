@@ -2016,80 +2016,80 @@ async function vortyxLogin(){
 }
 
 
+
+
 async function vortyxLoadCreatorsFromSupabase() {
-    if (!vortyxSupabase) {
-        console.error("VORTYX: Supabase nu este inițializat.");
-        return false;
-    }
+  const supabase = window.vortyxSupabase;
 
-    try {
-        const { data, error } = await vortyxSupabase
-            .from("creators")
-            .select("*")
-            .order("created_at", { ascending: false });
+  if (!supabase) {
+    console.error("VORTYX: Supabase indisponibil.");
+    return false;
+  }
 
-        if (error) throw error;
+  try {
+    const { data, error } = await supabase
+      .from("creators")
+      .select("*")
+      .contains("import_metadata", {
+        vortyx_source: "backstage"
+      });
 
-        const normalizedCreators = (data || []).map(row => {
-            const meta = row.import_metadata &&
-                         typeof row.import_metadata === "object"
-                ? row.import_metadata
-                : {};
+    if (error) throw error;
 
-            return {
-                ...meta,
-                id: row.id,
-                name: row.full_name || meta.name || row.tiktok_username || "",
-                full_name: row.full_name || "",
-                username: row.tiktok_username || "",
-                tiktok_username: row.tiktok_username || "",
-                tiktokUrl: row.tiktok_url || meta.tiktokUrl || "",
-                country: row.country || meta.country || "RO",
-                status: row.status || meta.status || "Activ",
-                diamonds: meta.diamonds ?? row.diamonds ?? 0,
-                liveMinutes: meta.liveMinutes ?? row.liveMinutes ?? 0,
-                liveDays: meta.liveDays ?? row.liveDays ?? 0,
-                managerId: row.manager_id || meta.managerId || null,
-                backstageAgent: meta.backstageAgent || "",
-                lastBackstageImport: meta.lastBackstageImport || null
-            };
-        });
+    const previous = new Map(
+      (state.creators || []).map(c => [
+        String(c.username || c.tiktok_username || "")
+          .toLowerCase(),
+        c
+      ])
+    );
 
-        // Elimină duplicatele după username
-        const uniqueCreators = [
-            ...new Map(
-                normalizedCreators.map(c => [
-                    String(c.username || "").toLowerCase(),
-                    c
-                ])
-            ).values()
-        ];
+    const creators = (data || []).map(row => {
+      const meta = row.import_metadata || {};
+      const username = String(row.tiktok_username || "")
+        .toLowerCase();
+      const old = previous.get(username) || {};
 
-        state.creators = uniqueCreators;
+      return {
+        ...old,
+        ...meta,
+        id: row.id,
+        supabaseId: row.id,
+        name: row.full_name || old.name || username,
+        username,
+        tiktok_username: username,
+        tiktokUrl: row.tiktok_url || old.tiktokUrl || "",
+        country: row.country || meta.backstage_country || "RO",
+        status: old.status || row.status || "Activ",
+        diamonds: Number(meta.diamonds ?? old.diamonds ?? 0),
+        liveMinutes: Number(meta.liveMinutes ?? old.liveMinutes ?? 0),
+        liveDays: Number(meta.liveDays ?? old.liveDays ?? 0),
+        managerId: meta.managerId || row.manager_id || old.managerId || null,
+        tiktokCreatorId: meta.tiktokCreatorId || old.tiktokCreatorId || "",
+        backstageAgent: meta.backstageAgent || old.backstageAgent || "",
+        lastBackstageImport:
+          meta.lastBackstageImport || old.lastBackstageImport || null
+      };
+    });
 
-        saveState();
+    state.creators = creators;
 
-        if (typeof renderAll === "function") {
-            renderAll();
-        } else if (typeof renderCreators === "function") {
-            renderCreators();
-        }
+    if (typeof saveState === "function") saveState();
+    if (typeof renderAll === "function") renderAll();
+    else if (typeof renderCreators === "function") renderCreators();
 
-        console.log(
-            "VORTYX: Creatori încărcați din Supabase:",
-            uniqueCreators.length
-        );
+    console.log("VORTYX BACKSTAGE CLOUD:", creators.length);
+    console.log("RO:", creators.filter(c => c.country === "RO").length);
+    console.log("DE:", creators.filter(c => c.country === "DE").length);
 
-        return true;
+    return true;
 
-    } catch (error) {
-        console.error(
-            "VORTYX: Eroare la încărcarea creatorilor:",
-            error
-        );
-        return false;
-    }
+  } catch (error) {
+    console.error("VORTYX CLOUD LOAD ERROR:", error);
+    return false;
+  }
 }
+
 
 
 async function vortyxLoadProfile(session){
