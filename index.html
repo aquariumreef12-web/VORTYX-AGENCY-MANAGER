@@ -3481,24 +3481,34 @@ function vortyxAcademyRole(){
 }
 function vortyxAcademyIsAdmin(){
   const profile=window.vortyxProfile||vortyxProfile||null;
-  if(!profile)return false;
+  const user=window.vortyxSession?.user||vortyxSession?.user||null;
+  if(!profile&&!user)return false;
   const normalize=value=>String(value||"").trim().toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const adminRole=new Set(["admin","administrator","owner","superadmin","super_admin"]);
-  const role=normalize(profile.role||profile.user_role||profile.access_role);
-  if(adminRole.has(role))return true;
-
-  // Some team accounts use role="manager" while storing their app function
-  // separately in profiles (e.g. functie/function/position="administrator").
-  const functionFields=[profile.functie,profile.function,profile.functia,
-    profile.position,profile.job_title,profile.access_level,profile.title];
-  if(functionFields.some(value=>{
-    const text=normalize(value);
-    return adminRole.has(text)||text.includes("admin");
-  }))return true;
-
-  return [profile.is_admin,profile.isAdmin,profile.academy_admin,
-    profile.can_upload_academy].some(value=>value===true||String(value||"").trim().toLowerCase()==="true");
+  // Supabase projects may keep the app function in profiles or in Auth
+  // user/app metadata. Inspect both so manager accounts explicitly marked
+  // as administrators receive the Academy controls.
+  const sources=[profile,profile?.app_metadata,profile?.user_metadata,
+    user,user?.app_metadata,user?.user_metadata].filter(Boolean);
+  for(const source of sources){
+    const roleValues=[source.role,source.user_role,source.access_role,
+      source.application_role,source.account_role,source.role_name];
+    if(roleValues.some(value=>adminRole.has(normalize(value))))return true;
+    const functionFields=[source.functie,source.function,source.functia,
+      source.position,source.job_title,source.access_level,source.title,
+      source.permission,source.permissions,source.capability];
+    if(functionFields.some(value=>{
+      const values=Array.isArray(value)?value:[value];
+      return values.some(item=>{
+        const text=normalize(item);
+        return adminRole.has(text)||text.includes("admin")||text==="academy_upload";
+      });
+    }))return true;
+    if([source.is_admin,source.isAdmin,source.academy_admin,
+      source.can_upload_academy].some(value=>value===true||String(value||"").trim().toLowerCase()==="true"))return true;
+  }
+  return false;
 }
 function vortyxAcademyCanRead(){
   return ["admin","administrator","owner","manager","agent"].includes(vortyxAcademyRole());
