@@ -1994,6 +1994,7 @@ const VORTYX_SUPABASE_CONFIG = window.VORTYX_SUPABASE_CONFIG = {
 window.vortyxSupabase = null;
 var vortyxSession = null;
 var vortyxProfile = null;
+var vortyxAcademyExplicitAdmin = false;
 
 function vortyxSetAuthError(message){
   document.getElementById("authError").textContent=message;
@@ -2127,6 +2128,7 @@ async function vortyxInitializeAuth(){
       if(event==="SIGNED_OUT"){
         vortyxSession=null;
         vortyxProfile=null;
+        vortyxAcademyExplicitAdmin=false;
         if(vortyxMatchesRealtimeChannel){
           window.vortyxSupabase.removeChannel(vortyxMatchesRealtimeChannel);
           vortyxMatchesRealtimeChannel=null;
@@ -2341,6 +2343,11 @@ async function vortyxLoadProfile(session){
 
   vortyxProfile=data;
 
+  // Academy-only admin grants are kept separately from the account's global
+  // role, so a manager can publish training material without becoming an
+  // administrator across the rest of the application.
+  await vortyxLoadAcademyAdminGrant(session.user.id);
+
   document.getElementById("userName").textContent=
     data.full_name||data.name||session.user.email;
   vortyxSetRole(role);
@@ -2424,6 +2431,7 @@ async function vortyxLogout(){
 
   vortyxSession=null;
   vortyxProfile=null;
+  vortyxAcademyExplicitAdmin=false;
   vortyxShowLogin();
 }
 
@@ -3395,6 +3403,24 @@ let vortyxSharedModulesLoaded=false;
 let vortyxCloudStateWriteTimer=null;
 let vortyxSuppressCloudStateWrite=false;
 
+async function vortyxLoadAcademyAdminGrant(userId){
+  vortyxAcademyExplicitAdmin=false;
+  if(!window.vortyxSupabase||!vortyxSession||!userId)return false;
+  try{
+    const {data,error}=await window.vortyxSupabase
+      .from("vortyx_academy_admins")
+      .select("user_id")
+      .eq("user_id",userId)
+      .maybeSingle();
+    if(error)throw error;
+    vortyxAcademyExplicitAdmin=Boolean(data);
+    return vortyxAcademyExplicitAdmin;
+  }catch(error){
+    console.warn("Academy permission lookup:",error.message);
+    return false;
+  }
+}
+
 const vortyxBaseSaveState=saveState;
 saveState=function(){
   vortyxBaseSaveState();
@@ -3480,6 +3506,7 @@ function vortyxAcademyRole(){
   return String(profile?.role||profile?.user_role||"").trim().toLowerCase();
 }
 function vortyxAcademyIsAdmin(){
+  if(vortyxAcademyExplicitAdmin)return true;
   const profile=window.vortyxProfile||vortyxProfile||null;
   const user=window.vortyxSession?.user||vortyxSession?.user||null;
   if(!profile&&!user)return false;
