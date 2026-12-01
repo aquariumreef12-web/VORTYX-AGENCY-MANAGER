@@ -184,6 +184,7 @@ tr:last-child td{border-bottom:0}
 }
 .tag.de{background:#243b36;color:#8ce0bc}
 .tag.ro{background:#332b1c;color:#e5c783}
+.tag.risk{background:rgba(228,108,121,.15);color:#f0949d}.tag.healthy{background:rgba(84,201,154,.12);color:var(--green)}
 .empty{
   color:var(--muted);text-align:center;
   padding:35px 10px;font-size:13px;
@@ -429,6 +430,7 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
         <div class="section command-calendar"><div class="section-head"><div><div class="section-title">Următoarele evenimente</div><div class="stat-note">Calendarul echipei</div></div><button class="btn secondary" onclick="showModule('matches')">Deschide calendarul</button></div><div id="commandUpcoming"></div></div>
       </div>
       <div class="section command-growth"><div class="section-head"><div><div class="section-title">Creatorii în creștere</div><div class="stat-note">Comparație cu luna precedentă, pe baza importurilor Backstage</div></div><button class="btn secondary" onclick="showModule('rankings')">Vezi clasamentele</button></div><div id="commandGrowth" class="command-growth-grid"></div></div>
+      <div class="section"><div class="section-head"><div><div class="section-title">Retenția creatorilor</div><div class="stat-note">Activitate curentă în cohortele de onboarding cu vechime minimă</div></div></div><div id="retentionMetrics" class="command-growth-grid"></div></div>
 
       <div class="section">
         <div class="section-head">
@@ -556,6 +558,7 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
                 <th>MANAGER</th>
                 <th>DIAMANTE</th>
                 <th>STATUS</th>
+                <th>SĂNĂTATE</th>
                 <th>ACȚIUNI</th>
               </tr>
             </thead>
@@ -600,6 +603,21 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
             <tbody id="contactHistory"></tbody>
           </table>
         </div>
+      </div>
+      <div class="section">
+        <div class="section-head"><div><div class="section-title">Obiectivele echipei</div><div class="stat-note">Ținte lunare per manager și progres din creatorii alocați</div></div></div>
+        <div id="teamGoalList"></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><div><div class="section-title">Bibliotecă de mesaje</div><div class="stat-note">Modele pentru contact, revenire și încurajare. Înlocuiește automat numele și username-ul.</div></div></div>
+        <div class="toolbar"><input id="newTemplateTitle" class="field" placeholder="Numele mesajului"><select id="newTemplateCategory" class="field"><option>Invitație</option><option>Încurajare</option><option>Revenire</option><option>Plan LIVE</option></select></div>
+        <textarea id="newTemplateBody" class="field" style="width:100%;min-height:75px" placeholder="Scrie mesajul. Poți folosi {nume} și {username}."></textarea>
+        <button class="btn secondary" style="margin:8px 0 15px" onclick="vortyxAddMessageTemplate()">Salvează modelul</button>
+        <div id="messageTemplateList" class="quick-grid"></div>
+      </div>
+      <div class="section">
+        <div class="section-head"><div><div class="section-title">Jurnalul modificărilor</div><div class="stat-note">Cine a modificat datele și când</div></div><span class="tag" id="auditLogCount">0</span></div>
+        <div class="table-wrap"><table><thead><tr><th>DATA</th><th>UTILIZATOR</th><th>ACȚIUNE</th><th>DETALII</th></tr></thead><tbody id="auditLogTable"></tbody></table></div>
       </div>
     </section>
 
@@ -754,7 +772,7 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
             <div class="section-title">Competitions</div>
             <div class="page-sub">Campanii și competiții interne</div>
           </div>
-          <button class="btn" onclick="notify('Modulul de creare competiții va fi conectat la baza de date.')">+ Competiție</button>
+          <button class="btn" onclick="openCompetitionModal()">+ Campanie / competiție</button>
         </div>
         <div class="card">
           <div class="gold" style="font-weight:800">VORTYX RISING STARS</div>
@@ -865,7 +883,12 @@ let state = {
   creatorGoals: [],
   creatorOnboarding: [],
   calendarEvents: [],
-  importSnapshots: []
+  importSnapshots: [],
+  teamGoals: [],
+  auditLog: [],
+  messageTemplates: [],
+  recruitmentTargets: [],
+  recruitmentAssignments: []
 };
 
 const titles = {
@@ -981,6 +1004,23 @@ function managerName(id){
     state.creators.find(c=>String(c.managerId||"")===String(id))?.backstageAgent ||
     "Nealocat";
 }
+function vortyxDashboardCreators(){
+  const all=vortyxAgencyCreatorsForDisplay(),role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  if(["admin","administrator","owner"].includes(role))return all;
+  if(role!=="manager")return all;
+  const userId=String(vortyxSession?.user?.id||"");
+  const identities=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
+  const managerIds=new Set((state.managers||[]).filter(m=>identities.has(vortyxNormalizeAgentName(m.name))).map(m=>String(m.id)));
+  return all.filter(c=>(userId&&String(c.managerId||"")===userId)||managerIds.has(String(c.managerId||""))||(c.backstageAgent&&identities.has(vortyxNormalizeAgentName(c.backstageAgent))));
+}
+function vortyxCreatorHealthScore(creator){
+  const signals=vortyxCreatorRiskSignals(creator);let score=100;
+  if(signals.includes("Fără zile LIVE raportate luna aceasta"))score-=35;
+  if(signals.includes("Diamante în scădere cu peste 30%"))score-=30;
+  if(String(creator.status||"").toLowerCase()==="inactiv")score-=25;
+  if((state.contacts||[]).some(x=>String(x.creatorId)===String(creator.id)&&x.nextFollowUp&&!x.followUpDone&&new Date(x.nextFollowUp)<=new Date()))score-=15;
+  return Math.max(0,Math.min(100,score));
+}
 function escapeHTML(value){
   return String(value??"").replace(/[&<>"']/g,c=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -1025,10 +1065,12 @@ function vortyxRenderCommandCenter(creators){
   document.getElementById("commandUpcoming").innerHTML=upcoming.length?upcoming.map(x=>'<div class="command-item"><span class="command-priority positive">'+escapeHTML(x.date.toLocaleDateString("ro-RO",{day:"numeric",month:"short"}))+'</span><div class="command-item-copy"><strong>'+escapeHTML(x.event.title||"Eveniment")+'</strong><small>'+escapeHTML(x.date.toLocaleTimeString("ro-RO",{hour:"2-digit",minute:"2-digit"})+(x.event.creatorName?" · "+x.event.creatorName:""))+'</small></div></div>').join(""):'<div class="empty">Calendarul nu are evenimente în următoarele 30 de zile.</div>';
   const growth=creators.map(c=>{const current=(c.monthlyHistory||[]).find(x=>x.monthKey===monthKey)||c,previous=(c.monthlyHistory||[]).find(x=>x.monthKey===prevKey);return {c,current,previous,change:previous&&Number(previous.diamonds)>0?((Number(current.diamonds)-Number(previous.diamonds))/Number(previous.diamonds))*100:null};}).filter(x=>x.change!==null&&x.change>0).sort((a,b)=>b.change-a.change).slice(0,4);
   document.getElementById("commandGrowth").innerHTML=growth.length?growth.map(x=>'<div class="command-growth-card"><strong>'+escapeHTML(x.c.name||x.c.username)+'</strong><small>@'+escapeHTML(String(x.c.username||"").replace(/^@/,""))+' · '+escapeHTML(x.c.country||"")+'</small><div class="command-growth-value">+'+x.change.toFixed(1)+'%</div><small>'+Number(x.current.diamonds||0).toLocaleString("ro-RO")+' diamante luna aceasta</small></div>').join(""):'<div class="empty" style="grid-column:1/-1">Nu există încă o comparație lunară suficientă pentru a evidenția creșterea.</div>';
+  const retentionHost=document.getElementById("retentionMetrics");
+  if(retentionHost){retentionHost.innerHTML=[30,60,90].map(days=>{const eligible=(state.creatorOnboarding||[]).filter(o=>(now-new Date(o.createdAt||now))/(86400000)>=days);const kept=eligible.filter(o=>{const c=creators.find(x=>String(x.id)===String(o.creatorId));return c&&String(c.status||"").toLowerCase()!=="inactiv"&&Number(c.liveDays)>0;}).length;const rate=eligible.length?Math.round(kept/eligible.length*100):null;return '<div class="command-growth-card"><strong>După '+days+' zile</strong><small>'+kept+' activi din '+eligible.length+' creatori eligibili</small><div class="command-growth-value">'+(rate===null?'—':rate+'%')+'</div><small>Activitate LIVE în luna curentă</small></div>';}).join("");}
 }
 function vortyxWeeklyReportText(){
   const now=new Date(),start=new Date(now);start.setDate(now.getDate()-7);
-  const creators=vortyxAgencyCreatorsForDisplay();
+  const creators=vortyxDashboardCreators();
   const risk=creators.filter(c=>vortyxCreatorRiskSignals(c).length);
   const growth=creators.filter(c=>{const month=now.toISOString().slice(0,7),prev=backstagePreviousMonth(month),cur=(c.monthlyHistory||[]).find(x=>x.monthKey===month)||c,old=(c.monthlyHistory||[]).find(x=>x.monthKey===prev);return old&&Number(cur.diamonds)>Number(old.diamonds);});
   const contacts=(state.contacts||[]).filter(c=>{const d=new Date(c.createdAt||c.date);return !Number.isNaN(d.getTime())&&d>=start;});
@@ -1040,8 +1082,9 @@ async function vortyxCopyWeeklyReport(){
   try{await navigator.clipboard.writeText(text);notify("Raportul săptămânal a fost copiat.");}catch(error){notify("Nu s-a putut copia raportul. Selectează textul din panou și copiază-l manual.");}
 }
 function renderDashboard(){
-  const list=filteredCreators();
-  const agencyCreators=vortyxAgencyCreatorsForDisplay();
+  const agencyCreators=vortyxDashboardCreators();
+  const country=currentCountry();
+  const list=agencyCreators.filter(c=>country==="ALL"||c.country===country);
   const ro=agencyCreators.filter(c=>c.country==="RO").length;
   const de=agencyCreators.filter(c=>c.country==="DE").length;
   const total=agencyCreators.length||1;
@@ -1082,10 +1125,17 @@ function renderCreators(){
       <td>${escapeHTML(managerName(c.managerId))}</td>
       <td>${(Number(c.diamonds)||0).toLocaleString("ro-RO")}</td>
       <td><span class="tag">${escapeHTML(c.status)}</span></td>
+      <td><span class="tag ${vortyxCreatorHealthScore(c)<50?"risk":"healthy"}">${vortyxCreatorHealthScore(c)} / 100</span></td>
       <td><button class="btn secondary" onclick="openCreatorProfile('${c.id}')">Profil</button> <button class="btn secondary" onclick="contactCreator('${c.id}')">Contact</button></td>
     </tr>`).join("")
-    :`<tr><td colspan="6" class="empty">Nu există creatori pentru filtrele selectate.</td></tr>`;
+    :`<tr><td colspan="7" class="empty">Nu există creatori pentru filtrele selectate.</td></tr>`;
 }
+const VORTYX_DEFAULT_MESSAGE_TEMPLATES=[
+  {id:"welcome",title:"Bun venit",category:"Invitație",body:"Salut, {nume}! Bine ai venit în comunitatea VORTYX. Hai să stabilim împreună primul tău plan LIVE."},
+  {id:"encourage",title:"Încurajare",category:"Încurajare",body:"Salut, {nume}! Am urmărit progresul tău și apreciez consecvența. Continuă în ritmul tău; suntem aici să te sprijinim."},
+  {id:"followup",title:"Revenire",category:"Revenire",body:"Salut, {nume}! Revin cu un mesaj legat de planul nostru. Când ai timp, spune-mi cum te pot ajuta cu următoarele sesiuni LIVE."},
+  {id:"live-plan",title:"Plan LIVE",category:"Plan LIVE",body:"Salut, {nume}! Pentru săptămâna aceasta propunem să alegem împreună zilele și intervalele LIVE care ți se potrivesc. Ce program preferi?"}
+];
 function renderTeam(){
   document.getElementById("teamTable").innerHTML=state.managers.length?state.managers.map(m=>{
     const assigned=vortyxAgencyCreatorsForDisplay().filter(c=>c.managerId===m.id).length;
@@ -1105,7 +1155,56 @@ function renderTeam(){
       <td>${escapeHTML(x.date)}</td>
       <td>${escapeHTML(x.note||"—")}${x.nextFollowUp?`<div class="stat-note">Revenire: ${escapeHTML(x.nextFollowUp)}</div>`:""}</td></tr>`).join("")
     :`<tr><td colspan="4" class="empty">Nu există contacte înregistrate.</td></tr>`;
+  renderTeamGoals();renderMessageTemplates();renderAuditLog();
 }
+function vortyxAudit(action,entityType,entityId,entityName,details=""){
+  if(!Array.isArray(state.auditLog))state.auditLog=[];
+  const entry={id:crypto.randomUUID(),createdAt:new Date().toISOString(),userId:vortyxSession?.user?.id||"",userName:vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Utilizator",role:document.body.dataset.vortyxRole||"",action,entityType,entityId:String(entityId||""),entityName:String(entityName||""),details:String(details||"")};
+  state.auditLog.unshift(entry);state.auditLog=state.auditLog.slice(0,400);saveState();return entry;
+}
+function renderAuditLog(){
+  const body=document.getElementById("auditLogTable");if(!body)return;
+  const list=(state.auditLog||[]).slice(0,40);document.getElementById("auditLogCount").textContent=String((state.auditLog||[]).length);
+  body.innerHTML=list.length?list.map(x=>'<tr><td>'+escapeHTML(new Date(x.createdAt).toLocaleString("ro-RO"))+'</td><td>'+escapeHTML(x.userName||"Utilizator")+'</td><td>'+escapeHTML(x.action||"")+'</td><td>'+escapeHTML(x.entityName||x.entityType||"")+(x.details?' · '+escapeHTML(x.details):"")+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Modificările importante vor apărea aici.</td></tr>';
+}
+function renderTeamGoals(){
+  const host=document.getElementById("teamGoalList");if(!host)return;
+  const monthKey=new Date().toISOString().slice(0,7);
+  host.innerHTML=state.managers.length?state.managers.map(manager=>{
+    const assigned=vortyxAgencyCreatorsForDisplay().filter(c=>String(c.managerId||"")===String(manager.id));
+    const goal=(state.teamGoals||[]).find(x=>String(x.managerId)===String(manager.id)&&x.monthKey===monthKey)||{};
+    const diamonds=assigned.reduce((sum,c)=>sum+(Number(c.diamonds)||0),0),liveDays=assigned.reduce((sum,c)=>sum+(Number(c.liveDays)||0),0);
+    const dp=Number(goal.diamondsTarget)?Math.min(100,Math.round(diamonds/Number(goal.diamondsTarget)*100)):0;
+    const lp=Number(goal.liveDaysTarget)?Math.min(100,Math.round(liveDays/Number(goal.liveDaysTarget)*100)):0;
+    return '<div class="card" style="margin:8px 0"><div class="section-head"><div><strong>'+escapeHTML(manager.name)+'</strong><div class="stat-note">'+assigned.length+' creatori · '+diamonds.toLocaleString("ro-RO")+' diamante · '+liveDays+' zile LIVE</div></div><button class="btn secondary" onclick="vortyxSaveTeamGoal(\''+escapeHTML(manager.id)+'\')">Salvează țintele</button></div><div class="toolbar"><input class="field" id="teamGoalDiamonds_'+escapeHTML(manager.id)+'" type="number" min="0" placeholder="Țintă diamante" value="'+Number(goal.diamondsTarget||0)+'"><input class="field" id="teamGoalLiveDays_'+escapeHTML(manager.id)+'" type="number" min="0" placeholder="Țintă zile LIVE" value="'+Number(goal.liveDaysTarget||0)+'"></div><div class="agent-progress-label"><span>Diamante '+dp+'%</span><span>Zile LIVE '+lp+'%</span></div><div class="progress"><span style="width:'+Math.round((dp+lp)/2)+'%"></span></div></div>';
+  }).join(""):'<div class="empty">Adaugă manageri sau importă creatorii din Backstage pentru a stabili ținte.</div>';
+}
+function vortyxSaveTeamGoal(managerId){
+  const monthKey=new Date().toISOString().slice(0,7),manager=state.managers.find(m=>String(m.id)===String(managerId));if(!manager)return;
+  if(!Array.isArray(state.teamGoals))state.teamGoals=[];let goal=state.teamGoals.find(x=>String(x.managerId)===String(managerId)&&x.monthKey===monthKey);
+  if(!goal){goal={id:String(managerId)+":"+monthKey,managerId:String(managerId),monthKey};state.teamGoals.push(goal);}
+  goal.diamondsTarget=Math.max(0,Number(document.getElementById("teamGoalDiamonds_"+managerId)?.value)||0);goal.liveDaysTarget=Math.max(0,Number(document.getElementById("teamGoalLiveDays_"+managerId)?.value)||0);goal.updatedAt=new Date().toISOString();goal.updatedBy=vortyxSession?.user?.id||"";
+  vortyxAudit("Obiectiv de echipă actualizat","manager",managerId,manager.name,monthKey);renderTeamGoals();notify("Țintele managerului au fost salvate.");
+}
+function vortyxAllMessageTemplates(){return [...VORTYX_DEFAULT_MESSAGE_TEMPLATES,...(state.messageTemplates||[])];}
+function renderMessageTemplates(){
+  const host=document.getElementById("messageTemplateList");if(!host)return;
+  const creators=vortyxDashboardCreators();
+  host.innerHTML=vortyxAllMessageTemplates().map(template=>'<div class="quick"><div class="quick-title">'+escapeHTML(template.title)+'</div><div class="tag" style="margin:7px 0">'+escapeHTML(template.category||"Personalizat")+'</div><div class="quick-desc" style="line-height:1.5">'+escapeHTML(template.body)+'</div><select class="field" id="templateCreator_'+escapeHTML(template.id)+'" style="width:100%;margin-top:10px"><option value="">Personalizează pentru creator…</option>'+creators.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name||c.username)+'</option>').join("")+'</select><button class="btn secondary" style="margin-top:8px" onclick="vortyxCopyMessageTemplate(\''+escapeHTML(template.id)+'\')">Copiază mesajul</button>'+(template.custom?'<button class="btn danger" style="margin:8px 0 0 5px" onclick="vortyxDeleteMessageTemplate(\''+escapeHTML(template.id)+'\')">Șterge</button>':"")+'</div>').join("");
+}
+async function vortyxCopyMessageTemplate(id){
+  const template=vortyxAllMessageTemplates().find(x=>String(x.id)===String(id));if(!template)return;
+  const creatorId=document.getElementById("templateCreator_"+id)?.value,creator=state.creators.find(c=>String(c.id)===String(creatorId));
+  if(!creator){notify("Selectează creatorul pentru personalizarea mesajului.");return;}
+  const message=String(template.body||"").replaceAll("{nume}",creator.name||creator.username||"").replaceAll("{username}","@"+String(creator.username||"").replace(/^@/,""));
+  try{await navigator.clipboard.writeText(message);notify("Mesajul personalizat a fost copiat.");}catch(error){notify("Clipboardul nu este disponibil în această filă.");}
+}
+function vortyxAddMessageTemplate(){
+  const title=document.getElementById("newTemplateTitle")?.value.trim(),body=document.getElementById("newTemplateBody")?.value.trim();if(!title||!body){notify("Completează numele și textul mesajului.");return;}
+  if(!Array.isArray(state.messageTemplates))state.messageTemplates=[];const item={id:crypto.randomUUID(),title,category:document.getElementById("newTemplateCategory")?.value||"Personalizat",body,custom:true,updatedAt:new Date().toISOString()};state.messageTemplates.unshift(item);vortyxAudit("Model de mesaj creat","mesaj",item.id,title);renderMessageTemplates();
+  document.getElementById("newTemplateTitle").value="";document.getElementById("newTemplateBody").value="";
+}
+function vortyxDeleteMessageTemplate(id){if(!confirm("Ștergi acest model personalizat?"))return;const item=state.messageTemplates.find(x=>String(x.id)===String(id));state.messageTemplates=(state.messageTemplates||[]).filter(x=>String(x.id)!==String(id));vortyxAudit("Model de mesaj șters","mesaj",id,item?.title||"");renderMessageTemplates();}
 function renderRankings(){
   const country=document.getElementById("rankingCountry").value;
   const list=filteredCreators().filter(c=>country==="ALL"||c.country===country)
@@ -1161,7 +1260,7 @@ function vortyxAddCalendarEvent(){
   if(!title||!date){notify("Completează titlul și data evenimentului.");return;}
   const creatorId=document.getElementById("calendarCreator")?.value||"";const creator=state.creators.find(c=>String(c.id)===String(creatorId));
   const event={id:crypto.randomUUID(),title,type:document.getElementById("calendarType")?.value||"other",startsAt:new Date(date+"T"+time).toISOString(),creatorId,creatorName:creator?.name||"",notes:document.getElementById("calendarNotes")?.value.trim()||"",assignedTo:document.body.dataset.vortyxRole==="agent"?(vortyxProfile?.full_name||vortyxProfile?.name||""):"",createdBy:vortyxSession?.user?.id||"",updatedAt:new Date().toISOString()};
-  if(!Array.isArray(state.calendarEvents))state.calendarEvents=[];state.calendarEvents.push(event);saveState();
+  if(!Array.isArray(state.calendarEvents))state.calendarEvents=[];state.calendarEvents.push(event);saveState();vortyxAudit("Eveniment adăugat","calendar",event.id,event.title,event.startsAt);
   document.getElementById("calendarTitle").value="";document.getElementById("calendarNotes").value="";renderCalendar();notify("Evenimentul a fost adăugat în calendar.");
 }
 function vortyxDeleteCalendarEvent(id){if(!confirm("Ștergi acest eveniment din calendar?"))return;state.calendarEvents=(state.calendarEvents||[]).filter(e=>String(e.id)!==String(id));saveState();renderCalendar();}
@@ -1204,20 +1303,20 @@ function vortyxSaveCreatorGoal(creatorId){
   let goal=items.find(x=>String(x.creatorId)===String(creatorId)&&String(x.monthKey)===monthKey);
   if(!goal){goal={id:String(creatorId)+":"+monthKey,creatorId:String(creatorId),monthKey};items.push(goal);}
   goal.diamondsTarget=Math.max(0,Number(document.getElementById("creatorGoalDiamonds").value)||0);goal.liveDaysTarget=Math.max(0,Number(document.getElementById("creatorGoalDays").value)||0);goal.updatedAt=new Date().toISOString();goal.updatedBy=vortyxSession?.user?.id||"";
-  state.creatorGoals=items;saveState();closeModal();openCreatorProfile(creatorId);notify("Obiectivul lunar a fost salvat.");
+  state.creatorGoals=items;saveState();vortyxAudit("Obiectiv creator actualizat","creator",creatorId,state.creators.find(c=>String(c.id)===String(creatorId))?.name,monthKey);closeModal();openCreatorProfile(creatorId);notify("Obiectivul lunar a fost salvat.");
 }
 function vortyxStartCreatorOnboarding(creatorId){const creator=state.creators.find(c=>String(c.id)===String(creatorId));if(!creator)return;vortyxEnsureCreatorOnboarding(creator);saveState();openCreatorProfile(creatorId);}
 function vortyxToggleOnboardingStep(creatorId,stepKey){
   const creator=state.creators.find(c=>String(c.id)===String(creatorId));if(!creator)return;
   const record=vortyxEnsureCreatorOnboarding(creator);record.steps[stepKey]=!record.steps[stepKey];record.updatedAt=new Date().toISOString();
-  record.updatedBy=vortyxSession?.user?.id||"";saveState();renderAgentHome();openCreatorProfile(creatorId);
+  record.updatedBy=vortyxSession?.user?.id||"";saveState();vortyxAudit("Onboarding actualizat","creator",creatorId,creator.name,stepKey);renderAgentHome();openCreatorProfile(creatorId);
 }
 function vortyxToggleCreatorAction(actionId){
   if(String(actionId).startsWith("onboarding:")){
     const [,creatorId,stepKey]=String(actionId).split(":");
     const creator=state.creators.find(c=>String(c.id)===creatorId);if(!creator)return;
     const record=vortyxEnsureCreatorOnboarding(creator);record.steps[stepKey]=true;record.updatedAt=new Date().toISOString();record.updatedBy=vortyxSession?.user?.id||"";
-    saveState();renderAgentHome();if(document.getElementById("module-dashboard")?.classList.contains("active"))renderDashboard();return;
+    saveState();vortyxAudit("Onboarding actualizat","creator",creatorId,creator.name,stepKey);renderAgentHome();if(document.getElementById("module-dashboard")?.classList.contains("active"))renderDashboard();return;
   }
   const list=Array.isArray(state.creatorActions)?state.creatorActions:[];
   let action=list.find(x=>String(x.id)===String(actionId));
@@ -1227,7 +1326,7 @@ function vortyxToggleCreatorAction(actionId){
   action.completedAt=action.completed?new Date().toLocaleString("ro-RO"):"";
   action.completedByName=action.completed?(vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Echipă"):"";
   action.completedBy=action.completed?(vortyxSession?.user?.id||""):"";
-  state.creatorActions=list;saveState();renderAgentHome();if(document.getElementById("module-dashboard")?.classList.contains("active"))renderDashboard();
+  state.creatorActions=list;saveState();vortyxAudit(action.completed?"Acțiune finalizată":"Acțiune redeschisă","acțiune",actionId,actionId);renderAgentHome();if(document.getElementById("module-dashboard")?.classList.contains("active"))renderDashboard();
 }
 function renderAgentHome(){
   const list=vortyxCreatorsForAgent();
@@ -1376,6 +1475,7 @@ function saveContact(id){
   creator.managerId=managerId;
   creator.status="Contactat";
   saveState();addActivity(creator.name+" a fost contactat de "+managerName(managerId));
+  vortyxAudit("Creator contactat","creator",id,creator.name,note||"Fără notă");
   closeModal();renderAll();
 }
 /* =========================================================
@@ -1664,7 +1764,8 @@ async function vortyxSyncBackstageCreatorToSupabase(creator){
 function renderBackstageImportReport(report=(state.importSnapshots||[]).at(-1)){
   const host=document.getElementById("backstageImportReport");if(!host||!report)return;
   const rows=(report.rows||[]).slice().sort((a,b)=>Math.abs(Number(b.deltaDiamonds)||0)-Math.abs(Number(a.deltaDiamonds)||0)).slice(0,8);
-  host.innerHTML='<div class="section" style="margin-top:12px;padding:14px"><div class="section-head"><div><div class="section-title">Schimbări față de importul precedent</div><div class="stat-note">'+escapeHTML(report.monthKey||"")+' · '+Number(report.newCount||0)+' noi · '+Number(report.updatedCount||0)+' actualizați</div></div></div>'+ (rows.length?rows.map(r=>'<div class="agent-priority"><span class="agent-priority-mark"></span><div><strong>'+escapeHTML(r.name||r.username)+'</strong><small>Diamante: '+Number(r.beforeDiamonds||0).toLocaleString("ro-RO")+' → '+Number(r.diamonds||0).toLocaleString("ro-RO")+' · Zile LIVE: '+Number(r.beforeLiveDays||0)+' → '+Number(r.liveDays||0)+'</small></div><span class="tag '+(Number(r.deltaDiamonds)>=0?'de':'')+'">'+(Number(r.deltaDiamonds)>0?'+':'')+Number(r.deltaDiamonds||0).toLocaleString("ro-RO")+'</span></div>').join(""):'<div class="empty">Acest import nu a avut rânduri comparabile.</div>')+'</div>';
+  const warnings=(report.warnings||[]).slice(0,12);
+  host.innerHTML='<div class="section" style="margin-top:12px;padding:14px"><div class="section-head"><div><div class="section-title">Schimbări față de importul precedent</div><div class="stat-note">'+escapeHTML(report.monthKey||"")+' · '+Number(report.newCount||0)+' noi · '+Number(report.updatedCount||0)+' actualizați</div></div></div>'+ (warnings.length?'<div class="card" style="margin:8px 0;border-color:rgba(255,190,75,.45)"><strong>Verifică importul</strong>'+warnings.map(w=>'<div class="stat-note">• '+escapeHTML(w)+'</div>').join("")+'</div>':'')+(rows.length?rows.map(r=>'<div class="agent-priority"><span class="agent-priority-mark"></span><div><strong>'+escapeHTML(r.name||r.username)+'</strong><small>Diamante: '+Number(r.beforeDiamonds||0).toLocaleString("ro-RO")+' → '+Number(r.diamonds||0).toLocaleString("ro-RO")+' · Zile LIVE: '+Number(r.beforeLiveDays||0)+' → '+Number(r.liveDays||0)+'</small></div><span class="tag '+(Number(r.deltaDiamonds)>=0?'de':'')+'">'+(Number(r.deltaDiamonds)>0?'+':'')+Number(r.deltaDiamonds||0).toLocaleString("ro-RO")+'</span></div>').join(""):'<div class="empty">Acest import nu a avut rânduri comparabile.</div>')+'</div>';
 }
 
 async function importBackstageFromCreators(){
@@ -1703,6 +1804,7 @@ async function importBackstageFromCreators(){
       throw new Error("Nu am identificat coloana «Numele de utilizator al creatorului» / Username. Verifică exportul Backstage.");
     if(cols.diamonds<0)throw new Error("Lipsește coloana «Diamante» din raportul Backstage.");
     let added=0,updated=0,skipped=0,managerCreated=0;
+    const warnings=[],seenImportUsernames=new Set();
     const importedCreators=[];
     const previousMonth=backstagePreviousMonth(month);
     const importedAt=new Date().toISOString();
@@ -1710,8 +1812,15 @@ async function importBackstageFromCreators(){
       const get=k=>cols[k]>=0?row[cols[k]]:"";
       const username=String(get("username")??"").trim().replace(/^@/,"");
       if(!username){skipped++;continue;}
-      const creatorId=String(get("id")??"").trim();
       const identity=backstageNormalize(username);
+      if(!/^[A-Za-z0-9._]{2,24}$/.test(username)){
+        warnings.push("Username invalid în raport: «"+username+"» (rând omis)." );skipped++;continue;
+      }
+      if(seenImportUsernames.has(identity)){
+        warnings.push("Username duplicat în fișier: @"+username+" (rând duplicat omis)." );skipped++;continue;
+      }
+      seenImportUsernames.add(identity);
+      const creatorId=String(get("id")??"").trim();
       let creator=state.creators.find(c=>
         (c.country===country&&backstageNormalize(c.username||c.handle||"")===identity)||
         (creatorId&&String(c.tiktokCreatorId||"")===creatorId)
@@ -1720,6 +1829,11 @@ async function importBackstageFromCreators(){
         creator={id:crypto.randomUUID(),name:String(get("name")||username).trim(),username,country,status:"Activ",diamonds:0,liveMinutes:0,liveDays:0,managerId:""};
         state.creators.push(creator);vortyxEnsureCreatorOnboarding(creator);added++;
       }else updated++;
+      const beforeMetrics={diamonds:Number(creator.diamonds)||0,liveDays:Number(creator.liveDays)||0};
+      const incomingDiamonds=backstageNumber(get("diamonds")),incomingLiveDays=backstageNumber(get("days"));
+      if(beforeMetrics.diamonds>=10000&&incomingDiamonds>beforeMetrics.diamonds*4)warnings.push("Creștere neobișnuită de diamante pentru @"+username+"; verifică rândul înainte să folosești raportul.");
+      if(beforeMetrics.diamonds>=10000&&incomingDiamonds<beforeMetrics.diamonds*.2)warnings.push("Scădere neobișnuită de diamante pentru @"+username+"; verifică rândul înainte să folosești raportul.");
+      if(beforeMetrics.liveDays>=5&&incomingLiveDays===0)warnings.push("Raportul indică 0 zile LIVE pentru @"+username+", deși importul anterior avea activitate.");
       const name=String(get("name")||"").trim();
       const agent=String(get("agent")||"").trim();
       const priorManager=creator.managerId||"";
@@ -1764,7 +1878,7 @@ async function importBackstageFromCreators(){
       }
     }
     const reportRows=importedCreators.map(c=>{const before=importBefore.get(String(c.username||"").replace(/^@/,"").toLowerCase())||{diamonds:0,liveDays:0,liveMinutes:0};return {username:c.username,name:c.name,beforeDiamonds:before.diamonds,diamonds:Number(c.diamonds)||0,deltaDiamonds:(Number(c.diamonds)||0)-before.diamonds,beforeLiveDays:before.liveDays,liveDays:Number(c.liveDays)||0,deltaLiveDays:(Number(c.liveDays)||0)-before.liveDays};});
-    const report={id:crypto.randomUUID(),createdAt:importedAt,monthKey:month,country,newCount:added,updatedCount:updated,rows:reportRows};
+    const report={id:crypto.randomUUID(),createdAt:importedAt,monthKey:month,country,newCount:added,updatedCount:updated,rows:reportRows,warnings};
     if(!Array.isArray(state.importSnapshots))state.importSnapshots=[];state.importSnapshots.push(report);state.importSnapshots=state.importSnapshots.slice(-24);
     renderBackstageImportReport(report);
     saveState();
@@ -2341,7 +2455,7 @@ function vortyxSetRole(role){
   });
   document.querySelectorAll(".nav-btn").forEach(button=>{
     if(button.hasAttribute("data-agent-only"))button.style.display=["agent","manager"].includes(normalized)||isAdmin?"":"none";
-    else if(normalized==="agent")button.style.display=["academy","matches"].includes(button.dataset.module)?"":"none";
+    else if(normalized==="agent")button.style.display=["academy","matches","recruitment"].includes(button.dataset.module)?"":"none";
     else button.style.display="";
   });
 }
@@ -2675,6 +2789,12 @@ async function vortyxLoadProfile(session){
       console.error("VORTYX creator actions load:",error);
       notify("Lista se afișează, dar salvarea comună a acțiunilor nu este disponibilă pentru acest cont: "+error.message);
     }
+    try{
+      await vortyxLoadRecruitmentFromSupabase();
+    }catch(error){
+      console.error("VORTYX agent recruitment load:",error);
+      notify("Lista de recrutare nu s-a putut încărca pentru acest cont: "+error.message);
+    }
     showModule("agent-home");
     return;
   }
@@ -2777,6 +2897,7 @@ function openCreatorProfile(id){
       <div class="stat-value">${escapeHTML(c.name)}</div>
       <div class="stat-note">${escapeHTML(c.username||"Fără username")}</div>
       <span class="tag ${c.country==="DE"?"de":"ro"}">${c.country}</span>
+      <span class="tag ${vortyxCreatorHealthScore(c)<50?"risk":"healthy"}">Sănătate ${vortyxCreatorHealthScore(c)} / 100</span>
     </div>
 
     <div class="grid" style="margin-top:12px">
@@ -2915,6 +3036,7 @@ function saveCreatorEdit(id){
   c.status=document.getElementById("editCreatorStatus").value;
 
   saveState();
+  vortyxAudit("Profil creator actualizat","creator",id,name,"Manager: "+managerName(c.managerId)+" · status: "+c.status);
   addActivity("Profil actualizat: "+name);
   closeModal();
   renderAll();
@@ -3617,7 +3739,7 @@ if(!Array.isArray(state.competitions))state.competitions=[];
 
 function openCompetitionModal(){
   openModal(`
-    <h2>Competiție nouă</h2>
+    <h2>Planifică o campanie</h2>
 
     <div class="form-row">
       <label>Numele competiției</label>
@@ -3639,9 +3761,13 @@ function openCompetitionModal(){
       <textarea id="competitionRules" class="field" style="width:100%;min-height:90px"></textarea>
     </div>
 
+    <div class="form-row"><label>Indicator urmărit</label><select id="campaignMetric" class="field"><option value="diamonds">Diamante</option><option value="liveDays">Zile LIVE</option><option value="activeCreators">Creatori activi</option></select></div>
+    <div class="form-row"><label>Țintă campanie</label><input id="campaignTarget" class="field" type="number" min="1" placeholder="Ex.: 100000 diamante"></div>
+    <div class="form-row"><label>Participanți (poți selecta mai mulți)</label><select id="campaignCreators" class="field" multiple style="width:100%;min-height:110px">${vortyxAgencyCreatorsForDisplay().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name||c.username)}</option>`).join("")}</select></div>
+
     <div class="modal-actions">
       <button class="btn secondary" onclick="closeModal()">Anulează</button>
-      <button class="btn" onclick="saveCompetition()">Creează</button>
+      <button class="btn" onclick="saveCompetition()">Salvează campania</button>
     </div>
   `);
 }
@@ -3660,6 +3786,10 @@ function saveCompetition(){
     start:document.getElementById("competitionStart").value,
     end:document.getElementById("competitionEnd").value,
     rules:document.getElementById("competitionRules").value.trim(),
+    goalMetric:document.getElementById("campaignMetric").value,
+    goalTarget:Math.max(0,Number(document.getElementById("campaignTarget").value)||0),
+    participantIds:Array.from(document.getElementById("campaignCreators").selectedOptions).map(option=>option.value),
+    updatedAt:new Date().toISOString(),
     status:"Activ"
   });
 
@@ -3667,8 +3797,16 @@ function saveCompetition(){
   closeModal();
   renderCompetitions();
   addActivity("Competiție creată: "+name);
+  vortyxAudit("Campanie creată","campanie",state.competitions.at(-1)?.id,name,document.getElementById("competitionRules")?.value||"");
 }
 
+function vortyxCompetitionProgress(campaign){
+  const all=vortyxAgencyCreatorsForDisplay(),participants=Array.isArray(campaign.participantIds)&&campaign.participantIds.length?all.filter(c=>campaign.participantIds.some(id=>String(id)===String(c.id))):all;
+  const monthKey=new Date().toISOString().slice(0,7);
+  if(campaign.goalMetric==="activeCreators")return {current:participants.filter(c=>String(c.status||"").toLowerCase()==="activ").length,label:"creatori activi"};
+  if(campaign.goalMetric==="liveDays")return {current:participants.reduce((sum,c)=>sum+Number((c.monthlyHistory||[]).find(x=>x.monthKey===monthKey)?.liveDays??c.liveDays??0),0),label:"zile LIVE"};
+  return {current:participants.reduce((sum,c)=>sum+Number((c.monthlyHistory||[]).find(x=>x.monthKey===monthKey)?.diamonds??c.diamonds??0),0),label:"diamante"};
+}
 function renderCompetitions(){
   const module=document.getElementById("module-competitions");
   if(!module)return;
@@ -3700,6 +3838,7 @@ function renderCompetitions(){
             ${escapeHTML(c.start||"—")} până la ${escapeHTML(c.end||"—")}
           </p>
           <p style="font-size:12px">${escapeHTML(c.rules||"Fără descriere.")}</p>
+          ${c.goalTarget?`<p class="stat-note">Țintă: ${Number(c.goalTarget).toLocaleString("ro-RO")} ${escapeHTML(vortyxCompetitionProgress(c).label)} · Progres: ${Number(vortyxCompetitionProgress(c).current).toLocaleString("ro-RO")}</p><div class="progress"><span style="width:${Math.min(100,Math.round(vortyxCompetitionProgress(c).current/Number(c.goalTarget)*100))}%"></span></div><p class="stat-note">Participanți: ${(c.participantIds||[]).length||"toți creatorii"}</p>`:""}
           <button class="btn danger" onclick="deleteCompetition('${c.id}')">Șterge</button>
         </div>
       `).join("")
@@ -3722,7 +3861,7 @@ function deleteCompetition(id){
 const VORTYX_ACADEMY_TABLE="vortyx_academy_materials";
 const VORTYX_ACADEMY_BUCKET="vortyx-academy-materials";
 const VORTYX_SHARED_MODULES_TABLE="vortyx_agency_modules";
-const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions","creatorGoals","creatorOnboarding","calendarEvents","importSnapshots"];
+const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions","creatorGoals","creatorOnboarding","calendarEvents","importSnapshots","teamGoals","auditLog","messageTemplates","recruitmentTargets","recruitmentAssignments"];
 let vortyxAcademyRealtimeChannel=null;
 let vortyxSharedModulesChannel=null;
 let vortyxCreatorActionsChannel=null;
@@ -3810,10 +3949,10 @@ async function vortyxLoadSharedModulesFromSupabase(){
 async function vortyxLoadCreatorActionsForAgent(){
   if(!window.vortyxSupabase||!vortyxSession)return false;
   const {data,error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
-    .select("module_key,payload").in("module_key",["creatorActions","creatorGoals","creatorOnboarding","calendarEvents"]);
+    .select("module_key,payload").in("module_key",["creatorActions","creatorGoals","creatorOnboarding","calendarEvents","recruitmentTargets","recruitmentAssignments","auditLog"]);
   if(error)throw error;
   const rows=new Map((data||[]).map(row=>[row.module_key,row.payload]));
-  ["creatorActions","creatorGoals","creatorOnboarding","calendarEvents"].forEach(key=>state[key]=Array.isArray(rows.get(key))?rows.get(key):[]);
+  ["creatorActions","creatorGoals","creatorOnboarding","calendarEvents","recruitmentTargets","recruitmentAssignments","auditLog"].forEach(key=>state[key]=Array.isArray(rows.get(key))?rows.get(key):[]);
   vortyxCreatorActionsLoaded=true;
   vortyxBaseSaveState();
   renderAgentHome();
@@ -3835,7 +3974,7 @@ async function vortyxSaveSharedModulesToSupabase(){
   if(role==="agent"){
     if(!vortyxCreatorActionsLoaded)return;
     const table=window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE);
-    const agentKeys=["creatorActions","creatorOnboarding","calendarEvents"];
+    const agentKeys=["creatorActions","creatorOnboarding","calendarEvents","auditLog"];
     const current=await table.select("module_key,payload").in("module_key",agentKeys);
     if(current.error)throw current.error;
     const remote=new Map((current.data||[]).map(row=>[row.module_key,row.payload]));
@@ -4388,6 +4527,12 @@ function getLoggedRecruitmentManager() {
 async function contactRecruitmentLead(id) {
   const lead = state.recruitment.find(x => String(x.id) === String(id));
   if (!lead) return;
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  if(["manager","agent"].includes(role)){
+    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
+    const own=String(lead.managerId||"")===String(vortyxSession?.user?.id||"")||(lead.managerName&&identity.has(vortyxNormalizeAgentName(lead.managerName)))||identity.has(vortyxNormalizeAgentName(managerName(lead.managerId)));
+    if(!own){notify("Poți înregistra contactarea doar pentru prospectele alocate ție.");return;}
+  }
 
   const manager = getLoggedRecruitmentManager();
 
@@ -4414,6 +4559,7 @@ async function contactRecruitmentLead(id) {
   addActivity(
     lead.name + " a fost contactat de " + manager.name
   );
+  vortyxAudit("Prospect contactat","recruitment",lead.id,lead.name,manager.name);
 
   renderRecruitment();
 
@@ -4512,7 +4658,14 @@ function recruitmentProfileUrl(value){
 function renderRecruitment() {
   const module = document.getElementById("module-recruitment");
   if (!module) return;
-  const leads=vortyxRecruitmentLeadsForDisplay();
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  let leads=vortyxRecruitmentLeadsForDisplay();
+  if(["manager","agent"].includes(role)){
+    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
+    const userId=String(vortyxSession?.user?.id||"");
+    leads=leads.filter(x=>(userId&&String(x.managerId||"")===userId)||(x.managerName&&identity.has(vortyxNormalizeAgentName(x.managerName)))||identity.has(vortyxNormalizeAgentName(managerName(x.managerId))));
+  }
+  const canDeleteRecruitment=["admin","administrator","owner"].includes(role);
 
   let area = document.getElementById("recruitmentList");
 
@@ -4528,8 +4681,7 @@ function renderRecruitment() {
       <div class="section-title">Pipeline Recruitment</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" onclick="openRecruitmentModal()">+ Lead nou</button>
-        <button class="btn danger" data-admin-only onclick="vortyxDeleteContactedRecruitment()">ȘTERGE CONTACTAȚII</button>
-        <button class="btn danger" data-admin-only onclick="vortyxDeleteAllRecruitment()">ȘTERGE TOATĂ LISTA</button>
+        ${canDeleteRecruitment?`<button class="btn danger" onclick="vortyxDeleteContactedRecruitment()">ȘTERGE CONTACTAȚII</button><button class="btn danger" onclick="vortyxDeleteAllRecruitment()">ȘTERGE TOATĂ LISTA</button>`:""}
       </div>
     </div>
 
@@ -4628,10 +4780,7 @@ function renderRecruitment() {
                     Schimbă etapa
                   </button>
 
-                  <button class="btn danger"
-                    onclick="deleteRecruitment('${x.id}')">
-                    Șterge
-                  </button>
+                  ${canDeleteRecruitment?`<button class="btn danger" onclick="deleteRecruitment('${x.id}')">Șterge</button>`:""}
                 </td>
               </tr>
             `).join("")
@@ -4645,8 +4794,68 @@ function renderRecruitment() {
       </table>
     </div>
   `;
+  const toolsPanel=document.createElement("div");toolsPanel.id="recruitmentManagerTools";toolsPanel.className="section";area.prepend(toolsPanel);
+  renderRecruitmentManagerTools();
   // Keep the agency roster consistent when leads are imported or updated.
   if(typeof renderCreators==="function")renderCreators();
+}
+
+function vortyxLocalDateKey(value=new Date()){
+  const d=value instanceof Date?value:new Date(value);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function vortyxRecruitmentManagerRows(){
+  const rows=(state.managers||[]).map(m=>({id:String(m.id),name:m.name||"Manager",source:m}));
+  const known=new Set(rows.map(x=>vortyxNormalizeAgentName(x.name)));
+  (state.recruitment||[]).forEach(lead=>{const name=lead.managerName||managerName(lead.managerId);if(name&&name!=="Nealocat"&&!known.has(vortyxNormalizeAgentName(name))){known.add(vortyxNormalizeAgentName(name));rows.push({id:String(lead.managerId||name),name,source:null});}});
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  if(["agent","manager"].includes(role)){const name=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Manager";if(!known.has(vortyxNormalizeAgentName(name)))rows.push({id:String(vortyxSession?.user?.id||name),name,source:null});}
+  return rows;
+}
+function vortyxRecruitmentWeekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()||7)+1);return d;}
+function renderRecruitmentManagerTools(){
+  const host=document.getElementById("recruitmentManagerTools");if(!host)return;
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase(),isAdmin=["admin","administrator","owner"].includes(role),isManager=role==="manager";
+  let managers=vortyxRecruitmentManagerRows();
+  if(isManager||role==="agent"){
+    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
+    managers=managers.filter(m=>String(m.id)===String(vortyxSession?.user?.id)||identity.has(vortyxNormalizeAgentName(m.name)));
+  }
+  const today=vortyxLocalDateKey(),weekStart=vortyxRecruitmentWeekStart();
+  host.innerHTML='<div class="section-head"><div><div class="section-title">Cote și activitate de recrutare</div><div class="stat-note">Contactări înregistrate azi și începând de luni</div></div></div>'+ (managers.length?managers.map(manager=>{
+    const quota=(state.recruitmentTargets||[]).find(x=>String(x.managerId)===String(manager.id));
+    const daily=(state.recruitment||[]).filter(x=>x.contactedAt&&vortyxLocalDateKey(x.contactedAt)===today&&(String(x.contactedById||"")===String(manager.id)||vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name))).length;
+    const weekly=(state.recruitment||[]).filter(x=>x.contactedAt&&new Date(x.contactedAt)>=weekStart&&(String(x.contactedById||"")===String(manager.id)||vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name))).length;
+    const assignedToday=(state.recruitmentAssignments||[]).filter(x=>String(x.managerId)===String(manager.id)&&x.assignedDate===today).length;
+    const target=Number(quota?.dailyTarget)||0,canAllocate=isAdmin||isManager;
+    const progress=target?Math.min(100,Math.round(daily/target*100)):0;
+    return '<div class="card" style="margin:8px 0"><div class="section-head"><div><strong>'+escapeHTML(manager.name)+'</strong><div class="stat-note">Azi: '+daily+(target?' / '+target:' contacte')+' · Săptămâna: '+weekly+' contactări · Alocate azi: '+assignedToday+'</div></div><span class="tag '+(target&&daily>=target?'healthy':'')+'">'+(target?progress+'% din cotă':'Fără cotă')+'</span></div>'+(canAllocate?'<div class="toolbar"><input id="recruitmentQuota_'+escapeHTML(manager.id)+'" class="field" type="number" min="1" max="100" placeholder="Contacte pe zi" value="'+(target||'')+'"><button class="btn secondary" onclick="vortyxAllocateRecruitmentQuota(\''+escapeHTML(manager.id)+'\')">Setează cota și alocă</button></div>':'')+'<div class="progress"><span style="width:'+progress+'%"></span></div></div>';
+  }).join(""):'<div class="empty">Nu există manageri sau agenți de recrutat configurați.</div>');
+}
+async function vortyxAllocateRecruitmentQuota(managerId){
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase(),isAdmin=["admin","administrator","owner"].includes(role),manager=state.managers.find(m=>String(m.id)===String(managerId));
+  if(!isAdmin&&role!=="manager"){notify("Doar administratorul sau managerul poate seta cotele.");return;}
+  if(role==="manager"){
+    const own=vortyxRecruitmentManagerRows().some(m=>String(m.id)===String(managerId));if(!own){notify("Poți seta cota doar pentru portofoliul tău.");return;}
+  }
+  const managerNameValue=manager?.name||vortyxRecruitmentManagerRows().find(m=>String(m.id)===String(managerId))?.name||"Manager";
+  const rawTarget=Number(document.getElementById("recruitmentQuota_"+managerId)?.value);if(!Number.isFinite(rawTarget)||rawTarget<1){notify("Introdu numărul de persoane de contactat zilnic.");return;}const target=Math.min(100,Math.floor(rawTarget));
+  const today=vortyxLocalDateKey();if(!Array.isArray(state.recruitmentTargets))state.recruitmentTargets=[];
+  let quota=state.recruitmentTargets.find(x=>String(x.managerId)===String(managerId));if(!quota){quota={id:String(managerId),managerId:String(managerId)};state.recruitmentTargets.push(quota);}
+  quota.managerName=managerNameValue;quota.dailyTarget=target;quota.updatedAt=new Date().toISOString();quota.updatedBy=vortyxSession?.user?.id||"";
+  const todays=(state.recruitmentAssignments||[]).filter(x=>String(x.managerId)===String(managerId)&&x.assignedDate===today);
+  const openAssigned=(state.recruitment||[]).filter(x=>String(x.managerId||"")===String(managerId)&&!x.contactedAt&&!(["Înscris","Refuzat"].includes(x.stage)));
+  const slots=Math.max(0,target-Math.max(todays.length,openAssigned.length));
+  const todayIds=new Set(todays.map(x=>String(x.leadId)));
+  const eligible=vortyxRecruitmentLeadsForDisplay().filter(x=>!x.contactedAt&&!(["Înscris","Refuzat","În discuție"].includes(x.stage))&&(!x.managerId||String(x.managerId)===String(managerId))&&!todayIds.has(String(x.id))).slice(0,slots);
+  if(!Array.isArray(state.recruitmentAssignments))state.recruitmentAssignments=[];
+  for(const lead of eligible){
+    lead.managerId=String(managerId);lead.managerName=managerNameValue;
+    const existing=state.recruitmentAssignments.find(x=>String(x.leadId)===String(lead.id)&&x.assignedDate===today);
+    if(!existing)state.recruitmentAssignments.push({id:crypto.randomUUID(),leadId:String(lead.id),managerId:String(managerId),managerName:managerNameValue,assignedDate:today,assignedBy:vortyxSession?.user?.id||"",updatedAt:new Date().toISOString()});
+  }
+  saveState();vortyxAudit("Cotă Recruitment actualizată","manager",managerId,managerNameValue,target+" contacte/zi · "+eligible.length+" prospecte alocate");
+  try{for(const lead of eligible)await vortyxSaveRecruitmentLead(lead);}catch(error){notify("Cota s-a salvat local, dar o alocare nu s-a sincronizat: "+error.message);}
+  renderRecruitmentManagerTools();renderRecruitment();notify("Cotă setată: "+target+" pe zi. Prospecte noi alocate: "+eligible.length+".");
 }
 
 
