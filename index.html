@@ -192,7 +192,7 @@ tr:last-child td{border-bottom:0}
 .module.active{display:block}
 body[data-vortyx-role="agent"] #globalCountry{display:none}
 .agent-welcome{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:26px;margin-bottom:15px;background:radial-gradient(ellipse at 85% 0%,rgba(117,69,217,.23),transparent 55%),linear-gradient(145deg,var(--panel),#110e19)}
-.agent-welcome h1{font-size:25px;margin:9px 0 6px}.agent-welcome p{color:var(--muted);font-size:12px;margin:0}.agent-eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--purple2);font-weight:700}.agent-date{font-size:11px;color:var(--muted);white-space:nowrap}.agent-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.agent-columns{display:grid;grid-template-columns:1fr 1.25fr;gap:15px}.agent-priority{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid var(--border)}.agent-priority:last-child{border-bottom:0}.agent-priority-mark{width:9px;height:9px;margin-top:4px;border-radius:50%;background:var(--gold);flex:none}.agent-priority strong,.agent-creator-name{font-size:12px}.agent-priority small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.agent-creator{padding:12px 0;border-bottom:1px solid var(--border)}.agent-creator:last-child{border-bottom:0}.agent-creator-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px}.agent-creator-meta{font-size:10px;color:var(--muted);margin-top:3px}.agent-progress-label{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:5px}.agent-footnote{display:flex;gap:10px;align-items:baseline;color:var(--muted);font-size:11px}.agent-footnote strong{color:var(--text);white-space:nowrap}
+.agent-welcome-actions{display:flex;align-items:center;gap:12px}.agent-welcome-actions .btn{font-size:11px;padding:8px 11px}.agent-priority.is-complete{opacity:.68}.agent-priority-body{flex:1;min-width:0}.agent-action-title{color:var(--text);font-weight:650}.agent-done-note{color:var(--green)!important}.agent-action-button{font-size:10px;padding:7px 9px;white-space:nowrap}.agent-welcome h1{font-size:25px;margin:9px 0 6px}.agent-welcome p{color:var(--muted);font-size:12px;margin:0}.agent-eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--purple2);font-weight:700}.agent-date{font-size:11px;color:var(--muted);white-space:nowrap}.agent-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.agent-columns{display:grid;grid-template-columns:1fr 1.25fr;gap:15px}.agent-priority.is-complete{opacity:.68}.agent-priority-body{flex:1;min-width:0}.agent-action-title{color:var(--text);font-weight:650}.agent-done-note{color:var(--green)!important}.agent-action-button{font-size:10px;padding:7px 9px;white-space:nowrap}.agent-priority{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid var(--border)}.agent-priority:last-child{border-bottom:0}.agent-priority-mark{width:9px;height:9px;margin-top:4px;border-radius:50%;background:var(--gold);flex:none}.agent-priority strong,.agent-creator-name{font-size:12px}.agent-priority small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.agent-creator{padding:12px 0;border-bottom:1px solid var(--border)}.agent-creator:last-child{border-bottom:0}.agent-creator-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px}.agent-creator-meta{font-size:10px;color:var(--muted);margin-top:3px}.agent-progress-label{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:5px}.agent-footnote{display:flex;gap:10px;align-items:baseline;color:var(--muted);font-size:11px}.agent-footnote strong{color:var(--text);white-space:nowrap}
 .two-col{
   display:grid;grid-template-columns:1.3fr 1fr;gap:15px;
 }
@@ -381,7 +381,7 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
         <div><div class="agent-eyebrow">VORTYX · SPAȚIUL TĂU DE LUCRU</div>
           <h1 id="agentGreeting">Bun venit</h1>
           <p>Urmărește progresul creatorilor alocați și prioritizează următoarea sesiune LIVE.</p>
-        </div><div class="agent-welcome-actions"><span class="agent-date" id="agentToday"></span><button class="btn secondary" onclick="vortyxRefreshAgentData()">Actualizează datele</button></div>
+        </div><div class="agent-welcome-actions"><span class="agent-date" id="agentToday"></span><button class="btn secondary" onclick="vortyxRefreshAgentData()">Actualizează datele</button><button class="btn secondary" onclick="vortyxLogout()">Ieșire din cont</button></div>
       </div>
       <div class="agent-stat-grid">
         <div class="card"><div class="stat-label">Creatorii mei</div><div class="stat-value" id="agentCreatorCount">0</div><div class="stat-note">Din lista TikTok Backstage</div></div>
@@ -390,7 +390,7 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
         <div class="card"><div class="stat-label">Minute LIVE raportate</div><div class="stat-value purple" id="agentLiveMinutes">0</div><div class="stat-note">Total pentru creatorii mei</div></div>
       </div>
       <div class="agent-columns">
-        <div class="section"><div class="section-head"><div><div class="section-title">Prioritățile mele</div><div class="stat-note">Sugestii calculate din ultimul import disponibil</div></div><span class="tag" id="agentPriorityCount">0 acțiuni</span></div><div id="agentPriorities"></div></div>
+        <div class="section"><div class="section-head"><div><div class="section-title">Acțiunile mele</div><div class="stat-note">Contacte, activitate LIVE și progres</div></div><span class="tag" id="agentPriorityCount">0 acțiuni</span></div><div id="agentPriorities"></div></div>
         <div class="section"><div class="section-head"><div><div class="section-title">Progresul creatorilor</div><div class="stat-note">Date Backstage din luna curentă</div></div><button class="btn secondary" onclick="showModule('academy')">Deschide Academy</button></div><div id="agentCreatorList"></div></div>
       </div>
       <div class="section agent-footnote"><strong>Actualizare date</strong><span>Statistici din ultimul fișier Backstage importat de echipă. Importul automat direct din TikTok Backstage nu este încă activat.</span></div>
@@ -839,7 +839,8 @@ let state = {
   contacts: [],
   activity: [],
   risingHistory: [],
-  recruitmentImportHistory: []
+  recruitmentImportHistory: [],
+  creatorActions: []
 };
 
 const titles = {
@@ -1053,6 +1054,7 @@ function vortyxAgentIdentityValues(){
   return [...new Set(values.map(v=>String(v||"").trim()).filter(Boolean))];
 }
 function vortyxCreatorsForAgent(){
+  if(["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase()))return vortyxAgencyCreatorsForDisplay();
   const identities=new Set(vortyxAgentIdentityValues().map(vortyxNormalizeAgentName));
   const userId=String(vortyxSession?.user?.id||"");
   return (state.creators||[]).filter(c=>{
@@ -1062,7 +1064,8 @@ function vortyxCreatorsForAgent(){
 }
 async function vortyxRefreshAgentData(){
   try{
-    const loaded=await vortyxLoadCreatorsFromSupabase({agentScoped:true});
+    const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+    const loaded=await vortyxLoadCreatorsFromSupabase(role==="agent"?{agentScoped:true}:{});
     if(!loaded)throw new Error("Actualizarea nu a reușit.");
     renderAgentHome();
     notify("Datele creatorilor au fost actualizate.");
@@ -1071,14 +1074,26 @@ async function vortyxRefreshAgentData(){
     notify("Datele nu s-au putut actualiza: "+error.message);
   }
 }
+function vortyxToggleCreatorAction(actionId){
+  const list=Array.isArray(state.creatorActions)?state.creatorActions:[];
+  let action=list.find(x=>String(x.id)===String(actionId));
+  if(!action){action={id:String(actionId),createdAt:new Date().toISOString()};list.push(action);}
+  action.completed=!action.completed;
+  action.updatedAt=new Date().toISOString();
+  action.completedAt=action.completed?new Date().toLocaleString("ro-RO"):"";
+  action.completedByName=action.completed?(vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Echipă"):"";
+  action.completedBy=action.completed?(vortyxSession?.user?.id||""):"";
+  state.creatorActions=list;saveState();renderAgentHome();
+}
 function renderAgentHome(){
   const list=vortyxCreatorsForAgent();
   const monthKey=new Date().toISOString().slice(0,7);
   const monthLabel=new Intl.DateTimeFormat("ro-RO",{month:"long",year:"numeric"}).format(new Date());
   const monthStats=c=>{const h=(c.monthlyHistory||[]).find(x=>String(x.monthKey)===monthKey);return h||c;};
   const totals=list.reduce((a,c)=>{const m=monthStats(c);a.diamonds+=Number(m.diamonds)||0;a.days+=Number(m.liveDays)||0;a.minutes+=Number(m.liveMinutes)||0;return a;},{diamonds:0,days:0,minutes:0});
+  const isAdminPreview=["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase());
   const name=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email?.split("@")[0]||"Agent";
-  document.getElementById("agentGreeting").textContent="Bun venit, "+name;
+  document.getElementById("agentGreeting").textContent=isAdminPreview?"Previzualizare panou agent":"Bun venit, "+name;
   document.getElementById("agentToday").textContent=new Intl.DateTimeFormat("ro-RO",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
   document.getElementById("agentCreatorCount").textContent=list.length;
   document.getElementById("agentDiamonds").textContent=totals.diamonds.toLocaleString("ro-RO");
@@ -1086,14 +1101,31 @@ function renderAgentHome(){
   document.getElementById("agentLiveMinutes").textContent=totals.minutes.toLocaleString("ro-RO");
   document.getElementById("agentMonthLabel").textContent=monthLabel;
   const priorities=[];
-  list.forEach(c=>{const m=monthStats(c);if(!(Number(m.liveDays)>0))priorities.push({name:c.name||c.username,detail:"Nu există zile LIVE raportate pentru luna curentă. Verifică importul Backstage."});else if(String(c.status||"").toLowerCase()==="inactiv")priorities.push({name:c.name||c.username,detail:"Creator marcat inactiv. Verifică situația și actualizează statusul în aplicație."});});
-  document.getElementById("agentPriorityCount").textContent=priorities.length+" acțiuni";
-  document.getElementById("agentPriorities").innerHTML=priorities.length?priorities.map(p=>`<div class="agent-priority"><span class="agent-priority-mark"></span><div><strong>${escapeHTML(p.name)}</strong><small>${escapeHTML(p.detail)}</small></div></div>`).join(""):list.length?'<div class="empty">Nicio prioritate semnalată pe baza datelor disponibile.</div>':'<div class="empty">Nu am găsit creatori alocați acestui cont. Verifică dacă numele din profil corespunde agentului din importul Backstage.</div>';
+  const previousMonth=backstagePreviousMonth(monthKey);
+  list.forEach(c=>{
+    const m=monthStats(c), monthDiamonds=Number(m.diamonds)||0;
+    const prior=(c.monthlyHistory||[]).find(x=>String(x.monthKey)===previousMonth);
+    if(!(Number(m.liveDays)>0))priorities.push({id:String(c.id)+":"+monthKey+":live-followup",creator:c,title:"Ia legătura cu creatorul",detail:"Nu are zile LIVE raportate luna aceasta. Confirmă planul și actualizează situația."});
+    if(String(c.status||"").toLowerCase()==="inactiv")priorities.push({id:String(c.id)+":"+monthKey+":inactive-followup",creator:c,title:"Verifică statusul creatorului",detail:"Creatorul este marcat inactiv. Clarifică dacă dorește să revină în LIVE."});
+    if(prior&&monthDiamonds>Number(prior.diamonds||0))priorities.push({id:String(c.id)+":"+monthKey+":growth",creator:c,title:"Recunoaște progresul creatorului",detail:"Diamantele lunii curente sunt peste luna precedentă."});
+  });
+  const actionMap=new Map((state.creatorActions||[]).map(a=>[String(a.id),a]));
+  priorities.sort((a,b)=>Number(Boolean(actionMap.get(a.id)?.completed))-Number(Boolean(actionMap.get(b.id)?.completed)));
+  const openActions=priorities.filter(task=>!actionMap.get(task.id)?.completed).length;
+  document.getElementById("agentPriorityCount").textContent=openActions+" deschise · "+priorities.length+" total";
+  document.getElementById("agentPriorities").innerHTML=priorities.length?priorities.map(task=>{
+    const action=actionMap.get(task.id),done=Boolean(action?.completed);
+    return '<div class="agent-priority '+(done?"is-complete":"")+'">' +
+      '<span class="agent-priority-mark"></span><div class="agent-priority-body"><strong>'+escapeHTML(task.creator.name||task.creator.username)+'</strong>' +
+      '<small class="agent-action-title">'+escapeHTML(task.title)+'</small><small>'+escapeHTML(task.detail)+'</small>' +
+      (done?'<small class="agent-done-note">Finalizată de '+escapeHTML(action.completedByName||"echipă")+' · '+escapeHTML(action.completedAt||"")+'</small>':"")+
+      '</div><button class="btn agent-action-button '+(done?"secondary":"")+'" onclick="vortyxToggleCreatorAction(&#39;'+task.id+'&#39;)">'+(done?"Redeschide":"Marchează gata")+'</button></div>';
+  }).join(""):list.length?'<div class="empty">Nu sunt acțiuni de urmărit pe baza raportului curent.</div>':'<div class="empty">Nu am găsit creatori alocați acestui cont. Verifică dacă numele din profil corespunde agentului din importul Backstage.</div>';
   document.getElementById("agentCreatorList").innerHTML=list.length?list.slice().sort((a,b)=>(Number(monthStats(b).diamonds)||0)-(Number(monthStats(a).diamonds)||0)).map(c=>{const m=monthStats(c);const days=Number(m.liveDays)||0;const maxDays=30;const pct=Math.min(100,Math.round(days/maxDays*100));return `<div class="agent-creator"><div class="agent-creator-head"><div><div class="agent-creator-name">${escapeHTML(c.name||c.username)}</div><div class="agent-creator-meta">${escapeHTML(c.username?"@"+String(c.username).replace(/^@/,""):"")} · ${escapeHTML(c.country||"")}</div></div><span class="tag">${(Number(m.diamonds)||0).toLocaleString("ro-RO")} diamante</span></div><div class="agent-progress-label"><span>${days} zile LIVE · ${Math.round(Number(m.liveMinutes)||0)} min</span><span>${pct}% din 30 zile</span></div><div class="progress"><span style="width:${pct}%"></span></div></div>`;}).join(""):'<div class="empty">Creatorii alocați vor apărea aici după potrivirea agentului din profil cu datele Backstage.</div>';
 }
 function renderAll(){
   renderDashboard();renderCreators();renderTeam();renderRankings();renderRising();
-  if(document.body.dataset.vortyxRole==="agent")renderAgentHome();
+  if(document.body.dataset.vortyxRole==="agent"||document.getElementById("module-agent-home")?.classList.contains("active"))renderAgentHome();
 }
 // Setăm luna implicită după ce structura aplicației este disponibilă.
 const backstageMonthInput=document.getElementById("backstageMonth");
@@ -2137,7 +2169,7 @@ function vortyxSetRole(role){
       isAdmin || normalized==="manager" ? "" : "none";
   });
   document.querySelectorAll(".nav-btn").forEach(button=>{
-    if(button.hasAttribute("data-agent-only"))button.style.display=normalized==="agent"?"":"none";
+    if(button.hasAttribute("data-agent-only"))button.style.display=["agent","manager"].includes(normalized)||isAdmin?"":"none";
     else if(normalized==="agent")button.style.display=button.dataset.module==="academy"?"":"none";
     else button.style.display="";
   });
@@ -2465,6 +2497,13 @@ async function vortyxLoadProfile(session){
       console.error("VORTYX agent creator load:",error);
       notify("Nu s-au putut încărca creatorii alocați: "+error.message);
     }
+    try{
+      await vortyxLoadCreatorActionsForAgent();
+      vortyxSubscribeCreatorActions();
+    }catch(error){
+      console.error("VORTYX creator actions load:",error);
+      notify("Lista se afișează, dar salvarea comună a acțiunilor nu este disponibilă pentru acest cont: "+error.message);
+    }
     showModule("agent-home");
     return;
   }
@@ -2533,6 +2572,9 @@ async function vortyxLogout(){
   vortyxSession=null;
   vortyxProfile=null;
   vortyxAcademyExplicitAdmin=false;
+  vortyxSharedModulesLoaded=false;
+  vortyxCreatorActionsLoaded=false;
+  if(vortyxCreatorActionsChannel){window.vortyxSupabase.removeChannel(vortyxCreatorActionsChannel).catch(()=>{});vortyxCreatorActionsChannel=null;}
   vortyxShowLogin();
 }
 
@@ -3497,10 +3539,12 @@ function deleteCompetition(id){
 const VORTYX_ACADEMY_TABLE="vortyx_academy_materials";
 const VORTYX_ACADEMY_BUCKET="vortyx-academy-materials";
 const VORTYX_SHARED_MODULES_TABLE="vortyx_agency_modules";
-const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory"];
+const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions"];
 let vortyxAcademyRealtimeChannel=null;
 let vortyxSharedModulesChannel=null;
+let vortyxCreatorActionsChannel=null;
 let vortyxSharedModulesLoaded=false;
+let vortyxCreatorActionsLoaded=false;
 let vortyxCloudStateWriteTimer=null;
 let vortyxSuppressCloudStateWrite=false;
 
@@ -3525,8 +3569,10 @@ async function vortyxLoadAcademyAdminGrant(userId){
 const vortyxBaseSaveState=saveState;
 saveState=function(){
   vortyxBaseSaveState();
-  if(vortyxSuppressCloudStateWrite||!vortyxSharedModulesLoaded||!window.vortyxSupabase||!vortyxSession)return;
-  if(!["admin","administrator","owner","manager"].includes(String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase()))return;
+  const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase();
+  if(vortyxSuppressCloudStateWrite||!window.vortyxSupabase||!vortyxSession)return;
+  if(role==="agent"?!vortyxCreatorActionsLoaded:!vortyxSharedModulesLoaded)return;
+  if(!["admin","administrator","owner","manager","agent"].includes(role))return;
   clearTimeout(vortyxCloudStateWriteTimer);
   vortyxCloudStateWriteTimer=setTimeout(()=>{
     vortyxSaveSharedModulesToSupabase().catch(error=>{
@@ -3565,6 +3611,7 @@ async function vortyxLoadSharedModulesFromSupabase(){
     }
     vortyxBaseSaveState();
     vortyxSharedModulesLoaded=true;
+    vortyxCreatorActionsLoaded=true;
   }finally{vortyxSuppressCloudStateWrite=false;}
   if(initialRows.length){
     const {error:seedError}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
@@ -3577,8 +3624,52 @@ async function vortyxLoadSharedModulesFromSupabase(){
   return true;
 }
 
+async function vortyxLoadCreatorActionsForAgent(){
+  if(!window.vortyxSupabase||!vortyxSession)return false;
+  const {data,error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+    .select("module_key,payload").eq("module_key","creatorActions").maybeSingle();
+  if(error)throw error;
+  state.creatorActions=Array.isArray(data?.payload)?data.payload:[];
+  vortyxCreatorActionsLoaded=true;
+  vortyxBaseSaveState();
+  renderAgentHome();
+  return true;
+}
+
+function vortyxSubscribeCreatorActions(){
+  if(!window.vortyxSupabase||!vortyxSession)return;
+  if(vortyxCreatorActionsChannel)window.vortyxSupabase.removeChannel(vortyxCreatorActionsChannel).catch(()=>{});
+  vortyxCreatorActionsChannel=window.vortyxSupabase.channel("vortyx-creator-actions-live")
+    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE,filter:"module_key=eq.creatorActions"},()=>{
+      vortyxLoadCreatorActionsForAgent().catch(error=>console.error("Creator actions refresh:",error));
+    }).subscribe();
+}
+
 async function vortyxSaveSharedModulesToSupabase(){
-  if(!vortyxSharedModulesLoaded||!window.vortyxSupabase||!vortyxSession)return;
+  const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase();
+  if((role==="agent"?!vortyxCreatorActionsLoaded:!vortyxSharedModulesLoaded)||!window.vortyxSupabase||!vortyxSession)return;
+  if(role==="agent"){
+    if(!vortyxCreatorActionsLoaded)return;
+    const table=window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE);
+    const current=await table.select("payload").eq("module_key","creatorActions").maybeSingle();
+    if(current.error)throw current.error;
+    const latest=new Map();
+    const merge=(items)=>{(Array.isArray(items)?items:[]).forEach(item=>{const key=String(item?.id||"");if(!key)return;const old=latest.get(key);if(!old||String(item.updatedAt||"")>=String(old.updatedAt||""))latest.set(key,item);});};
+    merge(current.data?.payload);merge(state.creatorActions);
+    state.creatorActions=Array.from(latest.values());
+    const {error}=await table.upsert({module_key:"creatorActions",payload:state.creatorActions,updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()},{onConflict:"module_key"});
+    if(error)throw error;
+    vortyxBaseSaveState();
+    renderAgentHome();
+    return;
+  }
+  const actionResult=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+    .select("payload").eq("module_key","creatorActions").maybeSingle();
+  if(actionResult.error)throw actionResult.error;
+  const mergedActions=new Map();
+  const mergeActions=items=>{(Array.isArray(items)?items:[]).forEach(item=>{const key=String(item?.id||"");if(!key)return;const old=mergedActions.get(key);if(!old||String(item.updatedAt||"")>=String(old.updatedAt||""))mergedActions.set(key,item);});};
+  mergeActions(actionResult.data?.payload);mergeActions(state.creatorActions);
+  state.creatorActions=Array.from(mergedActions.values());
   const rows=VORTYX_SHARED_MODULE_KEYS.map(module_key=>({
     module_key,payload:Array.isArray(state[module_key])?state[module_key]:[],
     updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()
