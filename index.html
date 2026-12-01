@@ -3477,10 +3477,28 @@ if(!Array.isArray(state.academy))state.academy=[];
 
 function vortyxAcademyRole(){
   const profile=window.vortyxProfile||vortyxProfile||null;
-  return String(profile?.role||profile?.user_role||"").toLowerCase();
+  return String(profile?.role||profile?.user_role||"").trim().toLowerCase();
 }
 function vortyxAcademyIsAdmin(){
-  return ["admin","administrator","owner"].includes(vortyxAcademyRole());
+  const profile=window.vortyxProfile||vortyxProfile||null;
+  if(!profile)return false;
+  const normalize=value=>String(value||"").trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const adminRole=new Set(["admin","administrator","owner","superadmin","super_admin"]);
+  const role=normalize(profile.role||profile.user_role||profile.access_role);
+  if(adminRole.has(role))return true;
+
+  // Some team accounts use role="manager" while storing their app function
+  // separately in profiles (e.g. functie/function/position="administrator").
+  const functionFields=[profile.functie,profile.function,profile.functia,
+    profile.position,profile.job_title,profile.access_level,profile.title];
+  if(functionFields.some(value=>{
+    const text=normalize(value);
+    return adminRole.has(text)||text.includes("admin");
+  }))return true;
+
+  return [profile.is_admin,profile.isAdmin,profile.academy_admin,
+    profile.can_upload_academy].some(value=>value===true||String(value||"").trim().toLowerCase()==="true");
 }
 function vortyxAcademyCanRead(){
   return ["admin","administrator","owner","manager","agent"].includes(vortyxAcademyRole());
@@ -3679,7 +3697,7 @@ function renderAcademy(){
       <div class="section-title">Biblioteca VORTYX</div>
       ${isAdmin?'<button class="btn" onclick="openAcademyModal()">+ Material</button>':''}
     </div>
-    <div class="stat-note" style="margin-bottom:12px">${isAdmin?'Cont administrator: poți publica aici capturi, imagini și PDF-uri; materialele vor fi disponibile online pentru manageri și agenți.':'Acces de vizualizare. Doar administratorii aplicației pot încărca sau arhiva materiale.'}</div>
+    <div class="stat-note" style="margin-bottom:12px">${isAdmin?'Cont cu funcție de administrator: poți publica aici capturi, imagini și PDF-uri; materialele vor fi disponibile online pentru manageri și agenți.':'Acces de vizualizare. Administratorii aplicației pot încărca sau arhiva materiale.'}</div>
 
     ${
       activeItems.length
