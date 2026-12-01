@@ -810,6 +810,16 @@ function showModule(name){
   document.getElementById("pageSubtitle").textContent=titles[name][1];
   document.getElementById("sidebar").classList.remove("open");
   renderAll();
+  if(name === "academy" && typeof renderAcademy === "function"){
+    renderAcademy();
+  }
+  if(name === "academy" && window.vortyxSupabase && vortyxSession){
+    vortyxLoadAcademyFromSupabase().catch(error=>{
+      console.error("Refresh Academy:",error);
+      notify("Nu s-au putut actualiza materialele Academy: "+error.message);
+    });
+  }
+  if(name === "competitions" && typeof renderCompetitions === "function")renderCompetitions();
   if(name === "matches" && typeof vortyxLoadMatchesFromSupabase === "function") {
     vortyxLoadMatchesFromSupabase().catch(error => {
       console.error("Refresh Match Center:", error);
@@ -954,10 +964,11 @@ function openCreatorModal(){
     <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Anulează</button><button class="btn" onclick="saveCreator()">Salvează</button></div>
   `);
 }
-function saveCreator(){
+async function saveCreator(){
   const name=document.getElementById("newCreatorName").value.trim();
   if(!name){notify("Introdu numele creatorului.");return}
-  const username=document.getElementById("newCreatorUser").value.trim();
+  const username=document.getElementById("newCreatorUser").value.trim().replace(/^@/,"");
+  if(!username){notify("Introdu username-ul TikTok pentru salvarea online.");return}
   const country=document.getElementById("newCreatorCountry").value;
   const managerId=document.getElementById("newCreatorManager").value;
   const status=document.getElementById("newCreatorStatus").value;
@@ -965,10 +976,14 @@ function saveCreator(){
     c.country===country&&username&&c.username.toLowerCase()===username.toLowerCase()
   );
   if(exists){notify("Acest creator există deja pentru țara selectată.");return}
-  state.creators.push({
-    id:crypto.randomUUID(),name,username,country,managerId,status,diamonds:0
-  });
-  saveState();addActivity("Creator adăugat: "+name);closeModal();renderAll();
+  if(!window.vortyxSupabase||!vortyxSession){notify("Autentifică-te pentru a salva creatorul online.");return}
+  try{
+    const creator={id:crypto.randomUUID(),name,username,country,managerId,status,diamonds:0};
+    creator.supabaseId=await vortyxSyncAgencyCreatorToSupabase(creator);
+    creator.id=creator.supabaseId;
+    state.creators.push(creator);
+    saveState();addActivity("Creator adăugat: "+name);closeModal();renderAll();
+  }catch(error){console.error("Creator online save:",error);notify("Creatorul nu s-a putut salva online: "+error.message);}
 }
 function openManagerModal(){
   openModal(`
@@ -1219,6 +1234,24 @@ function backstageManagerId(agentName,country){
   }else if(manager.country==="ALL"&&country) manager.country=country;
   return manager.id;
 }
+async function vortyxSyncAgencyCreatorToSupabase(creator){
+  if(!window.vortyxSupabase||!vortyxSession)throw new Error("Autentifică-te în aplicație și încearcă din nou.");
+  const username=String(creator.username||"").trim().replace(/^@/,"");
+  const {data:existing,error:lookupError}=await window.vortyxSupabase.from("creators")
+    .select("id,tiktok_username").ilike("tiktok_username",username).limit(2);
+  if(lookupError)throw lookupError;
+  if((existing||[]).length)throw new Error("Acest username există deja în public.creators.");
+  const {data,error}=await window.vortyxSupabase.from("creators").insert({
+    full_name:String(creator.name||username).trim(),
+    tiktok_username:username,
+    country:String(creator.country||"RO"),
+    status:String(creator.status||"Activ"),
+    import_metadata:{vortyx_source:"agency",managerId:creator.managerId||null}
+  }).select("id").single();
+  if(error)throw error;
+  return data.id;
+}
+
 async function vortyxSyncBackstageCreatorToSupabase(creator){
   if(!window.vortyxSupabase) throw new Error("Supabase nu este conectat. Autentifică-te și încearcă din nou.");
   const username=String(creator.username||creator.tiktok_username||"").trim().replace(/^@/,"");
@@ -1944,6 +1977,9 @@ function vortyxSetRole(role){
     el.style.display=
       isAdmin || normalized==="manager" ? "" : "none";
   });
+  document.querySelectorAll(".nav-btn").forEach(button=>{
+    button.style.display=normalized==="agent"&&button.dataset.module!=="academy"?"none":"";
+  });
 }
 
 
@@ -2071,10 +2107,7 @@ async function vortyxLoadCreatorsFromSupabase() {
   try {
     const { data, error } = await supabase
       .from("creators")
-      .select("id,full_name,tiktok_username,tiktok_url,country,country_code,manager_id,status,import_metadata")
-      .contains("import_metadata", {
-        vortyx_source: "backstage"
-      });
+      .select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata");
 
     if (error) throw error;
 
@@ -2111,7 +2144,8 @@ async function vortyxLoadCreatorsFromSupabase() {
       Object.entries(localMonthly).forEach(([monthKey,item])=>{
         if(!Object.prototype.hasOwnProperty.call(mergedCloudMonthly,monthKey))mergedCloudMonthly[monthKey]=item;
       });
-      if(Object.keys(mergedCloudMonthly).length!==Object.keys(monthly).length||Object.keys(backfill).length!==Object.keys(meta).length){
+      const isBackstageCreator=meta.vortyx_source==="backstage"||Boolean(old.lastBackstageImport)||old.source==="TikTok Backstage";
+      if(isBackstageCreator&&(Object.keys(mergedCloudMonthly).length!==Object.keys(monthly).length||Object.keys(backfill).length!==Object.keys(meta).length)){
         backfill.backstage_monthly_history=mergedCloudMonthly;
         metadataBackfills.push({id:row.id,metadata:backfill});
       }
@@ -2216,16 +2250,43 @@ async function vortyxLoadProfile(session){
   }
 
   const role=data.role||data.user_role||"";
+  const normalizedRole=String(role).toLowerCase();
 
-  if(!["admin","administrator","owner","manager"].includes(
-    String(role).toLowerCase()
-  )){
+  if(!["admin","administrator","owner","manager","agent"].includes(normalizedRole)){
     vortyxSetAuthError("Rolul acestui cont nu permite accesul.");
     await window.vortyxSupabase.auth.signOut();
     return;
   }
 
   vortyxProfile=data;
+
+  document.getElementById("userName").textContent=
+    data.full_name||data.name||session.user.email;
+  vortyxSetRole(role);
+  vortyxHideLogin();
+  document.getElementById("backendStatus").textContent="Autentificat · "+role;
+  document.getElementById("backendStatus").className="tag de";
+
+  try{
+    await vortyxLoadAcademyFromSupabase();
+    vortyxSubscribeAcademy();
+  }catch(academyError){
+    console.error("VORTYX Academy load:",academyError);
+    notify("Materialele Academy nu s-au putut încărca online: "+academyError.message);
+  }
+
+  if(normalizedRole==="agent"){
+    showModule("academy");
+    return;
+  }
+
+  try{
+    await vortyxLoadSharedModulesFromSupabase();
+    vortyxSubscribeSharedModules();
+  }catch(sharedStateError){
+    console.error("VORTYX shared modules load:",sharedStateError);
+    notify("Unele date comune nu s-au putut încărca online: "+sharedStateError.message);
+  }
 
   try {
     const creatorsLoaded=await vortyxLoadCreatorsFromSupabase();
@@ -2234,17 +2295,6 @@ async function vortyxLoadProfile(session){
     console.error("VORTYX creators load:",creatorSyncError);
     notify("Autentificare reușită, dar creatorii Backstage nu s-au putut sincroniza: "+creatorSyncError.message);
   }
-
-  document.getElementById("userName").textContent=
-    data.full_name||data.name||session.user.email;
-
-  vortyxSetRole(role);
-  vortyxHideLogin();
-
-  document.getElementById("backendStatus").textContent=
-    "Autentificat · "+role;
-
-  document.getElementById("backendStatus").className="tag de";
 
   try {
     await vortyxLoadRecruitmentFromSupabase();
@@ -3254,9 +3304,147 @@ function deleteCompetition(id){
 
 /* ---------- ACADEMY ---------- */
 
+const VORTYX_ACADEMY_TABLE="vortyx_academy_materials";
+const VORTYX_ACADEMY_BUCKET="vortyx-academy-materials";
+const VORTYX_SHARED_MODULES_TABLE="vortyx_agency_modules";
+const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory"];
+let vortyxAcademyRealtimeChannel=null;
+let vortyxSharedModulesChannel=null;
+let vortyxSharedModulesLoaded=false;
+let vortyxCloudStateWriteTimer=null;
+let vortyxSuppressCloudStateWrite=false;
+
+const vortyxBaseSaveState=saveState;
+saveState=function(){
+  vortyxBaseSaveState();
+  if(vortyxSuppressCloudStateWrite||!vortyxSharedModulesLoaded||!window.vortyxSupabase||!vortyxSession)return;
+  if(!["admin","administrator","owner","manager"].includes(String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase()))return;
+  clearTimeout(vortyxCloudStateWriteTimer);
+  vortyxCloudStateWriteTimer=setTimeout(()=>{
+    vortyxSaveSharedModulesToSupabase().catch(error=>{
+      console.error("VORTYX shared modules sync:",error);
+      notify("Modificarea rămâne salvată pe acest dispozitiv, dar nu s-a sincronizat online: "+error.message);
+    });
+  },700);
+};
+
+async function vortyxLoadSharedModulesFromSupabase(){
+  if(!window.vortyxSupabase||!vortyxSession)return false;
+  const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase();
+  if(!["admin","administrator","owner","manager"].includes(role))return false;
+  const {data,error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+    .select("module_key,payload,updated_at,updated_by");
+  if(error)throw error;
+  const rows=new Map((data||[]).map(row=>[row.module_key,row]));
+  const initialRows=[];
+  const firstDeviceSync=localStorage.getItem("vortyx_shared_modules_sync_v1")!=="done";
+  vortyxSuppressCloudStateWrite=true;
+  try{
+    for(const key of VORTYX_SHARED_MODULE_KEYS){
+      if(rows.has(key)){
+        const remotePayload=Array.isArray(rows.get(key).payload)?rows.get(key).payload:[];
+        const localPayload=Array.isArray(state[key])?state[key]:[];
+        if(firstDeviceSync){
+          const remoteIds=new Set(remotePayload.map(item=>String(item?.id||"")));
+          const merged=[...remotePayload,...localPayload.filter(item=>!remoteIds.has(String(item?.id||"")))];
+          state[key]=merged;
+          if(merged.length>remotePayload.length)initialRows.push({module_key:key,payload:merged,updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()});
+        }else state[key]=remotePayload;
+      }else{
+        if(!Array.isArray(state[key]))state[key]=[];
+        initialRows.push({module_key:key,payload:state[key],updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()});
+      }
+    }
+    vortyxBaseSaveState();
+    vortyxSharedModulesLoaded=true;
+  }finally{vortyxSuppressCloudStateWrite=false;}
+  if(initialRows.length){
+    const {error:seedError}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+      .upsert(initialRows,{onConflict:"module_key"});
+    if(seedError)throw seedError;
+  }
+  localStorage.setItem("vortyx_shared_modules_sync_v1","done");
+  renderAll();
+  if(typeof renderCompetitions==="function")renderCompetitions();
+  return true;
+}
+
+async function vortyxSaveSharedModulesToSupabase(){
+  if(!vortyxSharedModulesLoaded||!window.vortyxSupabase||!vortyxSession)return;
+  const rows=VORTYX_SHARED_MODULE_KEYS.map(module_key=>({
+    module_key,payload:Array.isArray(state[module_key])?state[module_key]:[],
+    updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()
+  }));
+  const {error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+    .upsert(rows,{onConflict:"module_key"});
+  if(error)throw error;
+}
+
+function vortyxSubscribeSharedModules(){
+  if(!window.vortyxSupabase||!vortyxSession)return;
+  if(vortyxSharedModulesChannel){
+    window.vortyxSupabase.removeChannel(vortyxSharedModulesChannel).catch(()=>{});
+    vortyxSharedModulesChannel=null;
+  }
+  vortyxSharedModulesChannel=window.vortyxSupabase.channel("vortyx-agency-shared-modules-live")
+    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},()=>{
+      vortyxLoadSharedModulesFromSupabase().catch(error=>console.error("Shared modules live refresh:",error));
+    }).subscribe();
+}
+
 if(!Array.isArray(state.academy))state.academy=[];
 
+function vortyxAcademyRole(){
+  const profile=window.vortyxProfile||null;
+  return String(profile?.role||profile?.user_role||"").toLowerCase();
+}
+function vortyxAcademyIsAdmin(){
+  return ["admin","administrator","owner"].includes(vortyxAcademyRole());
+}
+function vortyxAcademyCanRead(){
+  return ["admin","administrator","owner","manager","agent"].includes(vortyxAcademyRole());
+}
+
+async function vortyxLoadAcademyFromSupabase(){
+  if(!window.vortyxSupabase||!vortyxSession||!vortyxAcademyCanRead())return false;
+  const {data,error}=await window.vortyxSupabase.from(VORTYX_ACADEMY_TABLE)
+    .select("id,title,category,content,attachments,created_by,created_at,archived_at")
+    .is("archived_at",null).order("created_at",{ascending:false});
+  if(error)throw error;
+  const remoteItems=await Promise.all((data||[]).map(async row=>{
+    const attachments=Array.isArray(row.attachments)?row.attachments:[];
+    const resolved=await Promise.all(attachments.map(async file=>{
+      const path=typeof file==="string"?file:String(file?.path||"");
+      if(!path)return null;
+      const {data:signed,error:signedError}=await window.vortyxSupabase.storage
+        .from(VORTYX_ACADEMY_BUCKET).createSignedUrl(path,86400);
+      if(signedError){console.warn("Academy attachment link:",signedError.message);return null;}
+      return {path,name:String(file?.name||path.split("/").pop()),type:String(file?.type||""),url:signed?.signedUrl||""};
+    }));
+    return {...row,attachments:resolved.filter(Boolean),createdAt:row.created_at,_remote:true};
+  }));
+  const remoteIds=new Set(remoteItems.map(item=>String(item.id)));
+  const localItems=(state.academy||[]).filter(item=>!item._remote&&!item.archivedAt&&!remoteIds.has(String(item.id)));
+  state.academy=[...remoteItems,...localItems];
+  saveState();renderAcademy();
+  return true;
+}
+
+function vortyxSubscribeAcademy(){
+  if(!window.vortyxSupabase||!vortyxSession)return;
+  if(vortyxAcademyRealtimeChannel){
+    window.vortyxSupabase.removeChannel(vortyxAcademyRealtimeChannel).catch(()=>{});
+    vortyxAcademyRealtimeChannel=null;
+  }
+  vortyxAcademyRealtimeChannel=window.vortyxSupabase.channel("vortyx-academy-materials-live")
+    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_ACADEMY_TABLE},()=>{
+      vortyxLoadAcademyFromSupabase().catch(error=>console.error("Academy live refresh:",error));
+    }).subscribe();
+}
+
 function openAcademyModal(){
+  if(!vortyxAcademyIsAdmin())return notify("Doar administratorii pot publica materiale Academy.");
+  if(!window.vortyxSupabase||!vortyxSession)return notify("Autentifică-te pentru a publica materiale online.");
   openModal(`
     <h2>Material Academy</h2>
 
@@ -3282,9 +3470,9 @@ function openAcademyModal(){
     </div>
 
     <div class="form-row">
-      <label for="academyImages">Capturi de ecran și fotografii</label>
-      <input id="academyImages" class="field" type="file" accept="image/*" multiple>
-      <div class="stat-note" style="margin-top:6px">Poți selecta până la 6 imagini pentru acest material. Fotografiile sunt micșorate automat.</div>
+      <label for="academyImages">Capturi, fotografii sau PDF-uri</label>
+      <input id="academyImages" class="field" type="file" accept="image/*,application/pdf,.pdf" multiple>
+      <div class="stat-note" style="margin-top:6px">Până la 6 fișiere. Imaginile se micșorează automat; PDF-urile pot avea maximum 8 MB fiecare.</div>
       <div id="academyImagePreview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
     </div>
 
@@ -3295,7 +3483,12 @@ function openAcademyModal(){
   `);
 }
 
-function academyImageData(file){
+function academyPrepareAttachment(file){
+  if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")){
+    if(file.size>8*1024*1024) return Promise.reject(new Error("Fiecare PDF trebuie să aibă cel mult 8 MB."));
+    return Promise.resolve({blob:file,name:file.name,type:"application/pdf"});
+  }
+  if(!file.type.startsWith("image/"))return Promise.reject(new Error("Alege doar imagini sau fișiere PDF."));
   return new Promise((resolve,reject)=>{
     const objectUrl=URL.createObjectURL(file),image=new Image();
     image.onload=()=>{
@@ -3305,7 +3498,7 @@ function academyImageData(file){
       canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
       canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
       URL.revokeObjectURL(objectUrl);
-      resolve(canvas.toDataURL("image/jpeg",0.74));
+      canvas.toBlob(blob=>blob?resolve({blob,name:file.name.replace(/\.[^.]+$/,"")||"captura",type:"image/jpeg"}):reject(new Error("Imaginea nu a putut fi pregătită.")),"image/jpeg",0.74);
     };
     image.onerror=()=>{URL.revokeObjectURL(objectUrl);reject(new Error("Una dintre imagini nu a putut fi citită."));};
     image.src=objectUrl;
@@ -3317,14 +3510,20 @@ function academyPreviewFiles(){
   const preview=document.getElementById("academyImagePreview");
   preview.replaceChildren();
   files.slice(0,6).forEach(file=>{
-    const thumb=document.createElement("img");
-    thumb.alt=file.name;thumb.title=file.name;thumb.style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #6f5290";
-    thumb.src=URL.createObjectURL(file);thumb.onload=()=>URL.revokeObjectURL(thumb.src);preview.appendChild(thumb);
+    if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")){
+      const tile=document.createElement("span");tile.textContent="PDF · "+file.name;tile.style="padding:8px 10px;border:1px solid #6f5290;border-radius:8px;color:#e4c5ff";preview.appendChild(tile);
+    }else{
+      const thumb=document.createElement("img");
+      thumb.alt=file.name;thumb.title=file.name;thumb.style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #6f5290";
+      thumb.src=URL.createObjectURL(file);thumb.onload=()=>URL.revokeObjectURL(thumb.src);preview.appendChild(thumb);
+    }
   });
   if(files.length>6)notify("Poți atașa maximum 6 imagini la un material.");
 }
 
 async function saveAcademy(){
+  if(!vortyxAcademyIsAdmin())return notify("Doar administratorii pot publica materiale Academy.");
+  if(!window.vortyxSupabase||!vortyxSession)return notify("Autentifică-te pentru a publica materiale online.");
   const title=document.getElementById("academyTitle").value.trim();
 
   if(!title){
@@ -3333,23 +3532,36 @@ async function saveAcademy(){
   }
 
   const files=Array.from(document.getElementById("academyImages").files||[]);
-  if(files.length>6){notify("Poți atașa maximum 6 imagini la un material.");return;}
+  if(files.length>6){notify("Poți atașa maximum 6 fișiere la un material.");return;}
+  const saveButton=document.querySelector("#modalContent .modal-actions .btn:last-child");
+  if(saveButton){saveButton.disabled=true;saveButton.textContent="Se publică online…";}
   try{
-    const images=await Promise.all(files.map(academyImageData));
-    const material={
-      id:crypto.randomUUID(),
-      title,
+    const id=crypto.randomUUID(),attachments=[];
+    for(let index=0;index<files.length;index++){
+      const prepared=await academyPrepareAttachment(files[index]);
+      const safeName=prepared.name.replace(/[^a-z0-9._-]+/gi,"_").slice(0,80)||"material";
+      const extension=prepared.type==="application/pdf"?"pdf":"jpg";
+      const path=`${vortyxSession.user.id}/${id}/${index+1}-${safeName}.${extension}`;
+      const {error:uploadError}=await window.vortyxSupabase.storage.from(VORTYX_ACADEMY_BUCKET)
+        .upload(path,prepared.blob,{contentType:prepared.type,upsert:false});
+      if(uploadError)throw uploadError;
+      attachments.push({path,name:files[index].name,type:prepared.type});
+    }
+    const row={
+      id,title,
       category:document.getElementById("academyCategory").value,
       content:document.getElementById("academyContent").value.trim(),
-      images,
-      createdAt:new Date().toISOString()
+      attachments,
+      created_by:vortyxSession.user.id
     };
-    state.academy.push(material);
-    try{saveState();}catch(error){state.academy=state.academy.filter(item=>item.id!==material.id);throw error;}
-    closeModal();renderAcademy();addActivity("Material Academy adăugat: "+title);
+    const {error}=await window.vortyxSupabase.from(VORTYX_ACADEMY_TABLE).insert(row);
+    if(error)throw error;
+    closeModal();await vortyxLoadAcademyFromSupabase();addActivity("Material Academy publicat online: "+title);
+    notify("Materialul a fost publicat pentru manageri și agenți.");
   }catch(error){
     console.error("Salvare material Academy:",error);
-    notify("Materialul nu a putut fi salvat. Încearcă să atașezi mai puține imagini sau capturi mai mici.");
+    notify("Materialul nu s-a putut publica online: "+(error.message||"verifică configurarea Supabase și accesul Academiei."));
+    if(saveButton){saveButton.disabled=false;saveButton.textContent="Salvează";}
   }
 }
 
@@ -3366,27 +3578,40 @@ function renderAcademy(){
     module.querySelector(".section").appendChild(area);
   }
 
-  const imageGallery=item=>Array.isArray(item.images)&&item.images.length
-    ?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">${item.images.filter(image=>typeof image==="string"&&image.startsWith("data:image/")).map((image,index)=>`<a href="${escapeHTML(image)}" target="_blank" rel="noopener" aria-label="Deschide imaginea ${index+1}"><img src="${escapeHTML(image)}" alt="Captură Academy ${index+1}" loading="lazy" style="width:min(100%,260px);max-height:220px;object-fit:contain;background:#090711;border:1px solid #62477c;border-radius:10px"></a>`).join("")}</div>`
-    :"";
+  const isAdmin=vortyxAcademyIsAdmin();
+  const activeItems=(state.academy||[]).filter(item=>!item.archivedAt&&!item.archived_at);
+  const attachmentGallery=item=>{
+    const files=[...(Array.isArray(item.attachments)?item.attachments:[]),...(Array.isArray(item.images)?item.images.map((url,index)=>({url,name:"Captură "+(index+1),type:"image/jpeg"})):[])];
+    return files.map((file,index)=>{
+      const url=String(file.url||"");
+      const supabaseUrl=window.VORTYX_SUPABASE_CONFIG?.url||"";
+      const allowed=url.startsWith("data:image/")||(supabaseUrl&&url.startsWith(supabaseUrl+"/storage/v1/object/sign/"));
+      if(!allowed)return "";
+      if(String(file.type||"").includes("pdf")||String(file.name||"").toLowerCase().endsWith(".pdf"))
+        return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener" class="btn secondary" style="margin:8px 8px 0 0">PDF · ${escapeHTML(file.name||"Deschide documentul")}</a>`;
+      return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener" aria-label="Deschide imaginea ${index+1}"><img src="${escapeHTML(url)}" alt="Material Academy ${index+1}" loading="lazy" style="width:min(100%,260px);max-height:220px;object-fit:contain;background:#090711;border:1px solid #62477c;border-radius:10px"></a>`;
+    }).filter(Boolean).join("");
+  };
 
   area.innerHTML=`
     <div class="section-head">
       <div class="section-title">Biblioteca VORTYX</div>
-      <button class="btn" onclick="openAcademyModal()">+ Material</button>
+      ${isAdmin?'<button class="btn" onclick="openAcademyModal()">+ Material</button>':''}
     </div>
+    ${isAdmin?'<div class="stat-note" style="margin-bottom:12px">Materialele noi se publică online pentru toți managerii și agenții.</div>':''}
 
     ${
-      state.academy.length
-      ?state.academy.map(item=>`
+      activeItems.length
+      ?activeItems.map(item=>`
         <div class="card" style="margin-bottom:10px">
           <span class="tag">${escapeHTML(item.category)}</span>
           <h3>${escapeHTML(item.title)}</h3>
           <p style="white-space:pre-wrap;font-size:12px;color:var(--muted)">
             ${escapeHTML(item.content)}
           </p>
-          ${imageGallery(item)}
-          <button class="btn danger" onclick="deleteAcademy('${item.id}')">Șterge</button>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">${attachmentGallery(item)}</div>
+          ${item._remote?'':'<span class="tag" style="margin-right:8px">Doar pe acest dispozitiv</span>'}
+          ${isAdmin?(item._remote?`<button class="btn secondary" onclick="archiveAcademy('${item.id}')">Arhivează</button>`:`<button class="btn" onclick="vortyxPublishLocalAcademy('${item.id}')">Publică online</button>`):''}
         </div>
       `).join("")
       :'<div class="empty">Nu există materiale în bibliotecă.</div>'
@@ -3394,12 +3619,46 @@ function renderAcademy(){
   `;
 }
 
-function deleteAcademy(id){
-  if(!confirm("Ștergi materialul?"))return;
+async function archiveAcademy(id){
+  if(!vortyxAcademyIsAdmin()||!window.vortyxSupabase||!vortyxSession)return notify("Doar administratorii pot arhiva materiale.");
+  if(!confirm("Materialul va fi arhivat și ascuns. Fișierele și datele rămân păstrate. Continui?"))return;
+  try{
+    const {error}=await window.vortyxSupabase.from(VORTYX_ACADEMY_TABLE)
+      .update({archived_at:new Date().toISOString()}).eq("id",id);
+    if(error)throw error;
+    const item=state.academy.find(value=>String(value.id)===String(id));
+    if(item)item.archivedAt=new Date().toISOString();
+    saveState();renderAcademy();notify("Material arhivat; datele și fișierele au fost păstrate.");
+  }catch(error){console.error("Academy archive:",error);notify("Nu s-a putut arhiva materialul: "+error.message);}
+}
 
-  state.academy=state.academy.filter(x=>x.id!==id);
-  saveState();
-  renderAcademy();
+function vortyxDataUrlFile(dataUrl,name){
+  const match=String(dataUrl||"").match(/^data:(image\/[a-z0-9.+-]+);base64,([a-z0-9+/=]+)$/i);
+  if(!match)return null;
+  const bytes=Uint8Array.from(atob(match[2]),char=>char.charCodeAt(0));
+  return new File([bytes],name,{type:match[1]});
+}
+
+async function vortyxPublishLocalAcademy(id){
+  if(!vortyxAcademyIsAdmin()||!window.vortyxSupabase||!vortyxSession)return notify("Doar administratorii pot publica materiale.");
+  const item=state.academy.find(value=>String(value.id)===String(id));
+  if(!item||item._remote)return;
+  try{
+    const files=(Array.isArray(item.images)?item.images:[]).map((image,index)=>vortyxDataUrlFile(image,`captura-${index+1}.jpg`)).filter(Boolean);
+    const attachments=[];
+    for(let index=0;index<files.length;index++){
+      const prepared=await academyPrepareAttachment(files[index]);
+      const path=`${vortyxSession.user.id}/${item.id}/${index+1}-captura.jpg`;
+      const {error:uploadError}=await window.vortyxSupabase.storage.from(VORTYX_ACADEMY_BUCKET).upload(path,prepared.blob,{contentType:prepared.type,upsert:false});
+      if(uploadError)throw uploadError;
+      attachments.push({path,name:files[index].name,type:prepared.type});
+    }
+    const {error}=await window.vortyxSupabase.from(VORTYX_ACADEMY_TABLE).insert({
+      id:item.id,title:item.title,category:item.category||"Altele",content:item.content||"",attachments,created_by:vortyxSession.user.id
+    });
+    if(error)throw error;
+    await vortyxLoadAcademyFromSupabase();notify("Materialul local a fost publicat online.");
+  }catch(error){console.error("Academy local publish:",error);notify("Nu s-a putut publica online: "+error.message);}
 }
 
 
