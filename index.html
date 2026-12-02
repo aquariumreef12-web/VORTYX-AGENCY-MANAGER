@@ -529,6 +529,8 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
             <input class="field" id="backstageMonth" type="month" aria-label="Luna raportului">
             <input class="field" id="backstageFile" type="file" accept=".xlsx,.xls,.csv,.txt" style="max-width:320px">
             <button class="btn gold-btn" id="backstageImportButton" type="button" onclick="importBackstageFromCreators()">IMPORTĂ DATE BACKSTAGE</button>
+            <button class="btn secondary" id="backstageRefreshButton" type="button" onclick="vortyxRefreshBackstageTable()">ACTUALIZEAZĂ TABEL BACKSTAGE</button>
+            <button class="btn danger" id="backstageClearAllButton" type="button" onclick="vortyxClearAgencyCreatorsBeforeFreshImport()">ARHIVEAZĂ TOATĂ LISTA CREATori AGENȚIE</button>
           </div>
           <div class="stat-note" id="backstageImportStatus" role="status">Alege țara, luna și fișierul exportat din TikTok Backstage.</div>
           <div id="backstageImportReport"></div>
@@ -874,6 +876,7 @@ let vortyxMatchesRealtimeChannel = null;
 
 let state = {
   creators: [],
+  recruitment: [],
   managers: [],
   contacts: [],
   activity: [],
@@ -975,28 +978,19 @@ function vortyxCreatorUsernameKey(creator){
   return String(creator?.username||creator?.tiktok_username||"").trim().replace(/^@/,"").toLowerCase();
 }
 function vortyxAgencyCreatorsForDisplay(){
-  const recruitmentUsernames=new Set((state.recruitment||[]).map(vortyxCreatorUsernameKey).filter(Boolean));
-  return state.creators.filter(c=>{
-    const username=vortyxCreatorUsernameKey(c);
-    const isBackstage=vortyxIsBackstageAgencyCreator(c);
-    const isRecruitmentOnly=(vortyxIsRecruitmentOnlyCreator(c)&&!isBackstage)||Boolean(username&&recruitmentUsernames.has(username)&&!isBackstage);
-    return !isRecruitmentOnly;
-  });
+  // Creators Agency is sourced from public.creators. Do not compare usernames
+  // against Recruitment: the same username may exist in both independent lists.
+  // Only records explicitly tagged as recruitment-only are excluded here.
+  return (state.creators||[]).filter(creator=>!vortyxIsRecruitmentOnlyCreator(creator));
 }
 function filteredCreators(){
   const country=currentCountry();
   return vortyxAgencyCreatorsForDisplay().filter(c=>country==="ALL"||c.country===country);
 }
 function vortyxRecruitmentLeadsForDisplay(){
-  const backstageUsernames=new Set((state.creators||[])
-    .filter(vortyxIsBackstageAgencyCreator)
-    .map(vortyxCreatorUsernameKey).filter(Boolean));
-  // A creator confirmed in Backstage belongs to the agency roster. Keep the
-  // old recruitment row in Supabase, but show it only in Creators Agency.
-  return (state.recruitment||[]).filter(lead=>{
-    const username=vortyxCreatorUsernameKey(lead);
-    return !username||!backstageUsernames.has(username);
-  });
+  // Recruitment is sourced only from recruitment_leads / state.recruitment.
+  // Never hide a lead because its username also exists in the Backstage roster.
+  return Array.isArray(state.recruitment)?state.recruitment.slice():[];
 }
 function managerName(id){
   if(!id)return "Nealocat";
@@ -1739,6 +1733,7 @@ async function vortyxSyncBackstageCreatorToSupabase(creator){
     full_name:String(creator.name||creator.full_name||username).trim(),
     tiktok_username:username,
     country:String(creator.country||"RO").trim(),
+    is_archived:false,
     import_metadata:backstageMetadata
   };
   const found=await window.vortyxSupabase.from("creators")
@@ -1766,6 +1761,67 @@ function renderBackstageImportReport(report=(state.importSnapshots||[]).at(-1)){
   const rows=(report.rows||[]).slice().sort((a,b)=>Math.abs(Number(b.deltaDiamonds)||0)-Math.abs(Number(a.deltaDiamonds)||0)).slice(0,8);
   const warnings=(report.warnings||[]).slice(0,12);
   host.innerHTML='<div class="section" style="margin-top:12px;padding:14px"><div class="section-head"><div><div class="section-title">Schimbări față de importul precedent</div><div class="stat-note">'+escapeHTML(report.monthKey||"")+' · '+Number(report.newCount||0)+' noi · '+Number(report.updatedCount||0)+' actualizați</div></div></div>'+ (warnings.length?'<div class="card" style="margin:8px 0;border-color:rgba(255,190,75,.45)"><strong>Verifică importul</strong>'+warnings.map(w=>'<div class="stat-note">• '+escapeHTML(w)+'</div>').join("")+'</div>':'')+(rows.length?rows.map(r=>'<div class="agent-priority"><span class="agent-priority-mark"></span><div><strong>'+escapeHTML(r.name||r.username)+'</strong><small>Diamante: '+Number(r.beforeDiamonds||0).toLocaleString("ro-RO")+' → '+Number(r.diamonds||0).toLocaleString("ro-RO")+' · Zile LIVE: '+Number(r.beforeLiveDays||0)+' → '+Number(r.liveDays||0)+'</small></div><span class="tag '+(Number(r.deltaDiamonds)>=0?'de':'')+'">'+(Number(r.deltaDiamonds)>0?'+':'')+Number(r.deltaDiamonds||0).toLocaleString("ro-RO")+'</span></div>').join(""):'<div class="empty">Acest import nu a avut rânduri comparabile.</div>')+'</div>';
+}
+
+async function vortyxClearAgencyCreatorsBeforeFreshImport(){
+  const button=document.getElementById("backstageClearAllButton");
+  const status=document.getElementById("backstageImportStatus");
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  if(!["admin","administrator","owner"].includes(role)){
+    notify("Doar administratorul principal poate șterge integral lista Creatori agenție.");
+    return;
+  }
+  const confirmed=window.confirm(
+    "ATENȚIE! Această acțiune va ARHIVA toți creatorii existenți din Creatori agenție.\n\nMeciurile, programările, rezultatele, statisticile și identificatorii TikTok vor fi păstrate. Lista Recruitment nu va fi modificată.\n\nDupă arhivare poți importa un Backstage nou. Continui?"
+  );
+  if(!confirmed)return;
+  if(!window.vortyxSupabase||!vortyxSession){
+    notify("Nu ești conectat la Supabase. Autentifică-te și încearcă din nou.");
+    return;
+  }
+  if(button){button.disabled=true;button.textContent="SE ȘTERGE LISTA...";}
+  if(status)status.textContent="Se șterg înregistrările din Creatori agenție. Recruitment este protejată și nu va fi modificată.";
+  try{
+    const result=await window.vortyxSupabase.from("creators")
+      .update({is_archived:true}).eq("is_archived",false).select("id");
+    if(result.error)throw result.error;
+    const archivedCount=Array.isArray(result.data)?result.data.length:0;
+    state.creators=[];
+    saveState();
+    renderAll();
+    const message=`Lista activă a fost resetată prin arhivarea a ${archivedCount} creatori. Meciurile, statisticile și Recruitment au rămas intacte. Acum poți importa noul fișier Backstage.`;
+    if(status)status.textContent=message;
+    notify("Lista activă a fost arhivată. Istoricul și Recruitment au rămas intacte.");
+  }catch(error){
+    console.error("VORTYX clear Creators Agency:",error);
+    if(status)status.textContent="ȘTERGERE EȘUATĂ: "+(error.message||String(error));
+    notify("Nu am putut șterge lista: "+(error.message||String(error)));
+  }finally{
+    if(button){button.disabled=false;button.textContent="ARHIVEAZĂ TOATĂ LISTA CREATori AGENȚIE";}
+  }
+}
+
+async function vortyxRefreshBackstageTable(){
+  const button=document.getElementById("backstageRefreshButton");
+  const status=document.getElementById("backstageImportStatus");
+  if(button){button.disabled=true;button.textContent="SE ACTUALIZEAZĂ...";}
+  if(status)status.textContent="Se reîncarcă datele creatorilor din Supabase. Lista Recruitment rămâne separată.";
+  try{
+    if(typeof vortyxLoadCreatorsFromSupabase!=="function")
+      throw new Error("Funcția de încărcare Supabase nu este disponibilă.");
+    const loaded=await vortyxLoadCreatorsFromSupabase();
+    if(!loaded)throw new Error("Nu s-au putut încărca datele din Supabase. Verifică autentificarea și conexiunea.");
+    const backstageCount=(state.creators||[]).filter(vortyxIsBackstageAgencyCreator).length;
+    renderAll();
+    if(status)status.textContent=`Tabel Backstage actualizat din Supabase: ${backstageCount} creatori cu date Backstage. Lista Recruitment nu a fost modificată.`;
+    notify("Tabelul Backstage a fost actualizat. Recruitment a rămas separat.");
+  }catch(error){
+    console.error("VORTYX Backstage table refresh:",error);
+    if(status)status.textContent="Actualizare eșuată: "+error.message;
+    notify("Nu am putut actualiza tabelul Backstage: "+error.message);
+  }finally{
+    if(button){button.disabled=false;button.textContent="ACTUALIZEAZĂ TABEL BACKSTAGE";}
+  }
 }
 
 async function importBackstageFromCreators(){
@@ -1803,6 +1859,12 @@ async function importBackstageFromCreators(){
     if(headerIndex<0||!cols||cols.username<0)
       throw new Error("Nu am identificat coloana «Numele de utilizator al creatorului» / Username. Verifică exportul Backstage.");
     if(cols.diamonds<0)throw new Error("Lipsește coloana «Diamante» din raportul Backstage.");
+    const headerTokens=(rows[headerIndex]||[]).map(backstageNormalize);
+    const recruitmentSignals=["invitation_type","display_reason","backstage_eligible","checked_at","batch"].filter(token=>headerTokens.includes(token)).length;
+    const hasBackstageLiveColumns=cols.duration>=0||cols.days>=0;
+    if(recruitmentSignals>=2&&!hasBackstageLiveColumns){
+      throw new Error("Acesta pare a fi tabelul Recruitment, nu un raport Backstage. Încarcă-l numai în Creatori de recrutat → Import creatori de contactat. Datele agenției nu au fost modificate.");
+    }
     let added=0,updated=0,skipped=0,managerCreated=0;
     const warnings=[],seenImportUsernames=new Set();
     const importedCreators=[];
@@ -2585,7 +2647,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
 
   try {
     let query=supabase.from("creators")
-      .select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata");
+      .select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata,is_archived");
     let data;
     if(options.agentScoped){
       const identities=vortyxAgentIdentityValues();
@@ -2593,7 +2655,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
       if(!identities.length&&!userId)throw new Error("Profilul agentului nu are un nume sau o identitate disponibilă pentru asociere.");
       const requests=[];
       if(identities.length)requests.push(query.in("import_metadata->>backstageAgent",identities));
-      if(userId)requests.push(supabase.from("creators").select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata").eq("manager_id",userId));
+      if(userId)requests.push(supabase.from("creators").select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata,is_archived").eq("manager_id",userId));
       const results=await Promise.all(requests);
       const failed=results.find(result=>result.error);
       if(failed)throw failed.error;
@@ -2604,6 +2666,8 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
       if(result.error)throw result.error;
       data=result.data||[];
     }
+
+    data = (data || []).filter(row => row.is_archived !== true);
 
     const previous = new Map(
       (state.creators || []).map(c => [
@@ -3045,21 +3109,35 @@ function saveCreatorEdit(id){
 
 /* ---------- DELETE CREATOR ---------- */
 
-function deleteCreator(id){
-  const c=state.creators.find(x=>x.id===id);
+async function deleteCreator(id){
+  const c=state.creators.find(x=>String(x.id)===String(id));
   if(!c)return;
-
-  if(!confirm("Ștergi creatorul "+c.name+" din baza locală?"))return;
-
-  state.creators=state.creators.filter(x=>x.id!==id);
-
-  // Păstrăm istoricul contactelor și istoricul lunar.
-  // Nu ștergem automat înregistrările istorice.
-
-  saveState();
-  addActivity("Creator eliminat din lista curentă: "+c.name);
-  renderAll();
-  notify("Creator eliminat.");
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  if(!["admin","administrator","owner"].includes(role)){
+    notify("Doar administratorul principal poate șterge creatori din Creatori agenție.");
+    return;
+  }
+  const label=c.name||c.username||"creator";
+  if(!confirm("Ștergi definitiv @"+String(c.username||"").replace(/^@/,"")+" ("+label+") din Creatori agenție și din baza online Supabase?\n\nIstoricul asociat nu este șters automat."))return;
+  try{
+    if(window.vortyxSupabase&&vortyxSession){
+      const remoteId=c.supabaseId||c.id;
+      const {data,error}=await window.vortyxSupabase.from("creators")
+        .update({is_archived:true}).eq("id",remoteId).select("id");
+      if(error)throw error;
+      if(!Array.isArray(data)||data.length===0)
+        throw new Error("Supabase nu a confirmat ștergerea. Verifică permisiunile RLS pentru tabelul creators.");
+    }
+    state.creators=state.creators.filter(x=>String(x.id)!==String(id));
+    // Păstrăm istoricul contactelor și istoricul lunar; nu ștergem automat istoricul asociat.
+    saveState();
+    addActivity("Creator șters din Creatori agenție: "+label);
+    renderAll();
+    notify("Creatorul a fost arhivat din lista activă. Istoricul asociat a fost păstrat.");
+  }catch(error){
+    console.error("VORTYX delete creator:",error);
+    notify("Ștergerea a eșuat: "+(error.message||error));
+  }
 }
 
 
@@ -3095,6 +3173,7 @@ renderCreators=function(){
           onclick="contactCreator('${creator.id}')">
           Contact
         </button>
+        ${["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase())?`<button class="btn danger" onclick="deleteCreator('${creator.id}')">Șterge</button>`:""}
       </div>
     `;
   });
@@ -4796,8 +4875,7 @@ function renderRecruitment() {
   `;
   const toolsPanel=document.createElement("div");toolsPanel.id="recruitmentManagerTools";toolsPanel.className="section";area.prepend(toolsPanel);
   renderRecruitmentManagerTools();
-  // Keep the agency roster consistent when leads are imported or updated.
-  if(typeof renderCreators==="function")renderCreators();
+  // Recruitment renders only its own list; it does not refresh or filter Creators Agency.
 }
 
 function vortyxLocalDateKey(value=new Date()){
@@ -5166,6 +5244,11 @@ async function importRecruitmentXLS(file, defaultCountry="RO") {
     const hi = findHeaderRow();
     if (hi < 0) throw new Error("Nu am găsit coloana username / TikTok username / Nume utilizator / Link profil în primul tabel.");
     const headers = (rows[hi]||[]).map(norm);
+    const hasBackstageDiamonds=headers.some(h=>["diamante","diamonds","total_diamonds","diamante_obtinute"].includes(h));
+    const hasBackstageLive=headers.some(h=>["durata_live","live_duration","live_minutes","zile_live_valide","valid_live_days","live_days","numarul_de_zile_cu_intrari_live_valide","followers","urmaritori"].includes(h));
+    if(hasBackstageDiamonds&&hasBackstageLive){
+      throw new Error("Acesta pare a fi un export TikTok Backstage (Diamante + date LIVE). Încarcă-l numai în Creatori agenție → Import TikTok Backstage. Lista Recruitment nu a fost modificată.");
+    }
     const col = key => headers.findIndex(h=>aliases[key].includes(h));
     const ix = {username:col("username"),name:col("name"),country:col("country"),manager:col("manager"),status:col("status"),notes:col("notes")};
     if (ix.username < 0) throw new Error("Coloana username nu a fost identificată.");
