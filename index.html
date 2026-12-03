@@ -2395,7 +2395,11 @@ function vortyxAgencyCreatorsForDisplay(){
 }
 function filteredCreators(){
   const country=currentCountry();
-  return vortyxAgencyCreatorsForDisplay().filter(c=>country==="ALL"||c.country===country);
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  let visible=vortyxAgencyCreatorsForDisplay();
+  if(role==="manager") visible=vortyxDashboardCreators();
+  else if(role==="agent") visible=vortyxCreatorsForAgent();
+  return visible.filter(c=>country==="ALL"||c.country===country);
 }
 function vortyxRecruitmentLeadsForDisplay(){
   // Recruitment is sourced only from recruitment_leads / state.recruitment.
@@ -2412,10 +2416,16 @@ function vortyxDashboardCreators(){
   const all=vortyxAgencyCreatorsForDisplay(),role=String(document.body.dataset.vortyxRole||"").toLowerCase();
   if(["admin","administrator","owner"].includes(role))return all;
   if(role!=="manager")return all;
-  const userId=String(vortyxSession?.user?.id||"");
-  const identities=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-  const managerIds=new Set((state.managers||[]).filter(m=>identities.has(vortyxNormalizeAgentName(m.name))).map(m=>String(m.id)));
-  return all.filter(c=>(userId&&String(c.managerId||"")===userId)||managerIds.has(String(c.managerId||""))||(c.backstageAgent&&identities.has(vortyxNormalizeAgentName(c.backstageAgent))));
+  const managerId=String(vortyxCurrentManagerId||"");
+  const identities=new Set([
+    vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,
+    vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email,
+    vortyxSession?.user?.email?.split("@")[0]
+  ].filter(Boolean).map(vortyxNormalizeAgentName));
+  return all.filter(c=>
+    (managerId&&String(c.managerId||c.manager_id||"")===managerId)||
+    (c.backstageAgent&&identities.has(vortyxNormalizeAgentName(c.backstageAgent)))
+  );
 }
 function vortyxCreatorHealthScore(creator){
   const signals=vortyxCreatorRiskSignals(creator);let score=100;
@@ -2646,11 +2656,11 @@ function vortyxAgentIdentityValues(){
 }
 function vortyxCreatorsForAgent(){
   if(["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase()))return vortyxAgencyCreatorsForDisplay();
-  const identities=new Set(vortyxAgentIdentityValues().map(vortyxNormalizeAgentName));
-  const userId=String(vortyxSession?.user?.id||"");
+  const identities=new Set([...vortyxAgentIdentityValues(),vortyxSession?.user?.email].filter(Boolean).map(vortyxNormalizeAgentName));
+  const managerId=String(vortyxCurrentManagerId||"");
   return (state.creators||[]).filter(c=>{
     const assignedName=c.backstageAgent||c.import_metadata?.backstageAgent||"";
-    return (userId&&String(c.managerId||c.manager_id||"")===userId)||(assignedName&&identities.has(vortyxNormalizeAgentName(assignedName)));
+    return (managerId&&String(c.managerId||c.manager_id||"")===managerId)||(assignedName&&identities.has(vortyxNormalizeAgentName(assignedName)));
   });
 }
 function renderCalendar(){
@@ -3909,10 +3919,23 @@ const VORTYX_SUPABASE_CONFIG = window.VORTYX_SUPABASE_CONFIG = {
 window.vortyxSupabase = null;
 var vortyxSession = null;
 var vortyxProfile = null;
+var vortyxCurrentManagerId = null;
 var vortyxAcademyExplicitAdmin = false;
 
 function vortyxSetAuthError(message){
   document.getElementById("authError").textContent=message;
+}
+
+async function vortyxLoadCurrentManagerLink(){
+  vortyxCurrentManagerId=null;
+  if(!window.vortyxSupabase||!vortyxSession?.user?.id)return null;
+  const role=String(vortyxProfile?.role||vortyxProfile?.user_role||"").toLowerCase();
+  if(!["manager","agent"].includes(role))return null;
+  const {data,error}=await window.vortyxSupabase.rpc("my_manager_id");
+  if(error){console.error("VORTYX manager link:",error);return null;}
+  vortyxCurrentManagerId=typeof data==="string"?data:(data?.id||null);
+  if(!vortyxCurrentManagerId)console.warn("VORTYX: contul nu are o înregistrare asociată în public.managers.");
+  return vortyxCurrentManagerId;
 }
 
 
@@ -4114,7 +4137,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
       if(!identities.length&&!userId)throw new Error("Profilul agentului nu are un nume sau o identitate disponibilă pentru asociere.");
       const requests=[];
       if(identities.length)requests.push(query.in("import_metadata->>backstageAgent",identities));
-      if(userId)requests.push(supabase.from("creators").select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata,is_archived").eq("manager_id",userId));
+      if(userId)requests.push(supabase.from("creators").select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata,is_archived").eq("manager_id",vortyxCurrentManagerId||userId));
       const results=await Promise.all(requests);
       const failed=results.find(result=>result.error);
       if(failed)throw failed.error;
@@ -4195,7 +4218,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
         diamonds: Number(meta.diamonds ?? old.diamonds ?? 0),
         liveMinutes: Number(meta.liveMinutes ?? old.liveMinutes ?? 0),
         liveDays: Number(meta.liveDays ?? old.liveDays ?? 0),
-        managerId: meta.managerId ?? old.managerId ?? row.manager_id ?? null,
+        managerId: row.manager_id ?? meta.managerId ?? old.managerId ?? null,
         tiktokCreatorId: meta.tiktokCreatorId || old.tiktokCreatorId || "",
         backstageAgent: meta.backstageAgent || old.backstageAgent || "",
         lastBackstageImport: meta.lastBackstageImport || old.lastBackstageImport || null,
@@ -4276,6 +4299,7 @@ async function vortyxLoadProfile(session){
   }
 
   vortyxProfile=data;
+  await vortyxLoadCurrentManagerLink();
 
   // Academy-only admin grants are kept separately from the account's global
   // role, so a manager can publish training material without becoming an
@@ -5440,7 +5464,7 @@ function deleteCompetition(id){
 const VORTYX_ACADEMY_TABLE="vortyx_academy_materials";
 const VORTYX_ACADEMY_BUCKET="vortyx-academy-materials";
 const VORTYX_SHARED_MODULES_TABLE="vortyx_agency_modules";
-const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions","creatorGoals","creatorOnboarding","calendarEvents","importSnapshots","managerDailyHistory","teamGoals","auditLog","messageTemplates","recruitmentTargets","recruitmentAssignments"];
+const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions","creatorGoals","creatorOnboarding","calendarEvents","importSnapshots","teamGoals","auditLog","messageTemplates","recruitmentTargets","recruitmentAssignments"];
 let vortyxAcademyRealtimeChannel=null;
 let vortyxSharedModulesChannel=null;
 let vortyxCreatorActionsChannel=null;
