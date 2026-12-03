@@ -2381,36 +2381,13 @@ function managerName(id){
     "Nealocat";
 }
 function vortyxDashboardCreators(){
-  const all = vortyxAgencyCreatorsForDisplay();
-  const role = String(document.body.dataset.vortyxRole || "").toLowerCase();
-
-  if(["admin","administrator","owner"].includes(role)) return all;
-  if(role !== "manager") return all;
-
-  const userId = String(vortyxSession?.user?.id || "");
-  const identities = new Set(
-    vortyxAgentIdentityValues().map(vortyxNormalizeAgentName)
-  );
-
-  const managerIds = new Set(
-    (state.managers || [])
-      .filter(m => identities.has(vortyxNormalizeAgentName(m.name)))
-      .map(m => String(m.id))
-  );
-
-  return all.filter(c => {
-    const backstageAgent =
-      c.backstageAgent ||
-      c.import_metadata?.backstageAgent ||
-      "";
-
-    return (
-      (userId && String(c.managerId || c.manager_id || "") === userId) ||
-      managerIds.has(String(c.managerId || "")) ||
-      (backstageAgent &&
-        identities.has(vortyxNormalizeAgentName(backstageAgent)))
-    );
-  });
+  const all=vortyxAgencyCreatorsForDisplay(),role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  if(["admin","administrator","owner"].includes(role))return all;
+  if(role!=="manager")return all;
+  const userId=String(vortyxSession?.user?.id||"");
+  const identities=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
+  const managerIds=new Set((state.managers||[]).filter(m=>identities.has(vortyxNormalizeAgentName(m.name))).map(m=>String(m.id)));
+  return all.filter(c=>(userId&&String(c.managerId||"")===userId)||managerIds.has(String(c.managerId||""))||(c.backstageAgent&&identities.has(vortyxNormalizeAgentName(c.backstageAgent))));
 }
 function vortyxCreatorHealthScore(creator){
   const signals=vortyxCreatorRiskSignals(creator);let score=100;
@@ -2636,20 +2613,8 @@ function vortyxNormalizeAgentName(value){
   return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/^@/,"").replace(/\s+/g," ").toLowerCase();
 }
 function vortyxAgentIdentityValues(){
-  const email = String(vortyxSession?.user?.email || "").trim();
-
-  const values = [
-    vortyxProfile?.full_name,
-    vortyxProfile?.name,
-    vortyxProfile?.username,
-    vortyxSession?.user?.user_metadata?.full_name,
-    email,
-    email.split("@")[0]
-  ];
-
-  return [...new Set(
-    values.map(v => String(v || "").trim()).filter(Boolean)
-  )];
+  const values=[vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]];
+  return [...new Set(values.map(v=>String(v||"").trim()).filter(Boolean))];
 }
 function vortyxCreatorsForAgent(){
   if(["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase()))return vortyxAgencyCreatorsForDisplay();
@@ -4012,6 +3977,10 @@ async function vortyxInitializeAuth(){
           window.vortyxSupabase.removeChannel(vortyxMatchesRealtimeChannel);
           vortyxMatchesRealtimeChannel=null;
         }
+        if(vortyxRecruitmentRealtimeChannel){
+          window.vortyxSupabase.removeChannel(vortyxRecruitmentRealtimeChannel);
+          vortyxRecruitmentRealtimeChannel=null;
+        }
         remoteMatches=[];
         renderMatches();
         vortyxShowLogin();
@@ -4228,7 +4197,18 @@ async function vortyxLoadProfile(session){
     return;
   }
 
-  const role=data.role||data.user_role||"";
+  let role=data.role||data.user_role||"";
+  // În configurația VORTYX, unele conturi au rolul păstrat în user_roles.
+  // Citim acel rol numai dacă profilul nu conține deja unul.
+  if(!role){
+    try{
+      const {data:roleRow,error:roleError}=await window.vortyxSupabase
+        .from("user_roles").select("role").eq("id",session.user.id).maybeSingle();
+      if(!roleError && roleRow?.role) role=roleRow.role;
+    }catch(roleLookupError){
+      console.warn("VORTYX role fallback unavailable:",roleLookupError);
+    }
+  }
   const normalizedRole=String(role).toLowerCase();
 
   if(!["admin","administrator","owner","manager","agent"].includes(normalizedRole)){
@@ -4237,7 +4217,7 @@ async function vortyxLoadProfile(session){
     return;
   }
 
-  vortyxProfile=data;
+  vortyxProfile={...data,role};
 
   // Academy-only admin grants are kept separately from the account's global
   // role, so a manager can publish training material without becoming an
@@ -4276,6 +4256,7 @@ async function vortyxLoadProfile(session){
     }
     try{
       await vortyxLoadRecruitmentFromSupabase();
+      vortyxSubscribeRecruitmentRealtime();
     }catch(error){
       console.error("VORTYX agent recruitment load:",error);
       notify("Lista de recrutare nu s-a putut încărca pentru acest cont: "+error.message);
@@ -4302,6 +4283,7 @@ async function vortyxLoadProfile(session){
 
   try {
     await vortyxLoadRecruitmentFromSupabase();
+    vortyxSubscribeRecruitmentRealtime();
   } catch (syncError) {
     console.error("VORTYX recruitment load:", syncError);
     notify("Autentificare reușită, dar lista Recruitment nu s-a putut sincroniza: " + syncError.message);
@@ -5915,12 +5897,11 @@ async function vortyxLoadRecruitmentFromSupabase(){
   const {data,error}=await window.vortyxSupabase.from(VORTYX_SUPABASE_CONFIG.recruitmentTable)
     .select("*").order("created_at",{ascending:false});
   if(error) throw error;
-  if(data && data.length){
+  if(Array.isArray(data)){
+    // Supabase este sursa unică pentru lista comună. O listă locală veche nu
+    // trebuie încărcată automat peste un tabel cloud gol/filtrat de RLS.
     state.recruitment=data.map(vortyxRecruitmentFromRow);
     saveState();
-  } else if(state.recruitment.length){
-    // Migrare inițială: dacă tabela cloud este goală, publicăm lista locală existentă.
-    await vortyxSaveAllRecruitment();
   }
   // Recover legacy prospects that were previously saved in the creators table.
   // Copy them to the dedicated recruitment table; keep the original records intact.
@@ -5949,6 +5930,31 @@ async function vortyxLoadRecruitmentFromSupabase(){
   }
   renderRecruitment();
 }
+
+// Actualizează lista Recruitment în toate sesiunile conectate când un utilizator
+// adaugă, modifică sau șterge un lead. Dacă Realtime nu este activat în Supabase,
+// încărcarea inițială și salvările normale continuă să funcționeze.
+var vortyxRecruitmentRealtimeChannel=null;
+function vortyxSubscribeRecruitmentRealtime(){
+  if(!window.vortyxSupabase || !vortyxSession) return;
+  if(vortyxRecruitmentRealtimeChannel){
+    window.vortyxSupabase.removeChannel(vortyxRecruitmentRealtimeChannel);
+    vortyxRecruitmentRealtimeChannel=null;
+  }
+  vortyxRecruitmentRealtimeChannel=window.vortyxSupabase
+    .channel("vortyx-recruitment-shared")
+    .on("postgres_changes",{
+      event:"*",schema:"public",table:VORTYX_SUPABASE_CONFIG.recruitmentTable
+    },async()=>{
+      try{await vortyxLoadRecruitmentFromSupabase();}
+      catch(error){console.warn("VORTYX Recruitment realtime refresh:",error);}
+    })
+    .subscribe(status=>{
+      if(status==="CHANNEL_ERROR" || status==="TIMED_OUT")
+        console.warn("VORTYX Recruitment Realtime indisponibil:",status);
+    });
+}
+
 async function vortyxDeleteRecruitmentRemote(id){
   if(!window.vortyxSupabase || !vortyxSession) throw new Error("Sesiunea Supabase nu este activă.");
   const {error}=await window.vortyxSupabase.from(VORTYX_SUPABASE_CONFIG.recruitmentTable).delete().eq("id",id);
@@ -6200,12 +6206,10 @@ function renderRecruitment() {
   const module = document.getElementById("module-recruitment");
   if (!module) return;
   const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
-  let leads=vortyxRecruitmentLeadsForDisplay();
-  if(["manager","agent"].includes(role)){
-    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-    const userId=String(vortyxSession?.user?.id||"");
-    leads=leads.filter(x=>(userId&&String(x.managerId||"")===userId)||(x.managerName&&identity.has(vortyxNormalizeAgentName(x.managerName)))||identity.has(vortyxNormalizeAgentName(managerName(x.managerId))));
-  }
+  // Recruitment este o listă comună a agenției: toți utilizatorii autentificați
+  // văd toate lead-urile, inclusiv cele alocate altui manager sau nealocate.
+  // Acțiunile de contactare rămân validate separat în contactRecruitmentLead().
+  const leads=vortyxRecruitmentLeadsForDisplay();
   const canDeleteRecruitment=["admin","administrator","owner"].includes(role);
 
   let area = document.getElementById("recruitmentList");
