@@ -1466,6 +1466,162 @@ textarea{
 }
 
 /* ===== END DARK ELITE REDESIGN LAYER ===== */
+
+
+/* =========================================================
+   VORTYX AGENCY — PREMIUM PLATFORM LAYOUT (REFERENCE MATCH)
+   Păstrează modulele și logica existentă; schimbă prezentarea.
+========================================================= */
+:root{
+  --bg:#08060e;--panel:#100d19;--panel2:#171225;
+  --purple:#7b20f4;--purple2:#b17cff;--gold:#e5b83f;
+  --text:#fbf9ff;--muted:#a9a0b8;--border:rgba(177,124,255,.17);
+  --radius:18px;
+}
+body{
+ background:radial-gradient(ellipse at 75% -18%,rgba(106,37,206,.22),transparent 42%),
+            radial-gradient(ellipse at 4% 55%,rgba(75,26,143,.09),transparent 35%),#08060e;
+ font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.sidebar{
+ width:264px;padding:20px 14px;background:linear-gradient(180deg,#100b1b 0%,#090710 100%);
+ border-right:1px solid rgba(177,124,255,.22);box-shadow:18px 0 55px rgba(0,0,0,.24)
+}
+.brand{padding:10px 8px 22px;margin-bottom:19px;border-bottom:1px solid var(--border);text-align:center}
+.vortyx-official-logo{width:100%;max-width:205px;height:76px;object-fit:contain;display:block;margin:0 auto 4px}
+.brand-sub{font-size:11px;letter-spacing:5px;color:var(--gold);font-weight:800}
+.nav-label{margin:19px 10px 8px;color:#786b8e;font-size:9px;font-weight:800;letter-spacing:2px}
+.nav-btn{min-height:44px;padding:11px 13px;margin:4px 0;border:1px solid transparent;border-radius:12px;color:#c9c0d8;font-size:12px;font-weight:650;gap:13px}
+.nav-btn:hover{background:rgba(124,48,230,.12);border-color:rgba(177,124,255,.16);color:#fff}
+.nav-btn.active{background:linear-gradient(100deg,#6e1de0 0%,rgba(91,28,177,.32) 72%,rgba(91,28,177,.08));border-color:rgba(194,154,255,.23);box-shadow:inset 3px 0 #d9b5ff,0 8px 22px rgba(85,26,163,.18);color:#fff}
+.nav-icon{font-size:18px;color:#d4b8ff}
+.main{width:calc(100% - 264px);margin-left:264px;padding:26px 34px 58px}
+.content{max-width:1580px}
+.topbar{padding:7px 0 20px;margin-bottom:21px;border-bottom:1px solid rgba(177,124,255,.12)}
+.page-title{font-size:26px;letter-spacing:-.7px;font-weight:850}
+.page-sub{font-size:12px;color:#9b91aa}
+.country-pill,.user-pill{background:rgba(20,15,31,.88);border-color:rgba(177,124,255,.2);padding:10px 15px}
+.user-pill{display:flex;align-items:center;gap:9px}
+.user-dot{box-shadow:0 0 12px #42e59a}
+/* Dashboard ordering and hero */
+#module-dashboard{display:flex;flex-direction:column;gap:18px}
+#module-dashboard>.grid{order:2;gap:13px;margin:0}
+#module-dashboard>.command-welcome{order:1;position:relative;overflow:hidden;min-height:174px;margin:0;padding:27px 30px;border:1px solid rgba(228,184,63,.42);border-radius:20px;
+ background:radial-gradient(ellipse at 78% 45%,rgba(139,65,255,.42),transparent 37%),radial-gradient(ellipse at 92% 10%,rgba(229,184,63,.22),transparent 30%),linear-gradient(112deg,#170d29 0%,#100b1b 50%,#1d1030 100%);box-shadow:0 18px 55px rgba(0,0,0,.32)}
+#module-dashboard>.command-welcome:after{content:"✦";position:absolute;right:9%;top:3%;font-size:138px;line-height:1;color:rgba(229,184,63,.11);text-shadow:0 0 55px rgba(157,82,255,.3);pointer-events:none}
+#module-dashboard .command-welcome h1{font-size:clamp(23px,2.4vw,34px);font-weight:900;letter-spacing:-1px;margin:10px 0 7px;max-width:700px}
+#module-dashboard .command-welcome p{font-size:13px;max-width:620px;line-height:1.6;color:#c1b6d2}
+#module-dashboard .agent-eyebrow{font-size:10px;letter-spacing:2.5px;font-weight:850;color:#eac65d}
+#module-dashboard .command-date{position:relative;z-index:1;padding:13px 16px;border:1px solid rgba(229,184,63,.24);border-radius:13px;background:rgba(7,5,12,.38);backdrop-filter:blur(8px)}
+#module-dashboard .grid>.card{min-height:126px;padding:19px 20px;border:1px solid rgba(177,124,255,.18);background:linear-gradient(145deg,rgba(31,22,48,.96),rgba(14,10,22,.98));box-shadow:0 12px 30px rgba(0,0,0,.22);position:relative;overflow:hidden}
+#module-dashboard .grid>.card:after{content:"";position:absolute;width:105px;height:105px;right:-38px;top:-43px;border-radius:50%;background:rgba(142,72,255,.13);filter:blur(3px)}
+#module-dashboard .stat-label{font-size:10px;letter-spacing:1.25px;text-transform:uppercase;font-weight:750;color:#aaa0ba}
+#module-dashboard .stat-value{font-size:clamp(25px,2.3vw,34px);font-weight:900;letter-spacing:-1px;margin:13px 0 5px}
+#module-dashboard .stat-note{font-size:10px;color:#8f849f}
+#module-dashboard>.command-grid{order:3;gap:15px}
+#module-dashboard>.command-growth{order:4}
+#module-dashboard>.section:nth-of-type(5){order:5}
+#module-dashboard>.two-col{order:6;gap:15px}
+#module-dashboard>.two-col:last-child{order:7}
+.section,.card{border-color:rgba(177,124,255,.15);box-shadow:0 12px 34px rgba(0,0,0,.2)}
+.section{background:linear-gradient(145deg,rgba(21,16,32,.98),rgba(12,9,19,.98));padding:21px}
+.section-title{font-size:15px;font-weight:800;letter-spacing:.1px}
+.section-head{margin-bottom:16px}
+.btn{background:linear-gradient(105deg,#7621eb,#9b4cff);border:1px solid rgba(214,183,255,.18);border-radius:11px;box-shadow:0 6px 18px rgba(113,34,214,.22)}
+.btn.secondary{background:#1b1428;border-color:rgba(177,124,255,.2);box-shadow:none}
+.btn.gold-btn{background:linear-gradient(105deg,#d49e24,#f0ca57);color:#17100a}
+.quick{background:linear-gradient(145deg,#1b1429,#100c19);border:1px solid rgba(177,124,255,.15);border-radius:14px;transition:.2s}
+.quick:hover{transform:translateY(-3px);border-color:rgba(229,184,63,.45);box-shadow:0 12px 25px rgba(0,0,0,.22)}
+.table-wrap{border:1px solid rgba(177,124,255,.13);border-radius:13px;overflow:auto}
+table{border-collapse:separate;border-spacing:0}
+th{background:#1b1429!important;color:#d9c9f1!important;font-size:10px;letter-spacing:.7px;text-transform:uppercase}
+td{border-color:rgba(177,124,255,.09)!important}
+tbody tr:hover{background:rgba(126,55,222,.08)}
+input,select,textarea,.field{background:#100c19!important;border-color:rgba(177,124,255,.22)!important;color:#f8f4ff!important;border-radius:10px}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);border-color:#a66aff!important}
+.tag{background:rgba(132,70,226,.13);border:1px solid rgba(177,124,255,.2);border-radius:30px;padding:5px 9px}
+.progress{background:#251a35;border-radius:30px;overflow:hidden}.progress span{background:linear-gradient(90deg,#6d20d8,#c18bff);box-shadow:0 0 12px #8e3cff}
+.module{padding-bottom:18px}
+.vortyx-mobile-dock{display:none}
+@media(max-width:1100px){.main{padding:22px 23px}.sidebar{width:238px}.main{margin-left:238px;width:calc(100% - 238px)}}
+@media(max-width:650px){
+ .sidebar{width:min(290px,86vw);z-index:80}
+ .main{width:100%;margin:0;padding:13px 13px 94px}
+ .mobile-head{padding:5px 2px 13px;margin-bottom:12px;border-bottom:1px solid rgba(177,124,255,.12)}
+ .mobile-menu{background:linear-gradient(145deg,#26143f,#130d20);border-color:rgba(177,124,255,.25);border-radius:11px}
+ .topbar{margin-bottom:14px;padding:4px 0 13px;align-items:center}
+ .page-title{font-size:20px}.page-sub{font-size:10px}
+ .top-actions .user-pill{font-size:10px;padding:8px 10px}
+ #module-dashboard{gap:12px}
+ #module-dashboard>.command-welcome{min-height:150px;padding:19px 17px;display:block}
+ #module-dashboard>.command-welcome:after{right:4%;top:12%;font-size:94px}
+ #module-dashboard .command-welcome h1{font-size:22px;max-width:78%}
+ #module-dashboard .command-welcome p{font-size:11px;max-width:82%}
+ #module-dashboard .command-date{display:inline-grid;justify-items:start;margin-top:12px;padding:8px 10px;font-size:10px}
+ #module-dashboard>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #module-dashboard .grid>.card{min-height:105px;padding:13px 12px;border-radius:14px}
+ #module-dashboard .stat-value{font-size:24px;margin:10px 0 3px}
+ #module-dashboard .stat-label{font-size:9px;letter-spacing:.6px}
+ #module-dashboard .stat-note{font-size:9px}
+ .section{padding:15px;margin-top:13px;border-radius:15px}
+ .section-title{font-size:14px}.section-head{gap:8px;align-items:flex-start}
+ .command-grid{grid-template-columns:1fr!important}
+ .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .quick{padding:12px;min-height:100px}
+ .vortyx-mobile-dock{position:fixed;z-index:60;left:9px;right:9px;bottom:max(9px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:7px 5px;border:1px solid rgba(177,124,255,.26);border-radius:17px;background:rgba(13,9,21,.94);backdrop-filter:blur(18px);box-shadow:0 12px 40px rgba(0,0,0,.55)}
+ .vortyx-mobile-dock button{border:0;background:transparent;color:#a99dbb;font-size:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 1px;border-radius:10px}
+ .vortyx-mobile-dock button span{font-size:19px;color:#c8a4ff;line-height:1}
+ .vortyx-mobile-dock button:active{background:rgba(128,49,220,.25);color:#fff}
+ .toast{bottom:83px;left:12px;right:12px;text-align:center}
+}
+@media(min-width:651px){.vortyx-mobile-dock{display:none!important}}
+
+
+.vortyx-global-search .field{width:100%;background:#100b19;border:1px solid rgba(177,124,255,.32);color:#fff;border-radius:11px}
+.vortyx-search-result{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px;border:0;border-bottom:1px solid rgba(177,124,255,.12);background:transparent;color:#fff;text-align:left;cursor:pointer;border-radius:8px}
+.vortyx-search-result:hover{background:rgba(125,57,211,.2)}
+.vortyx-search-result small{display:block;color:#a99dbb;margin-top:3px}
+@media(max-width:650px){.topbar .top-actions{flex-wrap:wrap}.vortyx-global-search{order:3;width:100%;min-width:100%!important}.vortyx-global-search .field{min-width:0!important}}
+
+.text-link{appearance:none;background:none;border:0;padding:0;margin:0;color:var(--text);font:inherit;font-weight:800;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(155,114,244,.55);text-underline-offset:3px}
+.text-link:hover{color:var(--purple2);text-decoration-color:currentColor}
+
+
+/* VORTYX COMPACT / EXPAND — păstrează datele și secțiunile, reduce aglomerarea */
+#module-dashboard{gap:12px!important}
+#module-dashboard>.command-welcome{min-height:132px!important;padding:20px 24px!important}
+#module-dashboard .grid>.card{min-height:102px!important;padding:14px 16px!important}
+#module-dashboard .stat-value{margin:8px 0 3px!important;font-size:clamp(23px,2vw,30px)!important}
+#module-dashboard .section{padding:15px 17px!important}
+#module-dashboard .section-head{margin-bottom:10px!important}
+#module-agent-home{gap:12px}
+#module-agent-home .agent-welcome{padding:18px 21px!important;margin-bottom:0!important}
+#module-agent-home .agent-stat-grid{gap:10px!important}
+#module-agent-home .agent-stat-grid>.card{padding:13px 15px!important;min-height:94px}
+#module-agent-home .agent-columns{gap:11px!important}
+#module-agent-home .agent-columns>.section{padding:15px 17px!important}
+.vx-collapse-toggle{display:inline-flex;align-items:center;gap:7px;flex:none;border:1px solid rgba(177,124,255,.22);background:rgba(112,55,180,.12);color:#d9c6f4;border-radius:9px;padding:6px 10px;font-size:10px;font-weight:700;cursor:pointer}
+.vx-collapse-toggle:hover{border-color:rgba(229,184,63,.55);color:#f0d47a}
+.vx-collapse-toggle .vx-chevron{display:inline-block;transition:transform .18s ease}
+.vx-collapsible-panel.is-collapsed>.vx-panel-content{display:none!important}
+.vx-collapsible-panel.is-collapsed{padding-bottom:11px!important}
+.vx-collapsible-panel.is-collapsed>.section-head{margin-bottom:0!important}
+.vx-collapsible-panel.is-collapsed>.section-head .stat-note{display:none}
+.vx-collapsible-panel.is-collapsed .vx-chevron{transform:rotate(-90deg)}
+@media(max-width:650px){
+ #module-dashboard>.command-welcome{min-height:120px!important;padding:16px!important}
+ #module-dashboard .grid>.card{min-height:88px!important;padding:11px!important}
+ #module-dashboard .section{padding:12px!important}
+ #module-agent-home .agent-welcome{padding:14px!important}
+ #module-agent-home .agent-stat-grid{gap:7px!important}
+ #module-agent-home .agent-stat-grid>.card{padding:10px!important;min-height:84px}
+ #module-agent-home .agent-columns>.section{padding:12px!important}
+ .vx-collapse-toggle{padding:6px 8px;font-size:9px}
+}
+
+
+/* VORTYX COMPACT WORKSPACE — progressive disclosure */
+.workspace-tools{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 12px}.workspace-toggle{border:1px solid rgba(155,114,244,.28);background:#171321;color:#d9c9ff;border-radius:9px;padding:7px 11px;font-size:11px;font-weight:700;cursor:pointer}.workspace-toggle:hover{border-color:var(--purple2);background:#211a30}.workspace-collapsible>.section-head{cursor:pointer;gap:12px}.workspace-collapsible.is-collapsed>.section-head{margin-bottom:0}.workspace-collapsible.is-collapsed>.workspace-details{display:none!important}.workspace-collapsible>.workspace-details{margin-top:12px}#module-dashboard .workspace-collapsible{padding:16px 18px}#module-agent-home .workspace-collapsible{padding:15px 17px}#module-agent-home .agent-profile-link{cursor:pointer;text-decoration:none}#module-agent-home .agent-profile-link:hover{color:var(--gold);text-decoration:underline}@media(max-width:650px){.workspace-toggle{padding:7px 9px}.workspace-collapsible>.section-head{align-items:center}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -1544,6 +1700,10 @@ textarea{
       <div class="page-sub" id="pageSubtitle">Privire generală asupra agenției</div>
     </div>
     <div class="top-actions">
+      <div class="vortyx-global-search" style="position:relative;min-width:min(310px,38vw)">
+        <input id="vortyxGlobalSearch" class="field" type="search" autocomplete="off" placeholder="Caută rapid un creator…" aria-label="Caută creator în toată agenția" oninput="vortyxGlobalCreatorSearch(this.value)" onkeydown="if(event.key==='Enter'){vortyxOpenFirstSearchResult()}" style="min-width:220px;padding:10px 13px">
+        <div id="vortyxGlobalSearchResults" class="section" style="display:none;position:absolute;z-index:100;top:calc(100% + 7px);right:0;width:min(420px,88vw);max-height:360px;overflow:auto;padding:8px;box-shadow:0 18px 45px #000b"></div>
+      </div>
       <select class="country-pill" id="globalCountry" onchange="renderAll()">
         <option value="ALL">Toate țările</option>
         <option value="RO">România</option>
@@ -1607,6 +1767,10 @@ textarea{
         <div class="section command-calendar"><div class="section-head"><div><div class="section-title">Următoarele evenimente</div><div class="stat-note">Calendarul echipei</div></div><button class="btn secondary" onclick="showModule('matches')">Deschide calendarul</button></div><div id="commandUpcoming"></div></div>
       </div>
       <div class="section command-growth"><div class="section-head"><div><div class="section-title">Creatorii în creștere</div><div class="stat-note">Comparație cu luna precedentă, pe baza importurilor Backstage</div></div><button class="btn secondary" onclick="showModule('rankings')">Vezi clasamentele</button></div><div id="commandGrowth" class="command-growth-grid"></div></div>
+      <div class="two-col" style="margin-top:14px">
+        <div class="section"><div class="section-head"><div><div class="section-title">Creator Health</div><div class="stat-note">Creatorii care necesită atenție</div></div><button class="btn secondary" onclick="showModule('creators')">Vezi toți creatorii</button></div><div id="vortyxDashboardHealth"></div></div>
+        <div class="section"><div class="section-head"><div><div class="section-title">Centrul de notificări</div><div class="stat-note">Activitate recentă și alerte</div></div><button class="btn secondary" onclick="showModule('datacenter')">Deschide Data Center</button></div><div id="vortyxDashboardNotifications"></div></div>
+      </div>
       <div class="section"><div class="section-head"><div><div class="section-title">Retenția creatorilor</div><div class="stat-note">Activitate curentă în cohortele de onboarding cu vechime minimă</div></div></div><div id="retentionMetrics" class="command-growth-grid"></div></div>
 
       <div class="section">
@@ -2037,7 +2201,16 @@ textarea{
 <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
   <div class="modal" id="modalContent"></div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast">
+<!-- VORTYX MOBILE QUICK NAV -->
+<nav class="vortyx-mobile-dock" aria-label="Navigare rapidă">
+  <button onclick="showModule('dashboard')"><span>⌂</span>Acasă</button>
+  <button onclick="showModule('creators')"><span>♙</span>Creatori</button>
+  <button onclick="showModule('matches')"><span>♡</span>Matches</button>
+  <button onclick="showModule('rankings')"><span>♜</span>Rapoarte</button>
+  <button onclick="toggleMenu()"><span>☰</span>Mai mult</button>
+</nav>
+</div>
 
 <script>
 /* VORTYX AGENCY – aplicație frontend nouă
@@ -2106,15 +2279,24 @@ function toggleMenu(){
   document.getElementById("sidebar").classList.toggle("open");
 }
 function showModule(name){
+  const module=document.getElementById("module-"+name);
+  const title=titles[name];
+  if(!module||!title){
+    console.warn("VORTYX: modul necunoscut sau indisponibil:",name);
+    notify("Secțiunea solicitată nu este disponibilă în această versiune.");
+    return false;
+  }
   document.querySelectorAll(".module").forEach(x=>x.classList.remove("active"));
-  document.getElementById("module-"+name)?.classList.add("active");
+  module.classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(x=>{
     x.classList.toggle("active",x.dataset.module===name);
   });
-  document.getElementById("pageTitle").textContent=titles[name][0];
-  document.getElementById("pageSubtitle").textContent=titles[name][1];
+  document.getElementById("pageTitle").textContent=title[0];
+  document.getElementById("pageSubtitle").textContent=title[1];
   document.getElementById("sidebar").classList.remove("open");
+  const searchResults=document.getElementById("vortyxGlobalSearchResults");if(searchResults)searchResults.style.display="none";
   renderAll();
+  document.querySelector(".content")?.scrollTo({top:0,behavior:"smooth"});
   if(name === "agent-home")renderAgentHome();
   if(name === "matches")renderCalendar();
   if(name === "academy" && typeof renderAcademy === "function"){
@@ -2133,10 +2315,33 @@ function showModule(name){
       notify("Eroare la actualizarea meciurilor online: " + error.message);
     });
   }
+  return true;
 }
 document.querySelectorAll(".nav-btn").forEach(btn=>{
   btn.addEventListener("click",()=>showModule(btn.dataset.module));
 });
+
+function vortyxGlobalCreatorSearch(value){
+  const host=document.getElementById("vortyxGlobalSearchResults");if(!host)return;
+  const q=String(value||"").trim().replace(/^@/,"").toLocaleLowerCase("ro");
+  if(q.length<2){host.style.display="none";host.innerHTML="";return;}
+  const list=(typeof vortyxAgencyCreatorsForDisplay==="function"?vortyxAgencyCreatorsForDisplay():state.creators||[])
+    .filter(c=>!c.is_archived&&!c.archivedAt&&!c.archived_at)
+    .filter(c=>[c.name,c.username,c.tiktok_username,c.full_name].some(v=>String(v||"").toLocaleLowerCase("ro").includes(q)))
+    .slice(0,12);
+  host.innerHTML=list.length?list.map(c=>`<button type="button" class="vortyx-search-result" onclick="vortyxSelectGlobalCreator('${String(c.id).replace(/'/g,"\\'")}')"><span><strong>${escapeHTML(c.name||c.full_name||c.username||c.tiktok_username||"Creator")}</strong><small>@${escapeHTML(String(c.username||c.tiktok_username||"").replace(/^@/,""))} · ${escapeHTML(c.country||"—")} · ${escapeHTML(managerName(c.managerId)||"Nealocat")}</small></span><span class="tag">Deschide profilul</span></button>`).join(""):'<div class="empty" style="padding:12px">Nu am găsit creatori care corespund căutării.</div>';
+  host.style.display="block";
+}
+function vortyxSelectGlobalCreator(id){
+  const host=document.getElementById("vortyxGlobalSearchResults"),input=document.getElementById("vortyxGlobalSearch");
+  if(host)host.style.display="none";if(input)input.value="";
+  showModule("creators");
+  if(typeof openCreatorProfile==="function")openCreatorProfile(id);
+}
+function vortyxOpenFirstSearchResult(){
+  const first=document.querySelector("#vortyxGlobalSearchResults .vortyx-search-result");if(first)first.click();
+}
+document.addEventListener("click",event=>{const wrap=document.querySelector(".vortyx-global-search");if(wrap&&!wrap.contains(event.target)){const host=document.getElementById("vortyxGlobalSearchResults");if(host)host.style.display="none";}});
 
 function currentCountry(){
   return document.getElementById("globalCountry").value;
@@ -2235,7 +2440,7 @@ function vortyxRenderCommandCenter(creators){
   const upcoming=(state.calendarEvents||[]).map(event=>({event,date:new Date(event.startsAt)})).filter(x=>!Number.isNaN(x.date.getTime())&&x.date>=now&&x.date<=limit).sort((a,b)=>a.date-b.date).slice(0,5);
   document.getElementById("commandUpcoming").innerHTML=upcoming.length?upcoming.map(x=>'<div class="command-item"><span class="command-priority positive">'+escapeHTML(x.date.toLocaleDateString("ro-RO",{day:"numeric",month:"short"}))+'</span><div class="command-item-copy"><strong>'+escapeHTML(x.event.title||"Eveniment")+'</strong><small>'+escapeHTML(x.date.toLocaleTimeString("ro-RO",{hour:"2-digit",minute:"2-digit"})+(x.event.creatorName?" · "+x.event.creatorName:""))+'</small></div></div>').join(""):'<div class="empty">Calendarul nu are evenimente în următoarele 30 de zile.</div>';
   const growth=creators.map(c=>{const current=(c.monthlyHistory||[]).find(x=>x.monthKey===monthKey)||c,previous=(c.monthlyHistory||[]).find(x=>x.monthKey===prevKey);return {c,current,previous,change:previous&&Number(previous.diamonds)>0?((Number(current.diamonds)-Number(previous.diamonds))/Number(previous.diamonds))*100:null};}).filter(x=>x.change!==null&&x.change>0).sort((a,b)=>b.change-a.change).slice(0,4);
-  document.getElementById("commandGrowth").innerHTML=growth.length?growth.map(x=>'<div class="command-growth-card"><strong>'+escapeHTML(x.c.name||x.c.username)+'</strong><small>@'+escapeHTML(String(x.c.username||"").replace(/^@/,""))+' · '+escapeHTML(x.c.country||"")+'</small><div class="command-growth-value">+'+x.change.toFixed(1)+'%</div><small>'+Number(x.current.diamonds||0).toLocaleString("ro-RO")+' diamante luna aceasta</small></div>').join(""):'<div class="empty" style="grid-column:1/-1">Nu există încă o comparație lunară suficientă pentru a evidenția creșterea.</div>';
+  document.getElementById("commandGrowth").innerHTML=growth.length?growth.map(x=>'<div class="command-growth-card"><strong><button type="button" class="text-link" onclick="openCreatorProfile(\''+String(x.c.id).replace(/'/g,"\\'")+'\')">'+escapeHTML(x.c.name||x.c.username)+'</button></strong><small>@'+escapeHTML(String(x.c.username||"").replace(/^@/,""))+' · '+escapeHTML(x.c.country||"")+'</small><div class="command-growth-value">+'+x.change.toFixed(1)+'%</div><small>'+Number(x.current.diamonds||0).toLocaleString("ro-RO")+' diamante luna aceasta</small></div>').join(""):'<div class="empty" style="grid-column:1/-1">Nu există încă o comparație lunară suficientă pentru a evidenția creșterea.</div>';
   const retentionHost=document.getElementById("retentionMetrics");
   if(retentionHost){retentionHost.innerHTML=[30,60,90].map(days=>{const eligible=(state.creatorOnboarding||[]).filter(o=>(now-new Date(o.createdAt||now))/(86400000)>=days);const kept=eligible.filter(o=>{const c=creators.find(x=>String(x.id)===String(o.creatorId));return c&&String(c.status||"").toLowerCase()!=="inactiv"&&Number(c.liveDays)>0;}).length;const rate=eligible.length?Math.round(kept/eligible.length*100):null;return '<div class="command-growth-card"><strong>După '+days+' zile</strong><small>'+kept+' activi din '+eligible.length+' creatori eligibili</small><div class="command-growth-value">'+(rate===null?'—':rate+'%')+'</div><small>Activitate LIVE în luna curentă</small></div>';}).join("");}
 }
@@ -2278,7 +2483,11 @@ function renderDashboard(){
   const report=document.getElementById("weeklyReport");if(report)report.textContent=vortyxWeeklyReportText();
   const risky=agencyCreators.filter(c=>vortyxCreatorRiskSignals(c).length);
   const riskCount=document.getElementById("riskAlertCount");if(riskCount)riskCount.textContent=String(risky.length);
-  const riskList=document.getElementById("riskAlerts");if(riskList)riskList.innerHTML=risky.length?risky.slice(0,8).map(c=>'<div class="agent-priority"><span class="agent-priority-mark"></span><div><strong>'+escapeHTML(c.name||c.username)+'</strong><small>'+escapeHTML(vortyxCreatorRiskSignals(c).join(" · "))+'</small></div><button class="btn secondary" onclick="openCreatorProfile(\''+escapeHTML(c.id)+'\')">Vezi</button></div>').join(""):'<div class="empty">Nu sunt semnale de risc în datele curente.</div>';
+  const riskList=document.getElementById("riskAlerts");if(riskList)riskList.innerHTML=risky.length?risky.slice(0,8).map(c=>'<div class="agent-priority"><span class="agent-priority-mark"></span><div><strong><button type="button" class="text-link" onclick="openCreatorProfile(\''+String(c.id).replace(/'/g,"\\'")+'\')">'+escapeHTML(c.name||c.username)+'</button></strong><small>'+escapeHTML(vortyxCreatorRiskSignals(c).join(" · "))+'</small></div><button class="btn secondary" onclick="openCreatorProfile(\''+escapeHTML(c.id)+'\')">Vezi</button></div>').join(""):'<div class="empty">Nu sunt semnale de risc în datele curente.</div>';
+  const healthHost=document.getElementById("vortyxDashboardHealth");
+  if(healthHost){const flagged=agencyCreators.filter(c=>typeof vortyxCreatorHealthScore==="function"&&vortyxCreatorHealthScore(c)<60).sort((a,b)=>vortyxCreatorHealthScore(a)-vortyxCreatorHealthScore(b)).slice(0,6);healthHost.innerHTML=flagged.length?flagged.map(c=>`<div class="agent-priority"><span class="agent-priority-mark"></span><div><strong><button type="button" class="text-link" onclick="openCreatorProfile('${c.id}')">${escapeHTML(c.name||c.username||"Creator")}</button></strong><small>Scor de sănătate: ${vortyxCreatorHealthScore(c)}/100 · ${escapeHTML(managerName(c.managerId)||"Nealocat")}</small></div><button class="btn secondary" onclick="openCreatorProfile('${String(c.id).replace(/'/g,"\\'")}')">Profil</button></div>`).join(""):'<div class="empty">Nu există alerte de sănătate pe baza datelor disponibile.</div>';}
+  const noticeHost=document.getElementById("vortyxDashboardNotifications");
+  if(noticeHost){const notices=(state.activity||[]).slice(-6).reverse();noticeHost.innerHTML=notices.length?notices.map(n=>`<div style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12px">${escapeHTML(n.text||"Activitate") }<div class="stat-note">${escapeHTML(n.date||"")}</div></div>`).join(""):'<div class="empty">Nu există notificări noi.</div>';}
 }
 function renderCreators(){
   const q=(document.getElementById("creatorSearch")?.value||"").toLowerCase();
@@ -2538,10 +2747,10 @@ function renderAgentHome(){
       (done?'<small class="agent-done-note">Finalizată de '+escapeHTML(action.completedByName||"echipă")+' · '+escapeHTML(action.completedAt||"")+'</small>':"")+
       '</div><button class="btn agent-action-button '+(done?"secondary":"")+'" onclick="vortyxToggleCreatorAction(&#39;'+task.id+'&#39;)">'+(done?"Redeschide":"Marchează gata")+'</button></div>';
   }).join(""):list.length?'<div class="empty">Nu sunt acțiuni de urmărit pe baza raportului curent.</div>':'<div class="empty">Nu am găsit creatori alocați acestui cont. Verifică dacă numele din profil corespunde agentului din importul Backstage.</div>';
-  document.getElementById("agentCreatorList").innerHTML=list.length?list.slice().sort((a,b)=>(Number(monthStats(b).diamonds)||0)-(Number(monthStats(a).diamonds)||0)).map(c=>{const m=monthStats(c);const days=Number(m.liveDays)||0;const maxDays=30;const pct=Math.min(100,Math.round(days/maxDays*100));return `<div class="agent-creator"><div class="agent-creator-head"><div><div class="agent-creator-name">${c.username?'<a class="recruit-profile-link agent-profile-link" href="https://www.tiktok.com/@'+encodeURIComponent(String(c.username).replace(/^@/,""))+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(c.name||c.username)+'</a>':escapeHTML(c.name)}</div><div class="agent-creator-meta">${escapeHTML(c.username?"@"+String(c.username).replace(/^@/,""):"")} · ${escapeHTML(c.country||"")}</div></div><span class="tag">${(Number(m.diamonds)||0).toLocaleString("ro-RO")} diamante</span></div><div class="agent-progress-label"><span>${days} zile LIVE · ${Math.round(Number(m.liveMinutes)||0)} min</span><span>${pct}% din 30 zile</span></div><div class="progress"><span style="width:${pct}%"></span></div></div>`;}).join(""):'<div class="empty">Creatorii alocați vor apărea aici după potrivirea agentului din profil cu datele Backstage.</div>';
+  document.getElementById("agentCreatorList").innerHTML=list.length?list.slice().sort((a,b)=>(Number(monthStats(b).diamonds)||0)-(Number(monthStats(a).diamonds)||0)).map(c=>{const m=monthStats(c);const days=Number(m.liveDays)||0;const maxDays=30;const pct=Math.min(100,Math.round(days/maxDays*100));return `<div class="agent-creator"><div class="agent-creator-head"><div><div class="agent-creator-name"><button type="button" class="text-link agent-profile-link" onclick="showModule('creators');openCreatorProfile('${String(c.id).replace(/'/g,"\'")}')">${escapeHTML(c.name||c.username||'Creator')}</button></div><div class="agent-creator-meta">${escapeHTML(c.username?"@"+String(c.username).replace(/^@/,""):"")} · ${escapeHTML(c.country||"")}</div></div><span class="tag">${(Number(m.diamonds)||0).toLocaleString("ro-RO")} diamante</span></div><div class="agent-progress-label"><span>${days} zile LIVE · ${Math.round(Number(m.liveMinutes)||0)} min</span><span>${pct}% din 30 zile</span></div><div class="progress"><span style="width:${pct}%"></span></div></div>`;}).join(""):'<div class="empty">Creatorii alocați vor apărea aici după potrivirea agentului din profil cu datele Backstage.</div>';
 }
 function renderAll(){
-  renderDashboard();renderCreators();renderTeam();renderRankings();renderRising();
+  renderDashboard();renderCreators();renderTeam();renderTeamGoals();renderRankings();renderRising();
   renderBackstageImportReport();
   if(document.body.dataset.vortyxRole==="agent"||document.getElementById("module-agent-home")?.classList.contains("active"))renderAgentHome();
   if(document.getElementById("module-matches")?.classList.contains("active"))renderCalendar();
@@ -4112,6 +4321,23 @@ async function vortyxLogout(){
 
 vortyxInitializeAuth();
 </script>
+<script>
+(function(){
+ const STORE='vortyx_workspace_panels_v1';
+ const read=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch(e){return {}}};
+ const write=o=>{try{localStorage.setItem(STORE,JSON.stringify(o))}catch(e){}};
+ function apply(el,btn,closed){el.classList.toggle('is-collapsed',closed);btn.textContent=closed?'Arată detalii':'Ascunde';btn.setAttribute('aria-expanded',String(!closed));}
+ function toggle(el,key,btn){const closed=!el.classList.contains('is-collapsed');apply(el,btn,closed);const o=read();o[key]=closed;write(o)}
+ function enhance(id,defaultClosed){const root=document.getElementById(id);if(!root||root.dataset.compactReady)return;root.dataset.compactReady='1';
+  const sections=[...root.querySelectorAll(':scope > .section, :scope > .two-col > .section, :scope > .command-grid > .section, :scope > .agent-columns > .section, :scope > .command-growth')];const saved=read();
+  sections.forEach((el,i)=>{const head=el.querySelector(':scope > .section-head');if(!head)return;const key=id+':panel-'+i;let details=el.querySelector(':scope > .workspace-details');if(!details){details=document.createElement('div');details.className='workspace-details';[...el.children].filter(x=>x!==head).forEach(x=>details.appendChild(x));el.appendChild(details)}el.classList.add('workspace-collapsible');let btn=head.querySelector('.workspace-panel-toggle');if(!btn){btn=document.createElement('button');btn.type='button';btn.className='workspace-toggle workspace-panel-toggle';btn.addEventListener('click',e=>{e.stopPropagation();toggle(el,key,btn)});head.appendChild(btn)}apply(el,btn,Object.prototype.hasOwnProperty.call(saved,key)?!!saved[key]:defaultClosed.includes(i));head.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;toggle(el,key,btn)});});
+  if(sections.length){const bar=document.createElement('div');bar.className='workspace-tools';const note=document.createElement('span');note.className='stat-note';note.style.marginRight='auto';note.textContent='Panouri extensibile · detalii la cerere';bar.appendChild(note);[['Extinde toate',false],['Restrânge toate',true]].forEach(([label,closed])=>{const b=document.createElement('button');b.type='button';b.className='workspace-toggle';b.textContent=label;b.addEventListener('click',()=>sections.forEach((el,i)=>{const t=el.querySelector('.workspace-panel-toggle');if(t){apply(el,t,closed);const o=read();o[id+':panel-'+i]=closed;write(o)}}));bar.appendChild(b)});root.insertBefore(bar,root.firstChild)}
+ }
+ function run(){enhance('module-dashboard',[2,3,4,5,6,7,8,9]);enhance('module-agent-home',[1,2]);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
+ const mo=new MutationObserver(run);mo.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 <script>
 /* =========================================================
@@ -4122,7 +4348,7 @@ vortyxInitializeAuth();
 /* ---------- CREATOR PROFILE ---------- */
 
 function openCreatorProfile(id){
-  const c=state.creators.find(x=>x.id===id);
+  const c=state.creators.find(x=>String(x.id)===String(id));
   if(!c)return;
 
   const contacts=state.contacts.filter(x=>x.creatorId===id);
@@ -4194,7 +4420,9 @@ function openCreatorProfile(id){
       }
     </div>
 
-    <div class="modal-actions">
+    <div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap">
+      <button class="btn" onclick="contactCreator('${c.id}')">Contactează / îndrumă</button>
+      ${c.username||c.tiktok_username?`<button class="btn secondary" onclick="window.open('https://www.tiktok.com/@'+encodeURIComponent(String('${String(c.username||c.tiktok_username||'').replace(/'/g,"\'")}').replace(/^@/,'')),'_blank','noopener')">Deschide TikTok</button>`:""}
       <button class="btn secondary" onclick="closeModal()">Închide</button>
       <button class="btn" onclick="editCreator('${c.id}')">Editează</button>
     </div>
@@ -4258,29 +4486,51 @@ function editCreator(id){
   `);
 }
 
-function saveCreatorEdit(id){
-  const c=state.creators.find(x=>x.id===id);
+async function saveCreatorEdit(id){
+  const c=state.creators.find(x=>String(x.id)===String(id));
   if(!c)return;
 
-  const name=document.getElementById("editCreatorName").value.trim();
-  const username=document.getElementById("editCreatorUsername").value.trim();
+  const name=document.getElementById("editCreatorName")?.value.trim()||"";
+  const username=(document.getElementById("editCreatorUsername")?.value.trim()||"").replace(/^@/,"");
+  const country=document.getElementById("editCreatorCountry")?.value||c.country||"RO";
+  const managerId=document.getElementById("editCreatorManager")?.value||"";
+  const status=document.getElementById("editCreatorStatus")?.value||c.status||"Activ";
 
-  if(!name){
-    notify("Numele creatorului este obligatoriu.");
-    return;
+  if(!name){notify("Numele creatorului este obligatoriu.");return;}
+  if(!username){notify("Username-ul TikTok este obligatoriu.");return;}
+  const duplicate=state.creators.some(x=>String(x.id)!==String(id)&&
+    String(x.country||"")===String(country)&&
+    String(x.username||x.tiktok_username||"").replace(/^@/,"").toLowerCase()===username.toLowerCase());
+  if(duplicate){notify("Există deja un creator cu acest username în țara selectată.");return;}
+
+  const saveButton=document.querySelector("#modalContent button.btn:not(.secondary)");
+  if(saveButton){saveButton.disabled=true;saveButton.textContent="SE SALVEAZĂ...";}
+  try{
+    if(!window.vortyxSupabase||!vortyxSession)throw new Error("Autentifică-te pentru a actualiza profilul online.");
+    const remoteId=c.supabaseId||c.id;
+    const {data:current,error:readError}=await window.vortyxSupabase.from("creators")
+      .select("id,import_metadata").eq("id",remoteId).maybeSingle();
+    if(readError)throw readError;
+    if(!current?.id)throw new Error("Creatorul nu a fost găsit în baza online. Reîncarcă lista și încearcă din nou.");
+    const metadata={...(current.import_metadata&&typeof current.import_metadata==="object"?current.import_metadata:{}),managerId:managerId||null};
+    const {data,error}=await window.vortyxSupabase.from("creators").update({
+      full_name:name,tiktok_username:username,country,status,import_metadata:metadata
+    }).eq("id",remoteId).select("id").maybeSingle();
+    if(error)throw error;
+    if(!data?.id)throw new Error("Supabase nu a confirmat actualizarea profilului. Verifică permisiunile RLS.");
+
+    c.name=name;c.full_name=name;c.username=username;c.tiktok_username=username;
+    c.country=country;c.managerId=managerId;c.status=status;
+    c.import_metadata=metadata;
+    saveState();
+    vortyxAudit("Profil creator actualizat","creator",id,name,"Manager: "+managerName(managerId)+" · status: "+status);
+    addActivity("Profil actualizat online: "+name);
+    closeModal();renderAll();notify("Profilul creatorului a fost actualizat online.");
+  }catch(error){
+    console.error("VORTYX creator edit:",error);
+    notify("Profilul nu a fost actualizat: "+(error.message||error));
+    if(saveButton){saveButton.disabled=false;saveButton.textContent="Salvează";}
   }
-
-  c.name=name;
-  c.username=username;
-  c.country=document.getElementById("editCreatorCountry").value;
-  c.managerId=document.getElementById("editCreatorManager").value;
-  c.status=document.getElementById("editCreatorStatus").value;
-
-  saveState();
-  vortyxAudit("Profil creator actualizat","creator",id,name,"Manager: "+managerName(c.managerId)+" · status: "+c.status);
-  addActivity("Profil actualizat: "+name);
-  closeModal();
-  renderAll();
 }
 
 
@@ -4295,7 +4545,7 @@ async function deleteCreator(id){
     return;
   }
   const label=c.name||c.username||"creator";
-  if(!confirm("Ștergi definitiv @"+String(c.username||"").replace(/^@/,"")+" ("+label+") din Creatori agenție și din baza online Supabase?\n\nIstoricul asociat nu este șters automat."))return;
+  if(!confirm("Arhivezi @"+String(c.username||"").replace(/^@/,"")+" ("+label+") din lista activă Creatori agenție?\n\nÎnregistrarea online va fi marcată ca arhivată, iar istoricul asociat va fi păstrat."))return;
   try{
     if(window.vortyxSupabase&&vortyxSession){
       const remoteId=c.supabaseId||c.id;
@@ -4308,7 +4558,7 @@ async function deleteCreator(id){
     state.creators=state.creators.filter(x=>String(x.id)!==String(id));
     // Păstrăm istoricul contactelor și istoricul lunar; nu ștergem automat istoricul asociat.
     saveState();
-    addActivity("Creator șters din Creatori agenție: "+label);
+    addActivity("Creator arhivat din Creatori agenție: "+label);
     renderAll();
     notify("Creatorul a fost arhivat din lista activă. Istoricul asociat a fost păstrat.");
   }catch(error){
@@ -6708,5 +6958,45 @@ async function vortyxCreateVideo(){
   }catch(error){status.textContent="Eroare video: "+error.message;console.error("VORTYX Video Studio:",error);}
   finally{vortyxVideoRequestActive=false;button.disabled=false;document.getElementById("vxCancelPoll").style.display="none";vortyxVideoPolling=false;}
 }
+
+
+/* Compact panels: details remain available on demand */
+function vortyxInitCompactPanels(){
+  const targets=[];
+  const dash=document.getElementById('module-dashboard');
+  const agent=document.getElementById('module-agent-home');
+  if(dash){
+    dash.querySelectorAll(':scope > .command-grid > .section, :scope > .agent-columns > .section, :scope > .command-growth, :scope > .two-col > .section, :scope > .section').forEach(el=>targets.push({el,collapsed:true}));
+  }
+  if(agent){
+    agent.querySelectorAll(':scope > .agent-columns > .section').forEach(el=>targets.push({el,collapsed:true}));
+  }
+  targets.forEach(({el,collapsed})=>{
+    if(el.dataset.vxCompactReady==='1')return;
+    const head=el.querySelector(':scope > .section-head');
+    if(!head)return;
+    const content=[...el.children].filter(child=>child!==head);
+    if(!content.length)return;
+    const body=document.createElement('div');body.className='vx-panel-content';
+    content.forEach(child=>body.appendChild(child));
+    el.appendChild(body);
+    el.classList.add('vx-collapsible-panel');
+    const btn=document.createElement('button');btn.type='button';btn.className='vx-collapse-toggle';
+    btn.setAttribute('aria-expanded',collapsed?'false':'true');
+    btn.innerHTML='<span class="vx-chevron">▾</span><span class="vx-toggle-label">'+(collapsed?'Vezi detalii':'Restrânge')+'</span>';
+    btn.addEventListener('click',()=>{
+      const nowCollapsed=!el.classList.contains('is-collapsed');
+      el.classList.toggle('is-collapsed',nowCollapsed);
+      btn.setAttribute('aria-expanded',String(!nowCollapsed));
+      btn.querySelector('.vx-toggle-label').textContent=nowCollapsed?'Vezi detalii':'Restrânge';
+    });
+    head.appendChild(btn);
+    el.classList.toggle('is-collapsed',collapsed);
+    el.dataset.vxCompactReady='1';
+  });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',vortyxInitCompactPanels,{once:true});
+else vortyxInitCompactPanels();
+
 </script>
 </html>
