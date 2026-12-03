@@ -6262,12 +6262,10 @@ function renderRecruitment() {
   const module = document.getElementById("module-recruitment");
   if (!module) return;
   const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
-  let leads=vortyxRecruitmentLeadsForDisplay();
-  if(["manager","agent"].includes(role)){
-    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-    const userId=String(vortyxSession?.user?.id||"");
-    leads=leads.filter(x=>(userId&&String(x.managerId||"")===userId)||(x.managerName&&identity.has(vortyxNormalizeAgentName(x.managerName)))||identity.has(vortyxNormalizeAgentName(managerName(x.managerId))));
-  }
+  // Recruitment is a shared agency-wide prospect list. Managers and agents
+  // must be able to see all leads; ownership/contact attribution is stored
+  // separately in managerId / contactedById and does not hide other leads.
+  const leads=vortyxRecruitmentLeadsForDisplay();
   const canDeleteRecruitment=["admin","administrator","owner"].includes(role);
 
   let area = document.getElementById("recruitmentList");
@@ -6397,7 +6395,8 @@ function renderRecruitment() {
       </table>
     </div>
   `;
-  const toolsPanel=document.createElement("div");toolsPanel.id="recruitmentManagerTools";toolsPanel.className="section";area.prepend(toolsPanel);
+  let toolsPanel=document.getElementById("recruitmentManagerTools");
+  if(!toolsPanel){toolsPanel=document.createElement("div");toolsPanel.id="recruitmentManagerTools";toolsPanel.className="section";area.prepend(toolsPanel);}
   renderRecruitmentManagerTools();
   // Recruitment renders only its own list; it does not refresh or filter Creators Agency.
 }
