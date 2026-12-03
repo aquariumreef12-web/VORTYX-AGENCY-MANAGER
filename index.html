@@ -4389,7 +4389,7 @@ vortyxInitializeAuth();
 <script>
 
 
-/* VORTYX OPERATIONS MODULES: Tasks, Activity, role permissions and AI workbench */
+/* VORTYX OPERATIONS MODULES: Tasks, Activity, role permissions and AI prompt workbench */
 const VORTYX_PERMISSION_MODULES=[
   ["dashboard","Dashboard"],["agent-home","Panou agent"],["creators","Creators Agency"],
   ["team","Team"],["manager-analytics","Manager Analytics"],["rankings","Rankings"],
@@ -5640,7 +5640,11 @@ async function vortyxSaveSharedModulesToSupabase(){
     renderAgentHome();
     return;
   }
-  const actionResult=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+  // Clientul tabelului trebuie definit și pentru manager/admin, nu doar pentru agent.
+  // Fără această referință, salvarea istoricului și a modulelor comune eșua cu
+  // ReferenceError: table is not defined.
+  const table=window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE);
+  const actionResult=await table
     .select("payload").eq("module_key","creatorActions").maybeSingle();
   if(actionResult.error)throw actionResult.error;
   const mergedActions=new Map();
