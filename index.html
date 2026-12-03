@@ -1610,6 +1610,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
 .vortyx-message-item p{margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 .vortyx-message-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
 @media(max-width:700px){.vortyx-message-compose{grid-template-columns:1fr}.vortyx-collapse-btn{min-width:0}.quick{min-height:98px}}
+.vortyx-message-compose{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0 16px}
+.vortyx-message-recipient-picker{border:1px solid var(--border);border-radius:11px;padding:12px;background:rgba(255,255,255,.025)}
+.vortyx-message-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.vortyx-message-recipient-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px;max-height:180px;overflow:auto;margin-bottom:8px}
+.vortyx-message-recipient{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--border);border-radius:8px;cursor:pointer;min-width:0}
+.vortyx-message-recipient input{width:17px;height:17px;accent-color:#8b5cf6;flex:0 0 auto}
+.vortyx-message-recipient span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.vortyx-message-recipient small{color:var(--muted);font-size:11px}
+.vortyx-message-compose textarea{width:100%;min-height:100px;background:#100b19;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;resize:vertical}
+.vortyx-message-compose>.btn{justify-self:end}
+@media(max-width:700px){.vortyx-message-recipient-list{grid-template-columns:1fr}.vortyx-message-compose>.btn{width:100%}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
@@ -2246,6 +2258,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
 </div>
 
 <script>
+
+
 /* VORTYX AGENCY – aplicație frontend nouă
    Datele de mai jos sunt locale, până la conectarea backendului original.
 */
@@ -7317,22 +7331,28 @@ function vortyxRenderTeamMessages(hostId){
   }).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,12);
   const recipientSet=vortyxMessageRecipientRows();
   const rows=recipientSet.rows||[];
-  const recipientOptions=rows.map(p=>`<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}${p.email?' · '+escapeHTML(p.email):''}</option>`).join('');
-  let compose='<div class="stat-note">Nu există destinatari disponibili pentru rolul acestui cont. Verifică profilurile și asocierea manager–agent.</div>';
-  if(targets.length&&rows.length){
-    const selector=role==='agent'
-      ?`<select id="${hostId}Recipients" aria-label="Destinatar">${recipientOptions}</select>`
-      :`<label class="stat-note" for="${hostId}Recipients">Destinatari (poți selecta mai mulți)</label><select id="${hostId}Recipients" aria-label="Destinatari" multiple size="${Math.min(5,Math.max(2,rows.length))}" style="min-height:86px"> <option value="__all__">${escapeHTML(recipientSet.groupLabel)}</option>${recipientOptions}</select>`;
-    compose=`<div class="vortyx-message-compose">${selector}<textarea id="${hostId}Text" maxlength="1200" placeholder="Scrie mesajul sau ce trebuie făcut astăzi..."></textarea><button type="button" class="btn primary" onclick="vortyxSendTeamMessage('${hostId}')">Trimite</button></div>`;
-  }
+  const recipientOptions=rows.map(p=>`<label class="vortyx-message-recipient"><input type="checkbox" name="${hostId}Recipient" value="${escapeHTML(p.id)}"><span><strong>${escapeHTML(p.name)}</strong>${p.email?`<small>${escapeHTML(p.email)}</small>`:''}</span></label>`).join('');
+  const loading=vortyxMessageProfilesCache===null;
+  const recipientPicker=targets.length
+    ?`<div class="vortyx-message-recipient-picker"><div class="vortyx-message-picker-head"><strong>Alege destinatarul</strong><button type="button" class="btn secondary" onclick="vortyxSelectMessageRecipients('${hostId}',true)" ${rows.length?'':'disabled'}>Selectează toți</button></div><div class="vortyx-message-recipient-list">${rows.length?recipientOptions:(loading?'<span class="stat-note">Se încarcă lista destinatarilor…</span>':'<span class="stat-note">Nu am găsit destinatari pentru acest cont. Verifică rolurile din profiles și asocierea manager–agent.</span>')}</div><div class="stat-note">${escapeHTML(recipientSet.groupLabel||'Destinatari disponibili')}</div></div>`
+    :'<div class="stat-note">Contul curent nu are permisiunea de a trimite mesaje.</div>';
+  const compose=targets.length
+    ?`<div class="vortyx-message-compose">${recipientPicker}<textarea id="${hostId}Text" maxlength="1200" placeholder="Scrie mesajul sau ce trebuie făcut astăzi..."></textarea><button type="button" class="btn primary" onclick="vortyxSendTeamMessage('${hostId}')">Trimite mesaj</button></div>`
+    :recipientPicker;
   host.innerHTML=compose+`<div class="vortyx-message-inbox">${messages.length?messages.map(m=>`<div class="vortyx-message-item"><div class="vortyx-message-heading"><strong>${escapeHTML(m.senderName||'Membru VORTYX')}</strong><span class="tag">${String(m.senderId||'')===uid?'Trimis':'Primit'}</span></div><small>Către ${escapeHTML(m.targetLabel||m.targetRole||'echipă')} · ${escapeHTML(m.createdAt?new Date(m.createdAt).toLocaleString('ro-RO'):'')}</small><p>${escapeHTML(m.text||'')}</p></div>`).join(''):'<div class="empty">Nu ai încă mesaje în această conversație.</div>'}</div>`;
-  if(targets.length&&!rows.length&&window.vortyxSupabase&&vortyxSession){
-    vortyxLoadMessageProfiles().then(()=>{vortyxRenderTeamMessages(hostId);}).catch(e=>{const box=host.querySelector('.stat-note');if(box)box.textContent='Nu pot încărca destinatarii din profiles: '+(e.message||'verifică permisiunile SELECT/RLS.');});
+  if(targets.length&&vortyxMessageProfilesCache===null&&window.vortyxSupabase&&vortyxSession){
+    vortyxLoadMessageProfiles().then(()=>{vortyxRenderTeamMessages(hostId);}).catch(e=>{
+      vortyxMessageProfilesCache=[];
+      const list=host.querySelector('.vortyx-message-recipient-list');
+      if(list)list.innerHTML='<span class="stat-note">Eroare la încărcarea destinatarilor: '+escapeHTML(e.message||'verifică permisiunile SELECT/RLS.')+'</span>';
+    });
   }
 }
+function vortyxSelectMessageRecipients(hostId,checked){
+  document.querySelectorAll(`input[name="${hostId}Recipient"]`).forEach(el=>{el.checked=!!checked;});
+}
 async function vortyxSendTeamMessage(hostId){
-  const selector=document.getElementById(hostId+'Recipients');
-  const selected=selector?(selector.multiple?[...selector.selectedOptions].map(o=>o.value):[selector.value]).filter(Boolean):[];
+  const selected=[...document.querySelectorAll(`input[name="${hostId}Recipient"]:checked`)].map(el=>el.value).filter(Boolean);
   const input=document.getElementById(hostId+'Text'),body=String(input?.value||'').trim();
   if(!selected.length||!body){notify('Alege unul sau mai mulți destinatari și scrie mesajul.');return;}
   const allowed=vortyxMessageTargets(),target=allowed[0]?.value;
