@@ -5632,10 +5632,11 @@ function deleteCompetition(id){
 const VORTYX_ACADEMY_TABLE="vortyx_academy_materials";
 const VORTYX_ACADEMY_BUCKET="vortyx-academy-materials";
 const VORTYX_SHARED_MODULES_TABLE="vortyx_agency_modules";
-const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions","creatorGoals","creatorOnboarding","calendarEvents","importSnapshots","teamGoals","auditLog","messageTemplates","recruitmentTargets","recruitmentAssignments","managerDailyHistory","risingHistory","tasks","rolePermissions","creatorDailyHistory","managerTargets","teamMessages"];
+const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions","creatorGoals","creatorOnboarding","calendarEvents","importSnapshots","teamGoals","auditLog","messageTemplates","recruitmentTargets","recruitmentAssignments","managerDailyHistory","risingHistory","tasks","rolePermissions","creatorDailyHistory","managerTargets"];
 let vortyxAcademyRealtimeChannel=null;
 let vortyxSharedModulesChannel=null;
 let vortyxCreatorActionsChannel=null;
+let vortyxTeamMessagesChannel=null;
 let vortyxSharedModulesLoaded=false;
 let vortyxCreatorActionsLoaded=false;
 let vortyxCloudStateWriteTimer=null;
@@ -5721,6 +5722,9 @@ async function vortyxLoadSharedModulesFromSupabase(){
     vortyxRenderTeamMessages("dashboardTeamMessages");
     vortyxRenderTeamMessages("agentTeamMessages");
   }
+  if(typeof vortyxRefreshTeamMessagesFromCloud==="function")
+    vortyxRefreshTeamMessagesFromCloud().catch(error=>console.warn("Team messages initial load:",error));
+  if(typeof vortyxSubscribeTeamMessages==="function")vortyxSubscribeTeamMessages();
   return true;
 }
 
@@ -5752,7 +5756,7 @@ async function vortyxSaveSharedModulesToSupabase(){
   if(role==="agent"){
     if(!vortyxCreatorActionsLoaded)return;
     const table=window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE);
-    const agentKeys=["creatorActions","creatorOnboarding","calendarEvents","auditLog","tasks","activity","teamMessages"];
+    const agentKeys=["creatorActions","creatorOnboarding","calendarEvents","auditLog","tasks","activity"];
     const current=await table.select("module_key,payload").in("module_key",agentKeys);
     if(current.error)throw current.error;
     const remote=new Map((current.data||[]).map(row=>[row.module_key,row.payload]));
@@ -7266,11 +7270,15 @@ function vortyxInstallCollapseControls(){
 }
 async function vortyxRefreshTeamMessagesFromCloud(){
   if(!window.vortyxSupabase||!vortyxSession)return false;
-  const {data,error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
-    .select("payload").eq("module_key","teamMessages").maybeSingle();
+  const {data,error}=await window.vortyxSupabase.from("team_messages")
+    .select("id,sender_id,recipient_id,sender_role,sender_name,recipient_name,body,created_at")
+    .order("created_at",{ascending:false}).limit(100);
   if(error)throw error;
-  state.teamMessages=Array.isArray(data?.payload)?data.payload:[];
-  if(typeof vortyxBaseSaveState==="function")vortyxBaseSaveState();
+  state.teamMessages=(data||[]).map(m=>({
+    id:m.id,senderId:m.sender_id,senderRole:m.sender_role,senderName:m.sender_name,
+    targetUserIds:[m.recipient_id],targetUserNames:[m.recipient_name||"Destinatar"],
+    targetLabel:m.recipient_name||"Destinatar",targetRole:"",text:m.body,createdAt:m.created_at
+  }));
   vortyxRenderTeamMessages("dashboardTeamMessages");
   vortyxRenderTeamMessages("agentTeamMessages");
   return true;
@@ -7283,35 +7291,20 @@ async function vortyxLoadMessageProfiles(force=false){
   if(!force&&vortyxMessageProfilesCache&&Date.now()-vortyxMessageProfilesLoadedAt<60000)return vortyxMessageProfilesCache;
   if(vortyxMessageProfilesPromise)return vortyxMessageProfilesPromise;
   vortyxMessageProfilesPromise=(async()=>{
-    const {data,error}=await window.vortyxSupabase.from(VORTYX_SUPABASE_CONFIG.profileTable||'profiles').select('*');
+    const {data,error}=await window.vortyxSupabase.rpc("vortyx_message_recipients");
     if(error)throw error;
-    vortyxMessageProfilesCache=Array.isArray(data)?data:[];vortyxMessageProfilesLoadedAt=Date.now();return vortyxMessageProfilesCache;
+    vortyxMessageProfilesCache=(data||[]).map(p=>({id:String(p.id),full_name:p.full_name||p.email||"Membru VORTYX",email:p.email||"",role:String(p.role||"").toLowerCase(),manager_id:p.manager_id||null}));
+    vortyxMessageProfilesLoadedAt=Date.now();return vortyxMessageProfilesCache;
   })();
   try{return await vortyxMessageProfilesPromise;}finally{vortyxMessageProfilesPromise=null;}
 }
-function vortyxMessageProfileName(p){return p?.full_name||p?.name||p?.username||p?.email||'Membru VORTYX';}
-function vortyxMessageProfileRole(p){return String(p?.role||p?.user_role||'').toLowerCase();}
 function vortyxMessageRecipientRows(){
-  const role=vortyxMessageRole(),profiles=vortyxMessageProfilesCache||[],managers=state.managers||[];
-  const byId=new Map(profiles.map(p=>[String(p.id||''),p]));
-  const byEmail=new Map(profiles.map(p=>[String(p.email||'').toLowerCase(),p]));
-  const unique=rows=>[...new Map(rows.filter(x=>x&&x.id).map(x=>[String(x.id),x])).values()];
-  if(VORTYX_MESSAGE_ADMIN_ROLES.includes(role)){
-    const profileManagers=profiles.filter(p=>vortyxMessageProfileRole(p)==='manager').map(p=>{const m=managers.find(x=>String(x.id||'')===String(p.id||'')||String(x.email||'').toLowerCase()===String(p.email||'').toLowerCase());return {id:String(p.id),name:m?.name||vortyxMessageProfileName(p),email:p.email||m?.email||'',role:'manager'};});
-    const fallback=managers.map(m=>{const p=byId.get(String(m.id||''))||byEmail.get(String(m.email||'').toLowerCase());return p?{id:String(p.id),name:m.name||vortyxMessageProfileName(p),email:p.email||m.email,role:'manager'}:null;});
-    return {groupRole:'manager',groupLabel:'Toți managerii',rows:unique(profileManagers.length?profileManagers:fallback)};
-  }
-  if(role==='manager'){
-    const ownIds=[String(vortyxCurrentManagerId||''),String(vortyxSession?.user?.id||'')].filter(Boolean);
-    const rows=profiles.filter(p=>vortyxMessageProfileRole(p)==='agent'&&ownIds.includes(String(p.manager_id||p.managerId||p.manager_user_id||''))).map(p=>({id:String(p.id),name:vortyxMessageProfileName(p),email:p.email||'',role:'agent'}));
-    return {groupRole:'agent',groupLabel:'Toți agenții mei',rows:unique(rows)};
-  }
-  if(role==='agent'){
-    const manager=managers.find(m=>String(m.id||'')===String(vortyxCurrentManagerId||''));
-    const p=(manager&&(byId.get(String(manager.id||''))||byEmail.get(String(manager.email||'').toLowerCase())))||profiles.find(x=>vortyxMessageProfileRole(x)==='manager'&&String(x.id||'')===String(vortyxCurrentManagerId||''));
-    return {groupRole:'manager',groupLabel:'Managerul meu',rows:p?[{id:String(p.id),name:manager?.name||vortyxMessageProfileName(p),email:p.email||'',role:'manager'}]:[]};
-  }
-  return {groupRole:'',groupLabel:'',rows:[]};
+  const role=vortyxMessageRole(),profiles=vortyxMessageProfilesCache||[];
+  const rows=profiles.map(p=>({id:String(p.id),name:p.full_name||p.email||"Membru VORTYX",email:p.email||"",role:String(p.role||"").toLowerCase()}));
+  if(VORTYX_MESSAGE_ADMIN_ROLES.includes(role))return {groupRole:"manager",groupLabel:"Manageri",rows:rows.filter(p=>p.role==="manager")};
+  if(role==="manager")return {groupRole:"agent",groupLabel:"Agenții mei",rows:rows.filter(p=>p.role==="agent")};
+  if(role==="agent")return {groupRole:"manager",groupLabel:"Managerul meu",rows:rows.filter(p=>p.role==="manager").slice(0,1)};
+  return {groupRole:"",groupLabel:"",rows:[]};
 }
 function vortyxMessageTargets(){
   const role=vortyxMessageRole();
@@ -7323,28 +7316,23 @@ function vortyxMessageTargets(){
 function vortyxRenderTeamMessages(hostId){
   const host=document.getElementById(hostId);if(!host)return;
   const role=vortyxMessageRole(),targets=vortyxMessageTargets(),uid=String(vortyxSession?.user?.id||'');
-  const isAdmin=VORTYX_MESSAGE_ADMIN_ROLES.includes(role);
-  const messages=(state.teamMessages||[]).filter(m=>{
-    if(String(m.senderId||'')===uid)return true;
-    if(Array.isArray(m.targetUserIds))return m.targetUserIds.map(String).includes(uid);
-    return m.targetRole===role; // mesaje istorice, trimise înainte de selectarea individuală
-  }).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,12);
-  const recipientSet=vortyxMessageRecipientRows();
-  const rows=recipientSet.rows||[];
+  const messages=(state.teamMessages||[]).filter(m=>String(m.senderId||'')===uid||String(m.targetUserIds?.[0]||'')===uid)
+    .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,30);
+  const recipientSet=vortyxMessageRecipientRows(),rows=recipientSet.rows||[];
   const recipientOptions=rows.map(p=>`<label class="vortyx-message-recipient"><input type="checkbox" name="${hostId}Recipient" value="${escapeHTML(p.id)}"><span><strong>${escapeHTML(p.name)}</strong>${p.email?`<small>${escapeHTML(p.email)}</small>`:''}</span></label>`).join('');
   const loading=vortyxMessageProfilesCache===null;
   const recipientPicker=targets.length
-    ?`<div class="vortyx-message-recipient-picker"><div class="vortyx-message-picker-head"><strong>Alege destinatarul</strong><button type="button" class="btn secondary" onclick="vortyxSelectMessageRecipients('${hostId}',true)" ${rows.length?'':'disabled'}>Selectează toți</button></div><div class="vortyx-message-recipient-list">${rows.length?recipientOptions:(loading?'<span class="stat-note">Se încarcă lista destinatarilor…</span>':'<span class="stat-note">Nu am găsit destinatari pentru acest cont. Verifică rolurile din profiles și asocierea manager–agent.</span>')}</div><div class="stat-note">${escapeHTML(recipientSet.groupLabel||'Destinatari disponibili')}</div></div>`
+    ?`<div class="vortyx-message-recipient-picker"><div class="vortyx-message-picker-head"><strong>Alege destinatarul</strong><button type="button" class="btn secondary" onclick="vortyxSelectMessageRecipients('${hostId}',true)" ${rows.length?'':'disabled'}>Selectează toți</button></div><div class="vortyx-message-recipient-list">${rows.length?recipientOptions:(loading?'<span class="stat-note">Se încarcă lista destinatarilor…</span>':'<span class="stat-note">Nu există destinatari eligibili pentru acest cont. Verifică asocierea manager–agent și rolurile din profiles.</span>')}</div><div class="stat-note">${escapeHTML(recipientSet.groupLabel||'Destinatari disponibili')}</div></div>`
     :'<div class="stat-note">Contul curent nu are permisiunea de a trimite mesaje.</div>';
   const compose=targets.length
     ?`<div class="vortyx-message-compose">${recipientPicker}<textarea id="${hostId}Text" maxlength="1200" placeholder="Scrie mesajul sau ce trebuie făcut astăzi..."></textarea><button type="button" class="btn primary" onclick="vortyxSendTeamMessage('${hostId}')">Trimite mesaj</button></div>`
     :recipientPicker;
-  host.innerHTML=compose+`<div class="vortyx-message-inbox">${messages.length?messages.map(m=>`<div class="vortyx-message-item"><div class="vortyx-message-heading"><strong>${escapeHTML(m.senderName||'Membru VORTYX')}</strong><span class="tag">${String(m.senderId||'')===uid?'Trimis':'Primit'}</span></div><small>Către ${escapeHTML(m.targetLabel||m.targetRole||'echipă')} · ${escapeHTML(m.createdAt?new Date(m.createdAt).toLocaleString('ro-RO'):'')}</small><p>${escapeHTML(m.text||'')}</p></div>`).join(''):'<div class="empty">Nu ai încă mesaje în această conversație.</div>'}</div>`;
+  host.innerHTML=compose+`<div class="vortyx-message-inbox">${messages.length?messages.map(m=>`<div class="vortyx-message-item"><div class="vortyx-message-heading"><strong>${escapeHTML(m.senderName||'Membru VORTYX')}</strong><span class="tag">${String(m.senderId||'')===uid?'Trimis':'Primit'}</span></div><small>${String(m.senderId||'')===uid?'Către':'De la'} ${escapeHTML(m.targetLabel||m.targetUserNames?.[0]||'membru echipă')} · ${escapeHTML(m.createdAt?new Date(m.createdAt).toLocaleString('ro-RO'):'')}</small><p>${escapeHTML(m.text||'')}</p></div>`).join(''):'<div class="empty">Nu ai încă mesaje în această conversație.</div>'}</div>`;
   if(targets.length&&vortyxMessageProfilesCache===null&&window.vortyxSupabase&&vortyxSession){
     vortyxLoadMessageProfiles().then(()=>{vortyxRenderTeamMessages(hostId);}).catch(e=>{
       vortyxMessageProfilesCache=[];
       const list=host.querySelector('.vortyx-message-recipient-list');
-      if(list)list.innerHTML='<span class="stat-note">Eroare la încărcarea destinatarilor: '+escapeHTML(e.message||'verifică permisiunile SELECT/RLS.')+'</span>';
+      if(list)list.innerHTML='<span class="stat-note">Eroare la încărcarea destinatarilor: '+escapeHTML(e.message||'verifică funcția RPC și permisiunile.')+'</span>';
     });
   }
 }
@@ -7356,39 +7344,42 @@ async function vortyxSendTeamMessage(hostId){
   const input=document.getElementById(hostId+'Text'),body=String(input?.value||'').trim();
   if(!selected.length||!body){notify('Alege unul sau mai mulți destinatari și scrie mesajul.');return;}
   const allowed=vortyxMessageTargets(),target=allowed[0]?.value;
-  if(!target||!allowed.some(x=>x.value===target)){notify('Nu ai permisiunea să trimiți acest mesaj.');return;}
-  const recipientSet=vortyxMessageRecipientRows(),rows=recipientSet.rows||[];
-  let chosen=selected.includes('__all__')?rows:rows.filter(p=>selected.includes(String(p.id)));
-  if(!chosen.length||chosen.some(p=>!p.id)){notify('Destinatarii selectați nu sunt disponibili. Reîncarcă panoul și încearcă din nou.');return;}
+  if(!target){notify('Nu ai permisiunea să trimiți acest mesaj.');return;}
+  const rows=vortyxMessageRecipientRows().rows||[],chosen=rows.filter(p=>selected.includes(String(p.id)));
+  if(chosen.length!==selected.length||!chosen.length){notify('Destinatarii selectați nu mai sunt disponibili. Reîncarcă panoul și încearcă din nou.');return;}
   const role=vortyxMessageRole(),uid=String(vortyxSession?.user?.id||'');
   const senderName=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||'Membru VORTYX';
-  const targetLabel=selected.includes('__all__')?recipientSet.groupLabel:chosen.map(p=>p.name).join(', ');
-  const message={id:'msg_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),senderId:uid,senderRole:role,senderName,targetRole:target,targetUserIds:chosen.map(p=>String(p.id)),targetUserNames:chosen.map(p=>p.name),targetLabel,text:body,createdAt:new Date().toISOString()};
-  (state.teamMessages||(state.teamMessages=[])).push(message);state.teamMessages=state.teamMessages.slice(-500);
-  if(typeof vortyxBaseSaveState==='function')vortyxBaseSaveState();else saveState();
-  if(window.vortyxSupabase&&window.vortyxSession&&typeof vortyxSaveSharedModulesToSupabase==='function'){
-    try{
-      await vortyxSaveSharedModulesToSupabase();
-      await vortyxRefreshTeamMessagesFromCloud();
-      if(input)input.value='';
-      vortyxRenderTeamMessages('dashboardTeamMessages');vortyxRenderTeamMessages('agentTeamMessages');
-      notify('Mesaj trimis către: '+targetLabel+'.');
-    }catch(e){
-      state.teamMessages=(state.teamMessages||[]).filter(m=>m.id!==message.id);
-      if(typeof vortyxBaseSaveState==='function')vortyxBaseSaveState();
-      console.error('VORTYX team message sync:',e);
-      notify('Mesajul NU a fost confirmat online: '+(e.message||'eroare Supabase'));
-      vortyxRenderTeamMessages('dashboardTeamMessages');vortyxRenderTeamMessages('agentTeamMessages');
-    }
-  }else{
-    state.teamMessages=(state.teamMessages||[]).filter(m=>m.id!==message.id);
-    notify('Nu există conexiune Supabase activă. Mesajul nu a fost trimis.');
+  const payload=chosen.map(p=>({sender_id:uid,recipient_id:p.id,sender_role:role,sender_name:senderName,recipient_name:p.name,body}));
+  if(!window.vortyxSupabase||!vortyxSession){notify('Nu există conexiune Supabase activă. Mesajul nu a fost trimis.');return;}
+  try{
+    const {error}=await window.vortyxSupabase.from('team_messages').insert(payload);
+    if(error)throw error;
+    if(input)input.value='';
+    await vortyxRefreshTeamMessagesFromCloud();
+    notify('Mesaj trimis către: '+chosen.map(p=>p.name).join(', ')+'.');
+  }catch(e){
+    console.error('VORTYX team message send:',e);
+    notify('Mesajul NU a fost confirmat online: '+(e.message||'eroare Supabase'));
   }
+}
+function vortyxSubscribeTeamMessages(){
+  if(!window.vortyxSupabase||!vortyxSession)return;
+  if(vortyxTeamMessagesChannel)window.vortyxSupabase.removeChannel(vortyxTeamMessagesChannel).catch(()=>{});
+  vortyxTeamMessagesChannel=window.vortyxSupabase.channel('vortyx-team-messages-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'team_messages'},()=>{
+      vortyxRefreshTeamMessagesFromCloud().catch(error=>console.warn('Team messages realtime refresh:',error));
+    }).subscribe(status=>{
+      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('VORTYX team messages Realtime:',status);
+    });
 }
 function vortyxRefreshDashboardControls(){
   vortyxInstallCollapseControls();
   vortyxRenderTeamMessages('dashboardTeamMessages');
   vortyxRenderTeamMessages('agentTeamMessages');
+  if(window.vortyxSupabase&&vortyxSession){
+    vortyxRefreshTeamMessagesFromCloud().catch(error=>console.warn('Team messages dashboard load:',error));
+    vortyxSubscribeTeamMessages();
+  }
 }
 document.addEventListener('DOMContentLoaded',vortyxRefreshDashboardControls);
 setTimeout(vortyxRefreshDashboardControls,0);
