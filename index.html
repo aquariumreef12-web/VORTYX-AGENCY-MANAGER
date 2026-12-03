@@ -1591,6 +1591,24 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
 .analytics-kpi{padding:16px;border:1px solid rgba(177,124,255,.17);border-radius:14px;background:linear-gradient(145deg,#21182f,#12101a)}
 .analytics-kpi small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}.analytics-kpi strong{display:block;font-size:clamp(21px,2.4vw,30px);margin-top:9px}.analytics-filters{display:flex;gap:8px;flex-wrap:wrap}.analytics-filters .field{min-width:120px;width:auto}.analytics-chart{width:100%;min-height:270px;overflow:hidden}.analytics-chart svg{width:100%;height:auto;display:block;min-height:250px}.analytics-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}.analytics-legend span{font-size:11px;color:#cfc5dd;display:flex;align-items:center;gap:6px}.analytics-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}.analytics-footnote{font-size:10px;line-height:1.6;margin:12px 2px;color:var(--muted)}
 @media(max-width:760px){.analytics-hero{align-items:flex-start;flex-direction:column}.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-filters{width:100%}.analytics-filters .field{flex:1;min-width:95px;font-size:11px}.analytics-chart{min-height:220px}}
+/* VORTYX DASHBOARD REFINEMENT + TEAM MESSAGING */
+.quick{cursor:pointer;min-height:112px;padding:15px;display:flex;flex-direction:column;justify-content:center;gap:6px;outline-offset:3px}
+.quick:focus-visible{outline:2px solid var(--purple2)}
+.quick-icon{font-size:21px}
+#module-dashboard,#module-agent-home{gap:16px!important}
+#module-dashboard .section,#module-agent-home .section{border-radius:16px}
+#module-dashboard .two-col,#module-dashboard .command-grid,#module-agent-home .agent-columns{gap:16px!important}
+.vortyx-collapse-btn{white-space:nowrap;min-width:112px}
+.vortyx-collapsible-body{overflow:hidden;transition:max-height .22s ease,opacity .18s ease}
+.vortyx-collapsible-body.is-collapsed{display:none}
+.vortyx-message-compose{display:grid;grid-template-columns:minmax(150px,220px) 1fr auto;gap:9px;align-items:stretch;margin:10px 0 14px}
+.vortyx-message-compose select,.vortyx-message-compose textarea{background:#100b19;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;min-width:0}
+.vortyx-message-compose textarea{min-height:42px;max-height:120px;resize:vertical}
+.vortyx-message-item{padding:10px 12px;border:1px solid var(--border);border-radius:11px;margin:8px 0;background:rgba(255,255,255,.018)}
+.vortyx-message-item small{display:block;color:var(--muted);margin-top:4px}
+.vortyx-message-item p{margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.vortyx-message-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
+@media(max-width:700px){.vortyx-message-compose{grid-template-columns:1fr}.vortyx-collapse-btn{min-width:0}.quick{min-height:98px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
@@ -1718,6 +1736,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
         <div class="section"><div class="section-head"><div><div class="section-title">Acțiunile mele</div><div class="stat-note">Contacte, activitate LIVE și progres</div></div><span class="tag" id="agentPriorityCount">0 acțiuni</span></div><div id="agentPriorities"></div></div>
         <div class="section"><div class="section-head"><div><div class="section-title">Progresul creatorilor</div><div class="stat-note">Date Backstage din luna curentă</div></div><button class="btn secondary" onclick="showModule('academy')">Deschide Academy</button></div><div id="agentCreatorList"></div></div>
       </div>
+      <div class="section vortyx-message-panel" id="agentMessagePanel"><div class="section-head"><div><div class="section-title">Mesaje instant pentru echipă</div><div class="stat-note">Trimite instrucțiuni și vezi mesajele primite</div></div><span class="tag">Inbox</span></div><div id="agentTeamMessages"></div></div>
       <div class="section agent-footnote"><strong>Actualizare date</strong><span>Statistici din ultimul fișier Backstage importat de echipă. Importul automat direct din TikTok Backstage nu este încă activat.</span></div>
     </section>
 
@@ -1756,6 +1775,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
         <div class="section"><div class="section-head"><div><div class="section-title">Creator Health</div><div class="stat-note">Creatorii care necesită atenție</div></div><button class="btn secondary" onclick="showModule('creators')">Vezi toți creatorii</button></div><div id="vortyxDashboardHealth"></div></div>
         <div class="section"><div class="section-head"><div><div class="section-title">Centrul de notificări</div><div class="stat-note">Alerte și notificări ale agenției</div></div><button class="btn secondary" onclick="showModule('datacenter')">Deschide Data Center</button></div><div id="vortyxDashboardNotifications"></div></div>
       </div>
+      <div class="section vortyx-message-panel" id="dashboardMessagePanel"><div class="section-head"><div><div class="section-title">Mesaje instant pentru echipă</div><div class="stat-note">Administrator → manageri · Manager → agenți</div></div><span class="tag">Comunicare</span></div><div id="dashboardTeamMessages"></div></div>
       <div class="section"><div class="section-head"><div><div class="section-title">Retenția creatorilor</div><div class="stat-note">Activitate curentă în cohortele de onboarding cu vechime minimă</div></div></div><div id="retentionMetrics" class="command-growth-grid"></div></div>
 
       <div class="section">
@@ -1763,32 +1783,32 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
           <div class="section-title">Acces rapid</div>
         </div>
         <div class="quick-grid">
-          <div class="quick" onclick="showModule('creators')">
+          <div class="quick" role="button" tabindex="0" onclick="vortyxQuickNavigate('creators')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();vortyxQuickNavigate('creators')}">
             <div class="quick-icon">♙</div>
             <div class="quick-title">Administrare creatori</div>
             <div class="quick-desc">Profiluri, țări și activitate</div>
           </div>
-          <div class="quick" onclick="showModule('datacenter')">
+          <div class="quick" role="button" tabindex="0" onclick="vortyxQuickNavigate('datacenter')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();vortyxQuickNavigate('datacenter')}">
             <div class="quick-icon">▤</div>
             <div class="quick-title">Import Backstage</div>
             <div class="quick-desc">Importă datele agenției</div>
           </div>
-          <div class="quick" onclick="showModule('team')">
+          <div class="quick" role="button" tabindex="0" onclick="vortyxQuickNavigate('team')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();vortyxQuickNavigate('team')}">
             <div class="quick-icon">♧</div>
             <div class="quick-title">Echipa</div>
             <div class="quick-desc">Manageri și responsabilități</div>
           </div>
-          <div class="quick" onclick="showModule('rankings')">
+          <div class="quick" role="button" tabindex="0" onclick="vortyxQuickNavigate('rankings')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();vortyxQuickNavigate('rankings')}">
             <div class="quick-icon">🏆</div>
             <div class="quick-title">Clasamente</div>
             <div class="quick-desc">Performanța creatorilor</div>
           </div>
-          <div class="quick" onclick="showModule('rising')">
+          <div class="quick" role="button" tabindex="0" onclick="vortyxQuickNavigate('rising')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();vortyxQuickNavigate('rising')}">
             <div class="quick-icon">↗</div>
             <div class="quick-title">Rising Stars</div>
             <div class="quick-desc">Evoluție și progres</div>
           </div>
-          <div class="quick" onclick="showModule('recruitment')">
+          <div class="quick" role="button" tabindex="0" onclick="vortyxQuickNavigate('recruitment')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();vortyxQuickNavigate('recruitment')}">
             <div class="quick-icon">✦</div>
             <div class="quick-title">Recruitment</div>
             <div class="quick-desc">Dezvoltarea agenției</div>
@@ -2258,7 +2278,8 @@ let state = {
   tasks: [],
   rolePermissions: [],
   creatorDailyHistory: [],
-  managerTargets: []
+  managerTargets: [],
+  teamMessages: []
 };
 
 const titles = {
@@ -2808,6 +2829,7 @@ function renderAll(){
   if(document.getElementById("module-activity")?.classList.contains("active"))renderActivityCenter();
   if(document.getElementById("module-settings")?.classList.contains("active"))renderRolePermissions();
   if(document.getElementById("module-operations")?.classList.contains("active"))vortyxRenderOperationsHub();
+  if(typeof vortyxRefreshDashboardControls==="function")vortyxRefreshDashboardControls();
 }
 // Setăm luna implicită după ce structura aplicației este disponibilă.
 const backstageMonthInput=document.getElementById("backstageMonth");
@@ -5536,7 +5558,7 @@ function deleteCompetition(id){
 const VORTYX_ACADEMY_TABLE="vortyx_academy_materials";
 const VORTYX_ACADEMY_BUCKET="vortyx-academy-materials";
 const VORTYX_SHARED_MODULES_TABLE="vortyx_agency_modules";
-const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions","creatorGoals","creatorOnboarding","calendarEvents","importSnapshots","teamGoals","auditLog","messageTemplates","recruitmentTargets","recruitmentAssignments","managerDailyHistory","risingHistory","tasks","rolePermissions","creatorDailyHistory","managerTargets"];
+const VORTYX_SHARED_MODULE_KEYS=["managers","contacts","activity","competitions","recruitmentImportHistory","creatorActions","creatorGoals","creatorOnboarding","calendarEvents","importSnapshots","teamGoals","auditLog","messageTemplates","recruitmentTargets","recruitmentAssignments","managerDailyHistory","risingHistory","tasks","rolePermissions","creatorDailyHistory","managerTargets","teamMessages"];
 let vortyxAcademyRealtimeChannel=null;
 let vortyxSharedModulesChannel=null;
 let vortyxCreatorActionsChannel=null;
@@ -7115,6 +7137,74 @@ function vortyxExportAgencyReport(kind){
 }
 function vortyxPreviewBackstageFile(file){const host=document.getElementById("vortyxImportPreview");if(!host)return;if(!file){host.textContent="Niciun fișier pregătit pentru verificare.";return;}host.textContent="Se verifică fișierul...";const ext=file.name.split(".").pop().toLowerCase();const read=async()=>{let rows;if(["csv","txt"].includes(ext))rows=backstageParseCSV(await file.text());else if(["xlsx","xls"].includes(ext)&&window.XLSX){const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});}else throw new Error("Formatul nu poate fi previzualizat. Folosește CSV sau XLSX.");rows=rows.filter(r=>Array.isArray(r)&&r.some(v=>String(v??"").trim()));let header=-1,cols=null,best=0;const aliases=backstageAliases();for(let i=0;i<Math.min(rows.length,30);i++){const c={};Object.keys(aliases).forEach(k=>c[k]=backstageFindColumn(rows[i],aliases[k]));const score=["username","diamonds","agent","duration","days"].filter(k=>c[k]>=0).length;if(score>best){best=score;header=i;cols=c;}}if(header<0||cols.username<0)throw new Error("Nu am identificat coloana Username.");const names=rows.slice(header+1).map(r=>String(r[cols.username]||"").trim().replace(/^@/,"").toLowerCase()).filter(Boolean);const dup=names.length-new Set(names).size;const bad=names.filter(x=>!/^[a-z0-9._]{2,24}$/i.test(x)).length;host.innerHTML=`<strong>${vortyxOpsEsc(file.name)}</strong><br>${rows.length-header-1} rânduri · ${new Set(names).size} username-uri unice<br>${dup} duplicate · ${bad} username-uri cu format invalid<br><small>Previzualizare structurală. Importul real păstrează regulile existente de validare.</small>`;};read().catch(e=>host.textContent="Verificare eșuată: "+e.message);}
 document.addEventListener("change",e=>{if(e.target?.id==="backstageFile")vortyxPreviewBackstageFile(e.target.files?.[0]);});
+
+
+function vortyxQuickNavigate(moduleName){
+  const ok=showModule(moduleName);
+  if(ok!==false){const el=document.getElementById('module-'+moduleName);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});}}
+}
+function vortyxInstallCollapseControls(){
+  const targets=[
+    ['#module-agent-home .agent-columns>.section','Acțiunile mele'],
+    ['#module-agent-home .agent-columns>.section','Progresul creatorilor'],
+    ['#module-dashboard .command-today','Lista zilei'],
+    ['#module-dashboard .two-col .section','Centrul de notificări'],
+    ['#module-dashboard .two-col .section','Alerte de risc']
+  ];
+  targets.forEach(([selector,label])=>{
+    const candidates=[...document.querySelectorAll(selector)];
+    const section=candidates.find(el=>el.querySelector('.section-title')?.textContent.trim()===label);
+    if(!section||section.dataset.collapseReady==='1')return;
+    const head=section.querySelector('.section-head');if(!head)return;
+    const body=document.createElement('div');body.className='vortyx-collapsible-body';body.dataset.collapseBody='1';
+    [...section.children].filter(child=>child!==head).forEach(child=>body.appendChild(child));
+    section.appendChild(body);
+    const btn=document.createElement('button');btn.type='button';btn.className='btn secondary vortyx-collapse-btn';btn.textContent='Restrânge';btn.setAttribute('aria-expanded','true');
+    btn.addEventListener('click',()=>{const collapsed=body.classList.toggle('is-collapsed');btn.textContent=collapsed?'Vezi detalii':'Restrânge';btn.setAttribute('aria-expanded',String(!collapsed));});
+    head.appendChild(btn);section.dataset.collapseReady='1';
+  });
+}
+function vortyxMessageRole(){return String(typeof vortyxCurrentRole==='function'?vortyxCurrentRole():document.body.dataset.vortyxRole||'agent').toLowerCase();}
+function vortyxMessageTargets(){
+  const role=vortyxMessageRole();
+  if(['admin','administrator','owner','superadmin','super_admin'].includes(role))return [{value:'manager',label:'Către toți managerii'}];
+  if(role==='manager')return [{value:'agent',label:'Către agenți'}];
+  if(role==='agent')return [{value:'manager',label:'Către managerul meu'}];
+  return [];
+}
+function vortyxRenderTeamMessages(hostId){
+  const host=document.getElementById(hostId);if(!host)return;
+  const role=vortyxMessageRole(),targets=vortyxMessageTargets();
+  const isAdmin=['admin','administrator','owner','superadmin','super_admin'].includes(role);
+  const uid=vortyxSession?.user?.id||'';
+  const messages=(state.teamMessages||[]).filter(m=>m.senderId===uid||m.targetRole===role||isAdmin).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,8);
+  const options=targets.map(t=>`<option value="${t.value}">${t.label}</option>`).join('');
+  host.innerHTML=(targets.length?`<div class="vortyx-message-compose"><select id="${hostId}Target" aria-label="Destinatar">${options}</select><textarea id="${hostId}Text" maxlength="1200" placeholder="Scrie mesajul sau ce trebuie făcut astăzi..."></textarea><button type="button" class="btn primary" onclick="vortyxSendTeamMessage('${hostId}')">Trimite</button></div>`:'<div class="stat-note">Nu ai un nivel de comunicare configurat pentru acest cont.</div>')+
+    `<div class="vortyx-message-inbox">${messages.length?messages.map(m=>`<div class="vortyx-message-item"><div class="vortyx-message-heading"><strong>${escapeHTML(m.senderName||'Membru VORTYX')}</strong><span class="tag">${m.senderId===uid?'Trimis':'Primit'}</span></div><small>Către ${escapeHTML(m.targetLabel||m.targetRole||'echipă')} · ${escapeHTML(m.createdAt?new Date(m.createdAt).toLocaleString('ro-RO'):'')}</small><p>${escapeHTML(m.text||'')}</p></div>`).join(''):'<div class="empty">Nu ai încă mesaje în această conversație.</div>'}</div>`;
+}
+async function vortyxSendTeamMessage(hostId){
+  const target=document.getElementById(hostId+'Target')?.value;
+  const input=document.getElementById(hostId+'Text');const body=String(input?.value||'').trim();
+  if(!target||!body){notify('Alege destinatarul și scrie mesajul.');return;}
+  const allowed=vortyxMessageTargets();if(!allowed.some(x=>x.value===target)){notify('Nu ai permisiunea să trimiți acestui grup.');return;}
+  const role=vortyxMessageRole(),uid=vortyxSession?.user?.id||'';
+  const senderName=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||'Membru VORTYX';
+  const targetLabel=allowed.find(x=>x.value===target)?.label||target;
+  (state.teamMessages||(state.teamMessages=[])).push({id:'msg_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),senderId:uid,senderRole:role,senderName,targetRole:target,targetLabel,text:body,createdAt:new Date().toISOString()});
+  state.teamMessages=state.teamMessages.slice(-300);saveState();if(input)input.value='';
+  vortyxRenderTeamMessages('dashboardTeamMessages');vortyxRenderTeamMessages('agentTeamMessages');
+  if(window.vortyxSupabase&&window.vortyxSession&&typeof vortyxSaveSharedModulesToSupabase==='function'){
+    try{await vortyxSaveSharedModulesToSupabase();notify('Mesaj trimis și sincronizat cu echipa.');}
+    catch(e){console.error('VORTYX team message sync:',e);notify('Mesaj salvat local, dar sincronizarea online a eșuat.');}
+  }else notify('Mesaj salvat local. Conectează-te pentru sincronizare între conturi.');
+}
+function vortyxRefreshDashboardControls(){
+  vortyxInstallCollapseControls();
+  vortyxRenderTeamMessages('dashboardTeamMessages');
+  vortyxRenderTeamMessages('agentTeamMessages');
+}
+document.addEventListener('DOMContentLoaded',vortyxRefreshDashboardControls);
+setTimeout(vortyxRefreshDashboardControls,0);
 
 </script>
 <script>
