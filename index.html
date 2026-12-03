@@ -5700,6 +5700,12 @@ async function vortyxLoadSharedModulesFromSupabase(){
   localStorage.setItem("vortyx_shared_modules_sync_v1","done");
   renderAll();
   if(typeof renderCompetitions==="function")renderCompetitions();
+  // Inboxul de echipă este un bloc custom și nu este redesenat de renderAll().
+  // Îl redesenăm după ce datele comune au fost încărcate din Supabase.
+  if(typeof vortyxRenderTeamMessages==="function"){
+    vortyxRenderTeamMessages("dashboardTeamMessages");
+    vortyxRenderTeamMessages("agentTeamMessages");
+  }
   return true;
 }
 
@@ -5796,9 +5802,17 @@ function vortyxSubscribeSharedModules(){
     vortyxSharedModulesChannel=null;
   }
   vortyxSharedModulesChannel=window.vortyxSupabase.channel("vortyx-agency-shared-modules-live")
-    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},()=>{
-      vortyxLoadSharedModulesFromSupabase().catch(error=>console.error("Shared modules live refresh:",error));
-    }).subscribe();
+    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},(payload)=>{
+      // Orice schimbare a modulelor comune declanșează reîncărcarea și redesenarea inboxului.
+      vortyxLoadSharedModulesFromSupabase().catch(error=>{
+        console.error("Shared modules live refresh:",error);
+        if(typeof vortyxRefreshTeamMessagesFromCloud==="function")
+          vortyxRefreshTeamMessagesFromCloud().catch(e=>console.error("Team inbox refresh:",e));
+      });
+    }).subscribe(status=>{
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")
+        console.warn("VORTYX shared modules Realtime indisponibil:",status);
+    });
 }
 
 if(!Array.isArray(state.academy))state.academy=[];
@@ -7235,6 +7249,17 @@ function vortyxInstallCollapseControls(){
     head.appendChild(btn);section.dataset.collapseReady='1';
   });
 }
+async function vortyxRefreshTeamMessagesFromCloud(){
+  if(!window.vortyxSupabase||!vortyxSession)return false;
+  const {data,error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+    .select("payload").eq("module_key","teamMessages").maybeSingle();
+  if(error)throw error;
+  state.teamMessages=Array.isArray(data?.payload)?data.payload:[];
+  if(typeof vortyxBaseSaveState==="function")vortyxBaseSaveState();
+  vortyxRenderTeamMessages("dashboardTeamMessages");
+  vortyxRenderTeamMessages("agentTeamMessages");
+  return true;
+}
 function vortyxMessageRole(){return String(typeof vortyxCurrentRole==='function'?vortyxCurrentRole():document.body.dataset.vortyxRole||'agent').toLowerCase();}
 function vortyxMessageTargets(){
   const role=vortyxMessageRole();
@@ -7262,12 +7287,21 @@ async function vortyxSendTeamMessage(hostId){
   const senderName=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||'Membru VORTYX';
   const targetLabel=allowed.find(x=>x.value===target)?.label||target;
   (state.teamMessages||(state.teamMessages=[])).push({id:'msg_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),senderId:uid,senderRole:role,senderName,targetRole:target,targetLabel,text:body,createdAt:new Date().toISOString()});
-  state.teamMessages=state.teamMessages.slice(-300);saveState();if(input)input.value='';
+  state.teamMessages=state.teamMessages.slice(-300);
+  // Persistă local fără să pornească simultan încă o salvare cloud concurentă.
+  if(typeof vortyxBaseSaveState==="function")vortyxBaseSaveState();else saveState();
+  if(input)input.value='';
   vortyxRenderTeamMessages('dashboardTeamMessages');vortyxRenderTeamMessages('agentTeamMessages');
   if(window.vortyxSupabase&&window.vortyxSession&&typeof vortyxSaveSharedModulesToSupabase==='function'){
-    try{await vortyxSaveSharedModulesToSupabase();notify('Mesaj trimis și sincronizat cu echipa.');}
-    catch(e){console.error('VORTYX team message sync:',e);notify('Mesaj salvat local, dar sincronizarea online a eșuat.');}
-  }else notify('Mesaj salvat local. Conectează-te pentru sincronizare între conturi.');
+    try{
+      await vortyxSaveSharedModulesToSupabase();
+      await vortyxRefreshTeamMessagesFromCloud();
+      notify('Mesaj publicat în inboxul echipei.');
+    }catch(e){
+      console.error('VORTYX team message sync:',e);
+      notify('Mesajul NU a fost confirmat online: '+(e.message||'eroare Supabase'));
+    }
+  }else notify('Mesajul este doar local și nu poate ajunge la ceilalți până la conectarea Supabase.');
 }
 function vortyxRefreshDashboardControls(){
   vortyxInstallCollapseControls();
@@ -7276,6 +7310,16 @@ function vortyxRefreshDashboardControls(){
 }
 document.addEventListener('DOMContentLoaded',vortyxRefreshDashboardControls);
 setTimeout(vortyxRefreshDashboardControls,0);
+// Reîmprospătare după revenirea în tab: funcționează și dacă Supabase Realtime
+// nu este activat pentru vortyx_agency_modules.
+window.addEventListener('focus',()=>{
+  if(window.vortyxSupabase&&vortyxSession)
+    vortyxRefreshTeamMessagesFromCloud().catch(error=>console.warn('Team inbox focus refresh:',error));
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&window.vortyxSupabase&&vortyxSession)
+    vortyxRefreshTeamMessagesFromCloud().catch(error=>console.warn('Team inbox visibility refresh:',error));
+});
 
 </script>
 <script>
