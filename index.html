@@ -2228,7 +2228,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
         <div class="section">
           <div class="section-title">Conexiune backend</div>
           <p class="stat-note">Setările Supabase existente trebuie preluate din proiectul original. Nu introduce chei inventate sau date de autentificare într-un fișier public.</p>
-          <div id="backendStatus" class="tag">Conexiunea Supabase nu a fost configurată în acest cod</div>
+          <div id="backendStatus" class="tag">Se verifică starea conexiunii Supabase…</div>
         </div>
         <div class="section" data-admin-only>
           <div class="section-head"><div><div class="section-title">Roluri și permisiuni în aplicație</div><div class="page-sub">Controlează accesul la module pentru fiecare rol. Modificările sunt sincronizate în modulele comune.</div></div></div>
@@ -4158,6 +4158,12 @@ async function vortyxInitializeAuth(){
         vortyxSession=null;
         vortyxProfile=null;
         vortyxAcademyExplicitAdmin=false;
+        if(typeof vortyxTeamMessagesChannel!=="undefined"&&vortyxTeamMessagesChannel){
+          window.vortyxSupabase.removeChannel(vortyxTeamMessagesChannel).catch(()=>{});
+          vortyxTeamMessagesChannel=null;
+        }
+        if(typeof vortyxMessageProfilesCache!=="undefined")vortyxMessageProfilesCache=null;
+        if(typeof vortyxTeamMessagesUserId!=="undefined")vortyxTeamMessagesUserId=null;
         if(vortyxMatchesRealtimeChannel){
           window.vortyxSupabase.removeChannel(vortyxMatchesRealtimeChannel);
           vortyxMatchesRealtimeChannel=null;
@@ -4401,6 +4407,18 @@ async function vortyxLoadProfile(session){
   vortyxHideLogin();
   document.getElementById("backendStatus").textContent="Autentificat · "+role;
   document.getElementById("backendStatus").className="tag de";
+
+  // IMPORTANT: inițializare pentru administrator, manager și agent.
+  // În versiunea anterioară, agenții reveneau din vortyxLoadProfile înainte
+  // de încărcarea inboxului și nu puteau primi/trimite mesaje.
+  if(typeof vortyxInitializeTeamMessaging==="function"){
+    try{
+      await vortyxInitializeTeamMessaging();
+    }catch(messageError){
+      console.error("VORTYX team messaging init:",messageError);
+      notify("Mesageria nu s-a putut inițializa: "+(messageError.message||"eroare Supabase"));
+    }
+  }
 
   try{
     await vortyxLoadAcademyFromSupabase();
@@ -5716,15 +5734,8 @@ async function vortyxLoadSharedModulesFromSupabase(){
   localStorage.setItem("vortyx_shared_modules_sync_v1","done");
   renderAll();
   if(typeof renderCompetitions==="function")renderCompetitions();
-  // Inboxul de echipă este un bloc custom și nu este redesenat de renderAll().
-  // Îl redesenăm după ce datele comune au fost încărcate din Supabase.
-  if(typeof vortyxRenderTeamMessages==="function"){
-    vortyxRenderTeamMessages("dashboardTeamMessages");
-    vortyxRenderTeamMessages("agentTeamMessages");
-  }
-  if(typeof vortyxRefreshTeamMessagesFromCloud==="function")
-    vortyxRefreshTeamMessagesFromCloud().catch(error=>console.warn("Team messages initial load:",error));
-  if(typeof vortyxSubscribeTeamMessages==="function")vortyxSubscribeTeamMessages();
+  // Mesageria este inițializată central după autentificare pentru toate rolurile,
+  // inclusiv agenții care nu încarcă modulele comune.
   return true;
 }
 
@@ -7364,13 +7375,32 @@ async function vortyxSendTeamMessage(hostId){
 }
 function vortyxSubscribeTeamMessages(){
   if(!window.vortyxSupabase||!vortyxSession)return;
-  if(vortyxTeamMessagesChannel)window.vortyxSupabase.removeChannel(vortyxTeamMessagesChannel).catch(()=>{});
+  if(vortyxTeamMessagesChannel)return;
   vortyxTeamMessagesChannel=window.vortyxSupabase.channel('vortyx-team-messages-live')
     .on('postgres_changes',{event:'*',schema:'public',table:'team_messages'},()=>{
       vortyxRefreshTeamMessagesFromCloud().catch(error=>console.warn('Team messages realtime refresh:',error));
     }).subscribe(status=>{
-      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('VORTYX team messages Realtime:',status);
+      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+        console.warn('VORTYX team messages Realtime:',status);
+      }
     });
+}
+let vortyxTeamMessagesUserId=null;
+async function vortyxInitializeTeamMessaging(){
+  if(!window.vortyxSupabase||!vortyxSession?.user?.id)return false;
+  const uid=String(vortyxSession.user.id);
+  if(vortyxTeamMessagesUserId!==uid){
+    vortyxTeamMessagesUserId=uid;
+    vortyxMessageProfilesCache=null;
+    vortyxMessageProfilesLoadedAt=0;
+    state.teamMessages=[];
+  }
+  vortyxRenderTeamMessages('dashboardTeamMessages');
+  vortyxRenderTeamMessages('agentTeamMessages');
+  await vortyxLoadMessageProfiles(true);
+  await vortyxRefreshTeamMessagesFromCloud();
+  vortyxSubscribeTeamMessages();
+  return true;
 }
 function vortyxRefreshDashboardControls(){
   vortyxInstallCollapseControls();
