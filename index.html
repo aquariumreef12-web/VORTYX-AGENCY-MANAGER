@@ -2613,8 +2613,20 @@ function vortyxNormalizeAgentName(value){
   return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/^@/,"").replace(/\s+/g," ").toLowerCase();
 }
 function vortyxAgentIdentityValues(){
-  const values=[vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]];
-  return [...new Set(values.map(v=>String(v||"").trim()).filter(Boolean))];
+  const email = String(vortyxSession?.user?.email || "").trim();
+
+  const values = [
+    vortyxProfile?.full_name,
+    vortyxProfile?.name,
+    vortyxProfile?.username,
+    vortyxSession?.user?.user_metadata?.full_name,
+    email,
+    email.split("@")[0]
+  ];
+
+  return [...new Set(
+    values.map(v => String(v || "").trim()).filter(Boolean)
+  )];
 }
 function vortyxCreatorsForAgent(){
   if(["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase()))return vortyxAgencyCreatorsForDisplay();
