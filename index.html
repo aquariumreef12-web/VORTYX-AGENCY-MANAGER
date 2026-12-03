@@ -280,17 +280,6 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
 .vortyx-official-brand .brand-sub{letter-spacing:.34em;margin-left:5px}
 @media(max-width:700px){.vortyx-official-logo{width:150px;height:58px}}
 
-/* Video Studio */
-.video-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:16px;align-items:start}
-.video-prompt{width:100%;min-height:180px;resize:vertical;line-height:1.55}
-.video-preview{width:100%;min-height:280px;max-height:70vh;background:#08070b;border:1px solid var(--border);border-radius:13px;object-fit:contain}
-.video-help{font-size:12px;line-height:1.65;color:var(--muted)}
-.video-status{min-height:22px;margin-top:12px;color:#d4c6ee;font-size:12px;line-height:1.5}
-.video-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
-.video-actions .btn:disabled{opacity:.55;cursor:wait}
-@media(max-width:850px){.video-layout{grid-template-columns:1fr}.video-preview{min-height:220px}}
-
-
 /* ===== VORTYX AGENCY: DARK ELITE REDESIGN LAYER ===== */
 
 /* =====================================================
@@ -750,11 +739,6 @@ tbody tr:hover {
   box-shadow:0 0 12px rgba(155,114,244,.25);
 }
 
-#module-dashboard #recentActivity{
-  text-align:left;
-  line-height:1.8;
-}
-
 #module-dashboard #weeklyReport{
   line-height:1.8;
 }
@@ -1096,7 +1080,7 @@ tbody tr:hover {
 
 /* =====================================================
    VORTYX AGENCY — BUCATA 8
-   ACADEMY / VIDEO STUDIO / SETTINGS
+   ACADEMY / SETTINGS
 ===================================================== */
 
 #module-academy .quick{
@@ -1108,19 +1092,8 @@ tbody tr:hover {
   color:var(--gold);
 }
 
-#module-video-studio .card,
 #module-settings .section{
   background:linear-gradient(145deg,#171321,#100d18);
-}
-
-#module-video-studio .video-prompt{
-  min-height:190px;
-  line-height:1.65;
-}
-
-#module-video-studio .video-preview{
-  background:#08070b;
-  border-color:rgba(155,114,244,.25);
 }
 
 #module-settings .form-row{
@@ -1600,14 +1573,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
 #module-agent-home .agent-stat-grid>.card{padding:13px 15px!important;min-height:94px}
 #module-agent-home .agent-columns{gap:11px!important}
 #module-agent-home .agent-columns>.section{padding:15px 17px!important}
-.vx-collapse-toggle{display:inline-flex;align-items:center;gap:7px;flex:none;border:1px solid rgba(177,124,255,.22);background:rgba(112,55,180,.12);color:#d9c6f4;border-radius:9px;padding:6px 10px;font-size:10px;font-weight:700;cursor:pointer}
-.vx-collapse-toggle:hover{border-color:rgba(229,184,63,.55);color:#f0d47a}
-.vx-collapse-toggle .vx-chevron{display:inline-block;transition:transform .18s ease}
-.vx-collapsible-panel.is-collapsed>.vx-panel-content{display:none!important}
-.vx-collapsible-panel.is-collapsed{padding-bottom:11px!important}
-.vx-collapsible-panel.is-collapsed>.section-head{margin-bottom:0!important}
-.vx-collapsible-panel.is-collapsed>.section-head .stat-note{display:none}
-.vx-collapsible-panel.is-collapsed .vx-chevron{transform:rotate(-90deg)}
 @media(max-width:650px){
  #module-dashboard>.command-welcome{min-height:120px!important;padding:16px!important}
  #module-dashboard .grid>.card{min-height:88px!important;padding:11px!important}
@@ -1616,12 +1581,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
  #module-agent-home .agent-stat-grid{gap:7px!important}
  #module-agent-home .agent-stat-grid>.card{padding:10px!important;min-height:84px}
  #module-agent-home .agent-columns>.section{padding:12px!important}
- .vx-collapse-toggle{padding:6px 8px;font-size:9px}
 }
 
-
-/* VORTYX COMPACT WORKSPACE — progressive disclosure */
-.workspace-tools{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 12px}.workspace-toggle{border:1px solid rgba(155,114,244,.28);background:#171321;color:#d9c9ff;border-radius:9px;padding:7px 11px;font-size:11px;font-weight:700;cursor:pointer}.workspace-toggle:hover{border-color:var(--purple2);background:#211a30}.workspace-collapsible>.section-head{cursor:pointer;gap:12px}.workspace-collapsible.is-collapsed>.section-head{margin-bottom:0}.workspace-collapsible.is-collapsed>.workspace-details{display:none!important}.workspace-collapsible>.workspace-details{margin-top:12px}#module-dashboard .workspace-collapsible{padding:16px 18px}#module-agent-home .workspace-collapsible{padding:15px 17px}#module-agent-home .agent-profile-link{cursor:pointer;text-decoration:none}#module-agent-home .agent-profile-link:hover{color:var(--gold);text-decoration:underline}@media(max-width:650px){.workspace-toggle{padding:7px 9px}.workspace-collapsible>.section-head{align-items:center}}
 
 /* VORTYX Manager Analytics — premium responsive charts */
 .analytics-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;background:radial-gradient(ellipse at 82% 10%,rgba(117,69,217,.25),transparent 48%),linear-gradient(120deg,#1b1429,#100d18);border:1px solid rgba(198,164,92,.28)}
@@ -1682,9 +1643,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
   </button>
   <button class="nav-btn" data-module="academy">
     <span class="nav-icon">✧</span> Academy
-  </button>
-  <button class="nav-btn" data-module="video-studio">
-    <span class="nav-icon">▶</span> Video Studio
   </button>
   <button class="nav-btn" data-module="settings">
     <span class="nav-icon">⚙</span> Settings
@@ -1780,7 +1738,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
       <div class="section command-growth"><div class="section-head"><div><div class="section-title">Creatorii în creștere</div><div class="stat-note">Comparație cu luna precedentă, pe baza importurilor Backstage</div></div><button class="btn secondary" onclick="showModule('rankings')">Vezi clasamentele</button></div><div id="commandGrowth" class="command-growth-grid"></div></div>
       <div class="two-col" style="margin-top:14px">
         <div class="section"><div class="section-head"><div><div class="section-title">Creator Health</div><div class="stat-note">Creatorii care necesită atenție</div></div><button class="btn secondary" onclick="showModule('creators')">Vezi toți creatorii</button></div><div id="vortyxDashboardHealth"></div></div>
-        <div class="section"><div class="section-head"><div><div class="section-title">Centrul de notificări</div><div class="stat-note">Activitate recentă și alerte</div></div><button class="btn secondary" onclick="showModule('datacenter')">Deschide Data Center</button></div><div id="vortyxDashboardNotifications"></div></div>
+        <div class="section"><div class="section-head"><div><div class="section-title">Centrul de notificări</div><div class="stat-note">Alerte și notificări ale agenției</div></div><button class="btn secondary" onclick="showModule('datacenter')">Deschide Data Center</button></div><div id="vortyxDashboardNotifications"></div></div>
       </div>
       <div class="section"><div class="section-head"><div><div class="section-title">Retenția creatorilor</div><div class="stat-note">Activitate curentă în cohortele de onboarding cu vechime minimă</div></div></div><div id="retentionMetrics" class="command-growth-grid"></div></div>
 
@@ -1839,13 +1797,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
             </div>
             <div class="progress"><span id="deBar" style="width:0%"></span></div>
           </div>
-        </div>
-
-        <div class="section">
-          <div class="section-head">
-            <div class="section-title">Activitate recentă</div>
-          </div>
-          <div id="recentActivity" class="empty">Nu există activitate înregistrată.</div>
         </div>
       </div>
       <div class="two-col">
@@ -2168,40 +2119,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
       </div>
     </section>
 
-    <!-- VIDEO STUDIO -->
-    <section class="module" id="module-video-studio">
-      <div class="section">
-        <div class="section-title">VORTYX Video Studio</div>
-        <div class="page-sub">Creează un videoclip vertical cu Agnes AI și urmărește generarea aici.</div>
-        <div class="video-layout" style="margin-top:18px">
-          <div class="card">
-            <label for="vxVideoPrompt" class="stat-label">Descrierea videoclipului</label>
-            <textarea id="vxVideoPrompt" class="field video-prompt" maxlength="3000" placeholder="Exemplu: Un videoclip vertical elegant pentru promovarea unui creator TikTok LIVE, lumini violet și aurii, atmosferă premium, mișcare cinematică și fără text pe ecran."></textarea>
-            <div class="toolbar" style="margin-top:13px">
-              <label class="stat-label" for="vxVideoSeconds" style="align-self:center">Durată</label>
-              <select id="vxVideoSeconds" class="field" aria-label="Durata videoclipului">
-                <option value="5">5 secunde</option><option value="8">8 secunde</option><option value="10">10 secunde</option><option value="12">12 secunde</option>
-              </select>
-              <span class="tag">Vertical · 720P</span>
-              <span class="tag">Agnes Video 2.5 Flash</span>
-            </div>
-            <div class="video-help">Scrie scena, stilul și mișcarea dorită. Generarea este procesată de contul Agnes configurat în Worker. Costurile și limitele depind de contul Agnes.</div>
-            <div class="video-actions">
-              <button id="vxCreateVideo" class="btn" type="button" onclick="vortyxCreateVideo()">Creează videoclip</button>
-              <button id="vxCancelPoll" class="btn secondary" type="button" onclick="vortyxStopVideoPolling()" style="display:none">Oprește verificarea</button>
-              <a id="vxDownloadVideo" class="btn secondary" href="#" download="vortyx-video.mp4" style="display:none;text-decoration:none">Descarcă videoclipul</a>
-            </div>
-            <div id="vxVideoStatus" class="video-status" role="status" aria-live="polite">Pregătit pentru o nouă generare.</div>
-          </div>
-          <div class="card">
-            <div class="section-title" style="margin-bottom:12px">Previzualizare</div>
-            <video id="vxVideoPreview" class="video-preview" controls playsinline style="display:none"></video>
-            <div id="vxVideoPlaceholder" class="empty">Videoclipul generat va apărea aici.</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- SETTINGS -->
     <section class="module" id="module-settings">
       <div class="section">
@@ -2283,7 +2200,6 @@ const titles = {
   datacenter:["Data Center","Import și administrare date"],
   competitions:["Competitions","Campanii și competiții"],
   academy:["Academy","Pregătirea creatorilor și managerilor"],
-  "video-studio":["Video Studio","Creare videoclipuri cu Agnes AI"],
   "agent-home":["Panou agent","Creatorii mei și progresul LIVE"],
   settings:["Settings","Configurarea aplicației"]
 };
@@ -2514,10 +2430,6 @@ function renderDashboard(){
   document.getElementById("deBar").style.width=(de/total*100)+"%";
   vortyxRenderCommandCenter(agencyCreators);
 
-  const recent=state.activity.slice(-5).reverse();
-  document.getElementById("recentActivity").innerHTML=recent.length
-    ? recent.map(a=>`<div style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12px">${escapeHTML(a.text)}<div class="stat-note">${escapeHTML(a.date)}</div></div>`).join("")
-    : "Nu există activitate înregistrată.";
   const report=document.getElementById("weeklyReport");if(report)report.textContent=vortyxWeeklyReportText();
   const risky=agencyCreators.filter(c=>vortyxCreatorRiskSignals(c).length);
   const riskCount=document.getElementById("riskAlertCount");if(riskCount)riskCount.textContent=String(risky.length);
@@ -4418,23 +4330,7 @@ async function vortyxLogout(){
 
 vortyxInitializeAuth();
 </script>
-<script>
-(function(){
- const STORE='vortyx_workspace_panels_v1';
- const read=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch(e){return {}}};
- const write=o=>{try{localStorage.setItem(STORE,JSON.stringify(o))}catch(e){}};
- function apply(el,btn,closed){el.classList.toggle('is-collapsed',closed);btn.textContent=closed?'Arată detalii':'Ascunde';btn.setAttribute('aria-expanded',String(!closed));}
- function toggle(el,key,btn){const closed=!el.classList.contains('is-collapsed');apply(el,btn,closed);const o=read();o[key]=closed;write(o)}
- function enhance(id,defaultClosed){const root=document.getElementById(id);if(!root||root.dataset.compactReady)return;root.dataset.compactReady='1';
-  const sections=[...root.querySelectorAll(':scope > .section, :scope > .two-col > .section, :scope > .command-grid > .section, :scope > .agent-columns > .section, :scope > .command-growth')];const saved=read();
-  sections.forEach((el,i)=>{const head=el.querySelector(':scope > .section-head');if(!head)return;const key=id+':panel-'+i;let details=el.querySelector(':scope > .workspace-details');if(!details){details=document.createElement('div');details.className='workspace-details';[...el.children].filter(x=>x!==head).forEach(x=>details.appendChild(x));el.appendChild(details)}el.classList.add('workspace-collapsible');let btn=head.querySelector('.workspace-panel-toggle');if(!btn){btn=document.createElement('button');btn.type='button';btn.className='workspace-toggle workspace-panel-toggle';btn.addEventListener('click',e=>{e.stopPropagation();toggle(el,key,btn)});head.appendChild(btn)}apply(el,btn,Object.prototype.hasOwnProperty.call(saved,key)?!!saved[key]:defaultClosed.includes(i));head.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;toggle(el,key,btn)});});
-  if(sections.length){const bar=document.createElement('div');bar.className='workspace-tools';const note=document.createElement('span');note.className='stat-note';note.style.marginRight='auto';note.textContent='Panouri extensibile · detalii la cerere';bar.appendChild(note);[['Extinde toate',false],['Restrânge toate',true]].forEach(([label,closed])=>{const b=document.createElement('button');b.type='button';b.className='workspace-toggle';b.textContent=label;b.addEventListener('click',()=>sections.forEach((el,i)=>{const t=el.querySelector('.workspace-panel-toggle');if(t){apply(el,t,closed);const o=read();o[id+':panel-'+i]=closed;write(o)}}));bar.appendChild(b)});root.insertBefore(bar,root.firstChild)}
- }
- function run(){enhance('module-dashboard',[2,3,4,5,6,7,8,9]);enhance('module-agent-home',[1,2]);}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
- const mo=new MutationObserver(run);mo.observe(document.body,{childList:true,subtree:true});
-})();
-</script>
+
 </body>
 <script>
 /* =========================================================
@@ -6956,143 +6852,7 @@ console.log("VORTYX AGENCY modules loaded.");
 
 </script>
 <script>
-/* VORTYX VIDEO STUDIO — calls the Cloudflare Worker; the Agnes key stays server-side. */
-const VORTYX_VIDEO_WORKER = "https://vortyx-ai-engine-2026.aquarium-reef12.workers.dev";
-let vortyxVideoPolling = false;
-let vortyxVideoRequestActive = false;
-let vortyxActiveVideoId = localStorage.getItem("vortyx_active_video_id") || "";
-const vxVideoModel = "agnes-video-2.5-flash";
-if(vortyxActiveVideoId){
-  document.getElementById("vxCreateVideo").textContent="Reia verificarea clipului";
-  document.getElementById("vxVideoStatus").textContent="Există o generare pornită anterior. Apasă butonul pentru a-i verifica starea, fără să trimiți o cerere nouă.";
-}
 
-function vortyxStopVideoPolling(){
-  vortyxVideoPolling=false;
-  document.getElementById("vxCancelPoll").style.display="none";
-  if(vortyxVideoRequestActive)document.getElementById("vxVideoStatus").textContent="Verificarea s-a oprit. Dacă Agnes procesează deja clipul, acesta poate continua în contul Agnes.";
-}
-function vxVideoUnwrap(value){
-  let current=value;
-  for(let i=0;i<5;i++){
-    if(!current||typeof current!=="object"||Array.isArray(current))break;
-    const next=current.data||current.result||current.output||current.video||current.job||current.task;
-    if(!next||typeof next!=="object")break;
-    current=next;
-  }
-  return current||{};
-}
-async function vxVideoRead(response){
-  const raw=await response.text();
-  try{return raw?JSON.parse(raw):{};}catch(_){return {error:raw||"Workerul a trimis un răspuns gol."};}
-}
-function vxVideoId(payload){
-  const d=vxVideoUnwrap(payload);
-  return d.video_id||d.videoId||d.task_id||d.taskId||d.job_id||d.jobId||d.id||payload?.video_id||payload?.videoId||payload?.task_id||payload?.taskId||payload?.job_id||payload?.jobId||payload?.id||"";
-}
-function vxVideoUrl(payload){
-  const d=vxVideoUnwrap(payload);
-  return d.url||d.video_url||d.download_url||d.videoUrl||payload?.url||payload?.video_url||payload?.download_url||payload?.videoUrl||"";
-}
-function vxVideoError(payload){
-  const d=vxVideoUnwrap(payload),e=d.error||payload?.error||d.message||payload?.message;
-  if(typeof e==="string")return e;
-  return e?.message||e?.detail||d.details?.detail||payload?.details?.detail||"Workerul nu a putut porni generarea.";
-}
-async function vxVideoApi(path,body){
-  const response=await fetch(VORTYX_VIDEO_WORKER+path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body)});
-  const payload=await vxVideoRead(response);
-  if(!response.ok)throw new Error(vxVideoError(payload)+" (HTTP "+response.status+")");
-  return payload;
-}
-function vxVideoShow(url){
-  const video=document.getElementById("vxVideoPreview"),placeholder=document.getElementById("vxVideoPlaceholder"),download=document.getElementById("vxDownloadVideo");
-  video.src=url;video.style.display="block";placeholder.style.display="none";download.href=url;download.style.display="inline-block";video.load();
-}
-async function vortyxCreateVideo(){
-  if(vortyxVideoRequestActive)return;
-  const prompt=document.getElementById("vxVideoPrompt").value.trim(),status=document.getElementById("vxVideoStatus"),button=document.getElementById("vxCreateVideo");
-  if(!prompt){status.textContent="Scrie mai întâi o descriere a videoclipului.";document.getElementById("vxVideoPrompt").focus();return;}
-  vortyxVideoRequestActive=true;vortyxVideoPolling=true;button.disabled=true;document.getElementById("vxCancelPoll").style.display="inline-block";document.getElementById("vxDownloadVideo").style.display="none";
-  status.textContent="Conectare la Agnes AI… Cererea se trimite o singură dată.";
-  try{
-    let id=vortyxActiveVideoId;
-    if(!id){
-      const created=await vxVideoApi("/api/video-create",{model:vxVideoModel,prompt,mode:"text",seconds:String(document.getElementById("vxVideoSeconds").value),size:"720P",aspect_ratio:"9:16",n:1});
-      id=vxVideoId(created);
-      const initialUrl=vxVideoUrl(created);
-      if(initialUrl){vxVideoShow(initialUrl);status.textContent="Videoclipul este gata.";return;}
-      if(!id){
-        const fields=Object.keys(vxVideoUnwrap(created)).join(", ")||"niciunul",healthKeys=["company","officialBotConfigured","webhook","telegramDeduplication"];
-        const health=healthKeys.some(key=>key in (created||{}));
-        throw new Error(health?"Workerul a trimis informații de stare, nu răspunsul Agnes. Verifică dacă versiunea nouă a Workerului este publicată și dacă AGNES_API_URL este https://apihub.agnes-ai.com.":"Agnes nu a returnat ID-ul videoclipului. Câmpuri primite: "+fields+". Cererea nu va fi retrimisă automat.");
-      }
-      vortyxActiveVideoId=id;
-      localStorage.setItem("vortyx_active_video_id",id);
-    }else{
-      status.textContent="Reiau verificarea videoclipului deja trimis; nu creez o cerere nouă.";
-    }
-    status.textContent="Agnes procesează videoclipul. Prima verificare începe peste 60 de secunde.";
-    let delay=60000,retries=0;
-    for(let i=0;i<60&&vortyxVideoPolling;i++){
-      await new Promise(resolve=>setTimeout(resolve,delay));if(!vortyxVideoPolling)break;
-      let response,progress;
-      try{
-        response=await fetch(VORTYX_VIDEO_WORKER+"/api/video-status",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({video_id:id,model_name:vxVideoModel})});progress=await vxVideoRead(response);
-      }catch(err){status.textContent="Verificarea conexiunii a eșuat; reîncerc peste un minut. "+err.message;await new Promise(resolve=>setTimeout(resolve,60000));i--;continue;}
-      if(!response.ok){
-        const message=vxVideoError(progress),limited=response.status===429||/1015|rate.?limit/i.test(message);
-        if(limited&&retries<5){retries++;delay=Math.max(Number(response.headers.get("Retry-After")||0)*1000,Math.min(300000,60000*Math.pow(2,retries-1)));status.textContent="Agnes limitează temporar verificările. Reîncerc peste "+Math.ceil(delay/60000)+" min.";i--;continue;}
-        throw new Error(message+" (HTTP "+response.status+"). Generarea nu va fi retrimisă automat.");
-      }
-      retries=0;delay=60000;const d=vxVideoUnwrap(progress),state=String(d.status||d.state||"processing").toLowerCase(),url=vxVideoUrl(progress);
-      if(["completed","complete","succeeded","success","ready"].includes(state)&&url){vxVideoShow(url);status.textContent="Videoclip gata — îl poți previzualiza sau descărca.";vortyxActiveVideoId="";localStorage.removeItem("vortyx_active_video_id");button.textContent="Creează alt videoclip";return;}
-      if(["failed","error","cancelled","canceled"].includes(state)){vortyxActiveVideoId="";localStorage.removeItem("vortyx_active_video_id");button.textContent="Creează videoclip";throw new Error(d.error?.message||d.message||"Agnes a raportat că generarea a eșuat. Verifică detaliile în contul Agnes.");}
-      const pct=d.progress??d.percent;status.textContent="Generare în curs — "+state+(pct!==undefined?" · "+pct+"%":"")+". Verific din nou peste un minut.";
-    }
-    if(vortyxVideoPolling)status.textContent="Generarea durează mai mult. Verificarea automată s-a încheiat; verifică în Agnes înainte să trimiți o altă cerere.";
-  }catch(error){status.textContent="Eroare video: "+error.message;console.error("VORTYX Video Studio:",error);}
-  finally{vortyxVideoRequestActive=false;button.disabled=false;document.getElementById("vxCancelPoll").style.display="none";vortyxVideoPolling=false;}
-}
-
-
-/* Compact panels: details remain available on demand */
-function vortyxInitCompactPanels(){
-  const targets=[];
-  const dash=document.getElementById('module-dashboard');
-  const agent=document.getElementById('module-agent-home');
-  if(dash){
-    dash.querySelectorAll(':scope > .command-grid > .section, :scope > .agent-columns > .section, :scope > .command-growth, :scope > .two-col > .section, :scope > .section').forEach(el=>targets.push({el,collapsed:true}));
-  }
-  if(agent){
-    agent.querySelectorAll(':scope > .agent-columns > .section').forEach(el=>targets.push({el,collapsed:true}));
-  }
-  targets.forEach(({el,collapsed})=>{
-    if(el.dataset.vxCompactReady==='1')return;
-    const head=el.querySelector(':scope > .section-head');
-    if(!head)return;
-    const content=[...el.children].filter(child=>child!==head);
-    if(!content.length)return;
-    const body=document.createElement('div');body.className='vx-panel-content';
-    content.forEach(child=>body.appendChild(child));
-    el.appendChild(body);
-    el.classList.add('vx-collapsible-panel');
-    const btn=document.createElement('button');btn.type='button';btn.className='vx-collapse-toggle';
-    btn.setAttribute('aria-expanded',collapsed?'false':'true');
-    btn.innerHTML='<span class="vx-chevron">▾</span><span class="vx-toggle-label">'+(collapsed?'Vezi detalii':'Restrânge')+'</span>';
-    btn.addEventListener('click',()=>{
-      const nowCollapsed=!el.classList.contains('is-collapsed');
-      el.classList.toggle('is-collapsed',nowCollapsed);
-      btn.setAttribute('aria-expanded',String(!nowCollapsed));
-      btn.querySelector('.vx-toggle-label').textContent=nowCollapsed?'Vezi detalii':'Restrânge';
-    });
-    head.appendChild(btn);
-    el.classList.toggle('is-collapsed',collapsed);
-    el.dataset.vxCompactReady='1';
-  });
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',vortyxInitCompactPanels,{once:true});
-else vortyxInitCompactPanels();
 
 </script>
 </html>
