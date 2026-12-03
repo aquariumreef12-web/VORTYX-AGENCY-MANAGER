@@ -4623,6 +4623,7 @@ if(vortyxOriginalSetRole){
 </script>
 </body>
 <script>
+const VORTYX_MESSAGE_ADMIN_ROLES=['admin','administrator','owner','superadmin','super_admin'];
 /* =========================================================
    VORTYX AGENCY – PARTEA 3
    MODULE OPERAȚIONALE
@@ -7295,7 +7296,6 @@ async function vortyxRefreshTeamMessagesFromCloud(){
   return true;
 }
 function vortyxMessageRole(){return String(typeof vortyxCurrentRole==='function'?vortyxCurrentRole():document.body.dataset.vortyxRole||'agent').toLowerCase();}
-const VORTYX_MESSAGE_ADMIN_ROLES=['admin','administrator','owner','superadmin','super_admin'];
 let vortyxMessageProfilesCache=null,vortyxMessageProfilesLoadedAt=0,vortyxMessageProfilesPromise=null;
 async function vortyxLoadMessageProfiles(force=false){
   if(!window.vortyxSupabase||!vortyxSession)return [];
