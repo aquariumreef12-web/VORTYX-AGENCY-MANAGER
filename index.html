@@ -2381,13 +2381,36 @@ function managerName(id){
     "Nealocat";
 }
 function vortyxDashboardCreators(){
-  const all=vortyxAgencyCreatorsForDisplay(),role=String(document.body.dataset.vortyxRole||"").toLowerCase();
-  if(["admin","administrator","owner"].includes(role))return all;
-  if(role!=="manager")return all;
-  const userId=String(vortyxSession?.user?.id||"");
-  const identities=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-  const managerIds=new Set((state.managers||[]).filter(m=>identities.has(vortyxNormalizeAgentName(m.name))).map(m=>String(m.id)));
-  return all.filter(c=>(userId&&String(c.managerId||"")===userId)||managerIds.has(String(c.managerId||""))||(c.backstageAgent&&identities.has(vortyxNormalizeAgentName(c.backstageAgent))));
+  const all = vortyxAgencyCreatorsForDisplay();
+  const role = String(document.body.dataset.vortyxRole || "").toLowerCase();
+
+  if(["admin","administrator","owner"].includes(role)) return all;
+  if(role !== "manager") return all;
+
+  const userId = String(vortyxSession?.user?.id || "");
+  const identities = new Set(
+    vortyxAgentIdentityValues().map(vortyxNormalizeAgentName)
+  );
+
+  const managerIds = new Set(
+    (state.managers || [])
+      .filter(m => identities.has(vortyxNormalizeAgentName(m.name)))
+      .map(m => String(m.id))
+  );
+
+  return all.filter(c => {
+    const backstageAgent =
+      c.backstageAgent ||
+      c.import_metadata?.backstageAgent ||
+      "";
+
+    return (
+      (userId && String(c.managerId || c.manager_id || "") === userId) ||
+      managerIds.has(String(c.managerId || "")) ||
+      (backstageAgent &&
+        identities.has(vortyxNormalizeAgentName(backstageAgent)))
+    );
+  });
 }
 function vortyxCreatorHealthScore(creator){
   const signals=vortyxCreatorRiskSignals(creator);let score=100;
