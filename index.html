@@ -7280,21 +7280,40 @@ function vortyxInstallCollapseControls(){
     head.appendChild(btn);section.dataset.collapseReady='1';
   });
 }
+
 async function vortyxRefreshTeamMessagesFromCloud(){
-  if(!window.vortyxSupabase||!vortyxSession)return false;
-  const {data,error}=await window.vortyxSupabase.from("team_messages")
+  if(!window.vortyxSupabase || !vortyxSession) return false;
+
+  const uid = String(vortyxSession.user.id);
+
+  const {data, error} = await window.vortyxSupabase
+    .from("team_messages")
     .select("id,sender_id,recipient_id,sender_role,sender_name,recipient_name,body,created_at")
-    .order("created_at",{ascending:false}).limit(100);
-  if(error)throw error;
-  state.teamMessages=(data||[]).map(m=>({
-    id:m.id,senderId:m.sender_id,senderRole:m.sender_role,senderName:m.sender_name,
-    targetUserIds:[m.recipient_id],targetUserNames:[m.recipient_name||"Destinatar"],
-    targetLabel:m.recipient_name||"Destinatar",targetRole:"",text:m.body,createdAt:m.created_at
+    .or(`sender_id.eq.${uid},recipient_id.eq.${uid}`)
+    .order("created_at", {ascending:false})
+    .limit(100);
+
+  if(error) throw error;
+
+  state.teamMessages = (data || []).map(m => ({
+    id: m.id,
+    senderId: String(m.sender_id),
+    senderRole: m.sender_role,
+    senderName: m.sender_name,
+    targetUserIds: [String(m.recipient_id)],
+    targetUserNames: [m.recipient_name || "Destinatar"],
+    targetLabel: m.recipient_name || "Destinatar",
+    targetRole: "",
+    text: m.body,
+    createdAt: m.created_at
   }));
+
   vortyxRenderTeamMessages("dashboardTeamMessages");
   vortyxRenderTeamMessages("agentTeamMessages");
+
   return true;
 }
+
 function vortyxMessageRole(){return String(typeof vortyxCurrentRole==='function'?vortyxCurrentRole():document.body.dataset.vortyxRole||'agent').toLowerCase();}
 let vortyxMessageProfilesCache=null,vortyxMessageProfilesLoadedAt=0,vortyxMessageProfilesPromise=null;
 async function vortyxLoadMessageProfiles(force=false){
@@ -7309,14 +7328,64 @@ async function vortyxLoadMessageProfiles(force=false){
   })();
   try{return await vortyxMessageProfilesPromise;}finally{vortyxMessageProfilesPromise=null;}
 }
+
 function vortyxMessageRecipientRows(){
-  const role=vortyxMessageRole(),profiles=vortyxMessageProfilesCache||[];
-  const rows=profiles.map(p=>({id:String(p.id),name:p.full_name||p.email||"Membru VORTYX",email:p.email||"",role:String(p.role||"").toLowerCase()}));
-  if(VORTYX_MESSAGE_ADMIN_ROLES.includes(role))return {groupRole:"manager",groupLabel:"Manageri",rows:rows.filter(p=>p.role==="manager")};
-  if(role==="manager")return {groupRole:"agent",groupLabel:"Agenții mei",rows:rows.filter(p=>p.role==="agent")};
-  if(role==="agent")return {groupRole:"manager",groupLabel:"Managerul meu",rows:rows.filter(p=>p.role==="manager").slice(0,1)};
-  return {groupRole:"",groupLabel:"",rows:[]};
+  const role = vortyxMessageRole();
+  const profiles = vortyxMessageProfilesCache || [];
+  const uid = String(vortyxSession?.user?.id || "");
+  const myProfile = window.vortyxProfile || vortyxProfile || {};
+
+  const managerId = String(
+    myProfile.manager_id ||
+    myProfile.managerId ||
+    vortyxCurrentManagerId ||
+    ""
+  );
+
+  const rows = profiles.map(p => ({
+    id: String(p.id),
+    name: p.full_name || p.email || "Membru VORTYX",
+    email: p.email || "",
+    role: String(p.role || "").toLowerCase(),
+    manager_id: p.manager_id ? String(p.manager_id) : ""
+  }));
+
+  // Administratorul poate alege manageri sau agenți.
+  if(VORTYX_MESSAGE_ADMIN_ROLES.includes(role)){
+    return {
+      groupRole: "team",
+      groupLabel: "Manageri și agenți",
+      rows: rows.filter(p =>
+        ["manager", "agent"].includes(p.role)
+      )
+    };
+  }
+
+  // Managerul vede exclusiv agenții asociați contului său.
+  if(role === "manager"){
+    return {
+      groupRole: "agent",
+      groupLabel: "Agenții mei",
+      rows: rows.filter(p =>
+        p.role === "agent" && p.manager_id === uid
+      )
+    };
+  }
+
+  // Agentul vede managerul căruia îi este asociat.
+  if(role === "agent"){
+    return {
+      groupRole: "manager",
+      groupLabel: "Managerul meu",
+      rows: rows.filter(p =>
+        p.role === "manager" && p.id === managerId
+      )
+    };
+  }
+
+  return {groupRole:"", groupLabel:"", rows:[]};
 }
+
 function vortyxMessageTargets(){
   const role=vortyxMessageRole();
   if(VORTYX_MESSAGE_ADMIN_ROLES.includes(role))return [{value:'manager',label:'Către manageri'}];
