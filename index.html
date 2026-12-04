@@ -2500,7 +2500,7 @@ function vortyxRenderCommandCenter(creators){
   });
   tasks.sort((a,b)=>a.rank-b.rank);
   const openCount=tasks.length;document.getElementById("commandDate").textContent=now.toLocaleDateString("ro-RO",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  cconst profile=window.vortyxProfile||(typeof vortyxProfile!=="undefined"?vortyxProfile:null);
+  const profile=window.vortyxProfile||(typeof vortyxProfile!=="undefined"?vortyxProfile:null);
 const greetingName=profile?.full_name||profile?.name||vortyxSession?.user?.email?.split("@")[0];
   if(greetingName)document.getElementById("commandSubtitle").textContent="Bun venit, "+greetingName+". Prioritățile, evenimentele și evoluția creatorilor într-o singură privire.";
   document.getElementById("commandOpenCount").textContent=openCount+" priorități deschise";document.getElementById("commandTodayCount").textContent=String(openCount);
