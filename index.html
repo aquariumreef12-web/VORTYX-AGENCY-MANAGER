@@ -7318,7 +7318,6 @@ async function vortyxRefreshTeamMessagesFromCloud(){
 }
 
 function vortyxMessageRole(){return String(typeof vortyxCurrentRole==='function'?vortyxCurrentRole():document.body.dataset.vortyxRole||'agent').toLowerCase();}
-
 async function vortyxLoadMessageProfiles(force=false){
   if(!window.vortyxSupabase||!vortyxSession)return [];
   if(!force&&vortyxMessageProfilesCache&&Date.now()-vortyxMessageProfilesLoadedAt<60000)return vortyxMessageProfilesCache;
