@@ -1659,7 +1659,17 @@ body.vortyx-sidebar-collapsed .vortyx-sidebar-collapse{float:none;display:block;
  body.vortyx-sidebar-collapsed .nav-icon{width:22px}
 }
 </style>
+<style id="vortyx-dashboard-display-fix">
+  #module-dashboard {
+    display: none;
+  }
 
+  #module-dashboard.active {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+</style>
 </head>
 <body>
 <div class="app">
