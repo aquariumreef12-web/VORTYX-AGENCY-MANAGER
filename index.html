@@ -7458,7 +7458,7 @@ function vortyxSubscribeTeamMessages(){
       }
     });
 }
-let vortyxTeamMessagesUserId=null;
+var vortyxTeamMessagesUserId = null;
 async function vortyxInitializeTeamMessaging(){
   if(!window.vortyxSupabase||!vortyxSession?.user?.id)return false;
   const uid=String(vortyxSession.user.id);
