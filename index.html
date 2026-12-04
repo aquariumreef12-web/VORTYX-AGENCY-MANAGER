@@ -7317,7 +7317,9 @@ async function vortyxRefreshTeamMessagesFromCloud(){
 }
 
 function vortyxMessageRole(){return String(typeof vortyxCurrentRole==='function'?vortyxCurrentRole():document.body.dataset.vortyxRole||'agent').toLowerCase();}
-let vortyxMessageProfilesCache=null,vortyxMessageProfilesLoadedAt=0,vortyxMessageProfilesPromise=null;
+lvar vortyxMessageProfilesCache=null;
+var vortyxMessageProfilesLoadedAt=0;
+var vortyxMessageProfilesPromise=null;
 async function vortyxLoadMessageProfiles(force=false){
   if(!window.vortyxSupabase||!vortyxSession)return [];
   if(!force&&vortyxMessageProfilesCache&&Date.now()-vortyxMessageProfilesLoadedAt<60000)return vortyxMessageProfilesCache;
