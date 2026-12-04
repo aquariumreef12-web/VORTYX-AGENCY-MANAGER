@@ -7173,7 +7173,9 @@ renderAll=function(){
 
 
 /* ---------- START MODULES ---------- */
-
+let vortyxMessageProfilesCache = null;
+let vortyxMessageProfilesLoadedAt = 0;
+let vortyxMessageProfilesPromise = null;
 renderAll();
 
 console.log("VORTYX AGENCY modules loaded.");
