@@ -1670,6 +1670,58 @@ body.vortyx-sidebar-collapsed .vortyx-sidebar-collapse{float:none;display:block;
     gap: 18px;
   }
 </style>
+
+<style id="vortyx-agent-premium-dashboard">
+#module-agent-home{position:relative;isolation:isolate;gap:15px!important}
+#module-agent-home:before{content:"";position:absolute;inset:-22px -18px auto;height:440px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 74% 0%,rgba(124,76,210,.17),transparent 54%),radial-gradient(ellipse at 8% 20%,rgba(198,164,92,.055),transparent 42%)}
+#module-agent-home .agent-welcome{position:relative;overflow:hidden;border:1px solid rgba(177,137,239,.22)!important;border-radius:20px!important;background:radial-gradient(ellipse at 88% 8%,rgba(137,91,224,.29),transparent 44%),linear-gradient(125deg,rgba(30,23,43,.98),rgba(12,10,17,.98))!important;box-shadow:0 18px 48px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.055)!important}
+#module-agent-home .agent-welcome:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.15;background-image:repeating-linear-gradient(118deg,transparent 0 3px,rgba(255,255,255,.025) 4px,transparent 5px 9px);mix-blend-mode:screen}
+#module-agent-home .agent-welcome h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.7px}
+#module-agent-home .agent-stat-grid>.card,#module-agent-home .agent-premium-card,#module-agent-home .agent-columns>.section{position:relative;overflow:hidden;border:1px solid rgba(174,132,235,.16)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(31,25,43,.97),rgba(15,13,21,.98))!important;box-shadow:0 13px 35px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.035)!important}
+#module-agent-home .agent-stat-grid>.card:before,#module-agent-home .agent-premium-card:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,rgba(160,119,235,.72),transparent);opacity:.7}
+#module-agent-home .agent-stat-grid .stat-value{font-size:clamp(23px,2.4vw,32px);font-weight:800;letter-spacing:-.6px}
+#module-agent-home .agent-premium-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.8fr);gap:13px}
+#module-agent-home .agent-premium-card{padding:17px 18px!important;min-height:190px}
+#module-agent-home .agent-top-card,#module-agent-home .agent-achievement-card{min-height:220px}
+#module-agent-home .agent-trend-chart{min-height:132px}
+#module-agent-home .agent-chart-total{display:flex;align-items:baseline;gap:9px;margin:2px 0 0}
+#module-agent-home .agent-chart-total strong{font-size:23px;color:#f5efff}
+#module-agent-home .agent-chart-total span{font-size:10px;color:var(--muted)}
+#module-agent-home .agent-trend-chart svg{width:100%;height:auto;display:block;max-height:160px;overflow:visible}
+#module-agent-home .agent-goal-value{display:flex;align-items:baseline;gap:7px;margin:23px 0 13px}
+#module-agent-home .agent-goal-value strong{font-size:clamp(26px,3vw,36px);letter-spacing:-1px}
+#module-agent-home .agent-goal-value span{font-size:11px;color:var(--muted)}
+#module-agent-home .agent-goal-track{height:9px;border-radius:20px;background:rgba(255,255,255,.08);overflow:hidden}
+#module-agent-home .agent-goal-track span{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#7044bd,#bd9aef,#c6a45c);box-shadow:0 0 16px rgba(153,105,232,.4);transition:width .35s ease}
+#module-agent-home .agent-goal-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;color:var(--muted);font-size:10px}
+#module-agent-home .agent-top-list{display:grid;gap:8px}
+#module-agent-home .agent-top-row{display:grid;grid-template-columns:24px 38px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px;border:1px solid rgba(255,255,255,.055);border-radius:12px;background:rgba(255,255,255,.018)}
+#module-agent-home .agent-rank-number{font-size:14px;font-weight:900;color:#b8a7d3;text-align:center}
+#module-agent-home .rank-1 .agent-rank-number{color:#e4c77e}
+#module-agent-home .rank-2 .agent-rank-number{color:#c8cbd5}
+#module-agent-home .rank-3 .agent-rank-number{color:#c58d63}
+#module-agent-home .agent-avatar{width:36px;height:36px;border-radius:50%;overflow:hidden;border:1px solid rgba(198,164,92,.35);background:linear-gradient(145deg,#49316b,#1a1424);display:grid;place-items:center}
+#module-agent-home .agent-avatar img{width:100%;height:100%;object-fit:cover}
+#module-agent-home .agent-avatar-fallback{width:100%;height:100%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#eee2ff}
+#module-agent-home .agent-top-person{min-width:0}
+#module-agent-home .agent-top-person strong,#module-agent-home .agent-top-person small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#module-agent-home .agent-top-person strong{font-size:11px}
+#module-agent-home .agent-top-person small{font-size:9px;color:var(--muted);margin-top:3px}
+#module-agent-home .agent-top-person .agent-evolution{color:#c4a4ef}
+#module-agent-home .agent-top-diamonds{text-align:right}
+#module-agent-home .agent-top-diamonds strong{display:block;font-size:12px;color:#e5c77d}
+#module-agent-home .agent-top-diamonds small{font-size:9px;color:var(--muted)}
+#module-agent-home .agent-achievements{display:grid;gap:9px}
+#module-agent-home .agent-achievement{display:flex;align-items:center;gap:11px;padding:10px;border-radius:11px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.045)}
+#module-agent-home .agent-achievement-icon{width:31px;height:31px;flex:none;border-radius:10px;display:grid;place-items:center;color:#e4c77e;background:rgba(198,164,92,.1);font-size:17px}
+#module-agent-home .agent-achievement strong,#module-agent-home .agent-achievement small{display:block}
+#module-agent-home .agent-achievement strong{font-size:11px}
+#module-agent-home .agent-achievement small{font-size:9px;color:var(--muted);margin-top:3px}
+#module-agent-home .agent-columns>.section{padding:17px 18px!important}
+@media(max-width:850px){#module-agent-home .agent-premium-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){#module-agent-home .agent-premium-grid{grid-template-columns:1fr}#module-agent-home .agent-premium-card{min-height:unset;padding:14px!important}#module-agent-home .agent-welcome{display:block!important}#module-agent-home .agent-welcome-actions{flex-wrap:wrap;margin-top:13px}#module-agent-home .agent-goal-foot{flex-direction:column}#module-agent-home .agent-top-row{grid-template-columns:21px 34px minmax(0,1fr) auto}}
+</style>
+
 </head>
 <body>
 <div class="app">
@@ -1787,6 +1839,26 @@ body.vortyx-sidebar-collapsed .vortyx-sidebar-collapse{float:none;display:block;
         <div class="card"><div class="stat-label">Diamante luna aceasta</div><div class="stat-value gold" id="agentDiamonds">0</div><div class="stat-note" id="agentMonthLabel">Luna curentă</div></div>
         <div class="card"><div class="stat-label">Zile LIVE raportate</div><div class="stat-value green" id="agentLiveDays">0</div><div class="stat-note">Total pentru creatorii mei</div></div>
         <div class="card"><div class="stat-label">Minute LIVE raportate</div><div class="stat-value purple" id="agentLiveMinutes">0</div><div class="stat-note">Total pentru creatorii mei</div></div>
+      </div>
+      <div class="agent-premium-grid">
+        <div class="section agent-premium-card agent-trend-card">
+          <div class="section-head"><div><div class="section-title">Evoluția echipei</div><div class="stat-note">Diamante raportate · ultimele 6 luni</div></div><span class="tag" id="agentTrendDelta">Istoric lunar</span></div>
+          <div id="agentTrendChart" class="agent-trend-chart"></div>
+        </div>
+        <div class="section agent-premium-card agent-goal-card">
+          <div class="section-head"><div><div class="section-title">Obiectiv lunar</div><div class="stat-note" id="agentGoalCaption">Progres pe baza obiectivelor salvate</div></div><span class="tag" id="agentGoalPercent">—</span></div>
+          <div class="agent-goal-value"><strong id="agentGoalCurrent">0</strong><span id="agentGoalTarget">/ 0 diamante</span></div>
+          <div class="agent-goal-track"><span id="agentGoalBar"></span></div>
+          <div class="agent-goal-foot"><span>Diamante realizate</span><span id="agentGoalRemaining">Adaugă obiective pentru a urmări progresul</span></div>
+        </div>
+        <div class="section agent-premium-card agent-top-card">
+          <div class="section-head"><div><div class="section-title">TOP 3 creatori</div><div class="stat-note">Clasament lunar · diamante</div></div><span class="tag" id="agentTopScope">Echipa mea</span></div>
+          <div id="agentTopCreators" class="agent-top-list"></div>
+        </div>
+        <div class="section agent-premium-card agent-achievement-card">
+          <div class="section-head"><div><div class="section-title">Repere de performanță</div><div class="stat-note">Pe baza raportului Backstage curent</div></div><span class="tag">Luna curentă</span></div>
+          <div id="agentAchievements" class="agent-achievements"></div>
+        </div>
       </div>
       <div class="agent-columns">
         <div class="section"><div class="section-head"><div><div class="section-title">Acțiunile mele</div><div class="stat-note">Contacte, activitate LIVE și progres</div></div><span class="tag" id="agentPriorityCount">0 acțiuni</span></div><div id="agentPriorities"></div></div>
@@ -2903,25 +2975,86 @@ function vortyxToggleCreatorAction(actionId){
 }
 function renderAgentHome(){
   const list=vortyxCreatorsForAgent();
-  const monthKey=new Date().toISOString().slice(0,7);
-  const monthLabel=new Intl.DateTimeFormat("ro-RO",{month:"long",year:"numeric"}).format(new Date());
-  const monthStats=c=>{const h=(c.monthlyHistory||[]).find(x=>String(x.monthKey)===monthKey);return h||c;};
-  const totals=list.reduce((a,c)=>{const m=monthStats(c);a.diamonds+=Number(m.diamonds)||0;a.days+=Number(m.liveDays)||0;a.minutes+=Number(m.liveMinutes)||0;return a;},{diamonds:0,days:0,minutes:0});
-  const isAdminPreview=["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase());
+  const now=new Date(),monthKey=now.toISOString().slice(0,7),previousMonth=backstagePreviousMonth(monthKey);
+  const monthLabel=new Intl.DateTimeFormat("ro-RO",{month:"long",year:"numeric"}).format(now);
+  // Panoul folosește exclusiv snapshot-ul lunii curente; nu transformă totalurile istorice în rezultate lunare.
+  const monthStats=c=>(c.monthlyHistory||[]).find(x=>String(x.monthKey)===monthKey)||null;
+  const previousStats=c=>(c.monthlyHistory||[]).find(x=>String(x.monthKey)===previousMonth)||null;
+  const numeric=(obj,key)=>obj&&obj[key]!==undefined&&obj[key]!==null&&obj[key]!==""?Number(obj[key]):null;
+  const currentDiamonds=c=>numeric(monthStats(c),"diamonds");
+  const currentDays=c=>numeric(monthStats(c),"liveDays");
+  const currentMinutes=c=>numeric(monthStats(c),"liveMinutes");
+  const totals=list.reduce((a,c)=>{a.diamonds+=currentDiamonds(c)||0;a.days+=currentDays(c)||0;a.minutes+=currentMinutes(c)||0;return a;},{diamonds:0,days:0,minutes:0});
+  const role=vortyxCurrentRole(),isAdmin=["admin","administrator","owner","superadmin","super_admin"].includes(role);
   const name=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email?.split("@")[0]||"Agent";
-  document.getElementById("agentGreeting").textContent=isAdminPreview?"Previzualizare panou agent":"Bun venit, "+name;
-  document.getElementById("agentToday").textContent=new Intl.DateTimeFormat("ro-RO",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
-  document.getElementById("agentCreatorCount").textContent=list.length;
-  document.getElementById("agentDiamonds").textContent=totals.diamonds.toLocaleString("ro-RO");
-  document.getElementById("agentLiveDays").textContent=totals.days.toLocaleString("ro-RO");
-  document.getElementById("agentLiveMinutes").textContent=totals.minutes.toLocaleString("ro-RO");
-  document.getElementById("agentMonthLabel").textContent=monthLabel;
+  const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  setText("agentGreeting",isAdmin?"Previzualizare panou agent":"Bun venit, "+name);
+  setText("agentToday",new Intl.DateTimeFormat("ro-RO",{weekday:"long",day:"numeric",month:"long"}).format(now));
+  setText("agentCreatorCount",list.length);
+  setText("agentDiamonds",totals.diamonds.toLocaleString("ro-RO"));
+  setText("agentLiveDays",totals.days.toLocaleString("ro-RO"));
+  setText("agentLiveMinutes",totals.minutes.toLocaleString("ro-RO"));
+  setText("agentMonthLabel",monthLabel);
+
+  // Clasamentul respectă domeniul de vizibilitate al rolului autentificat.
+  const ranking=list.map(c=>{
+    const cur=monthStats(c),prev=previousStats(c),diamonds=currentDiamonds(c),days=currentDays(c);
+    const old=numeric(prev,"diamonds");
+    const evolution=old!==null&&old>0&&diamonds!==null?((diamonds-old)/old)*100:null;
+    const rawAvatar=c.avatar_url||c.avatarUrl||c.profile_photo||c.profilePhoto||c.photo_url||c.photoUrl||c.image_url||c.imageUrl||c.picture||"";
+    const avatar=/^https?:\/\//i.test(String(rawAvatar))?String(rawAvatar):"";
+    return {c,diamonds:diamonds??0,days:days??0,evolution,hasMonth:!!cur,avatar};
+  }).filter(x=>x.hasMonth).sort((a,b)=>b.diamonds-a.diamonds).slice(0,3);
+  const topEl=document.getElementById("agentTopCreators");
+  if(topEl)topEl.innerHTML=ranking.length?ranking.map((x,i)=>{
+    const username=String(x.c.username||x.c.name||"Creator").replace(/^@/,"");
+    const initials=String(x.c.name||x.c.username||"V").trim().split(/\s+/).slice(0,2).map(s=>s[0]||"").join("").toUpperCase();
+    const avatarHtml=x.avatar?'<img src="'+escapeHTML(x.avatar)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="agent-avatar-fallback" style="display:none">'+escapeHTML(initials)+'</span>':'<span class="agent-avatar-fallback">'+escapeHTML(initials)+'</span>';
+    const evolution=x.evolution===null?"Evoluție indisponibilă":(x.evolution>=0?"+":"")+x.evolution.toFixed(1).replace(".",",")+"% față de luna trecută";
+    return '<div class="agent-top-row rank-'+(i+1)+'"><span class="agent-rank-number">'+(i+1)+'</span><div class="agent-avatar">'+avatarHtml+'</div><div class="agent-top-person"><strong>'+escapeHTML(username)+'</strong><small>'+escapeHTML(x.c.country||"Țară nespecificată")+' · '+x.days+' zile LIVE</small><small class="agent-evolution '+(x.evolution===null?"":"")+'">'+escapeHTML(evolution)+'</small></div><div class="agent-top-diamonds"><strong>'+x.diamonds.toLocaleString("ro-RO")+'</strong><small>diamante</small></div></div>';
+  }).join(""):'<div class="empty">Clasamentul va apărea după importul Backstage pentru luna curentă.</div>';
+  setText("agentTopScope",isAdmin?"Întreaga agenție":role==="manager"?"Echipa mea":"Creatorii mei");
+
+  // Obiectivul se bazează doar pe obiective lunare configurate pentru creatorii vizibili.
+  const goals=list.map(c=>vortyxCreatorGoal(c.id,monthKey)).filter(Boolean);
+  const target=goals.reduce((sum,g)=>sum+Math.max(0,Number(g.diamondsTarget)||0),0);
+  const achieved=totals.diamonds,pct=target>0?Math.min(100,Math.round(achieved/target*100)):0;
+  setText("agentGoalCurrent",achieved.toLocaleString("ro-RO"));
+  setText("agentGoalTarget","/ "+target.toLocaleString("ro-RO")+" diamante");
+  setText("agentGoalPercent",target>0?pct+"%":"Nedefinit");
+  setText("agentGoalCaption",target>0?goals.length+" obiective active pentru "+monthLabel:"Progres pe baza obiectivelor salvate");
+  setText("agentGoalRemaining",target>0?(achieved>=target?"Obiectiv atins":(target-achieved).toLocaleString("ro-RO")+" diamante până la țintă"):"Setează obiective lunare creatorilor");
+  const goalBar=document.getElementById("agentGoalBar");if(goalBar)goalBar.style.width=pct+"%";
+
+  // Evoluție agregată numai din lunile care au snapshot-uri reale.
+  const months=[];
+  for(let offset=5;offset>=0;offset--){const d=new Date(now.getFullYear(),now.getMonth()-offset,1),key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");let value=0,has=false;list.forEach(c=>{const h=(c.monthlyHistory||[]).find(x=>String(x.monthKey)===key);if(h&&h.diamonds!==undefined&&h.diamonds!==null){value+=Number(h.diamonds)||0;has=true;}});months.push({key,label:new Intl.DateTimeFormat("ro-RO",{month:"short"}).format(d).replace(".",""),value,has});}
+  const chart=document.getElementById("agentTrendChart");
+  if(chart){
+    const valid=months.filter(m=>m.has),max=Math.max(1,...valid.map(m=>m.value));
+    if(!valid.length)chart.innerHTML='<div class="empty">Graficul apare după ce există istoric lunar Backstage.</div>';
+    else{
+      const width=520,height=150,left=12,right=12,top=12,bottom=28,innerW=width-left-right,innerH=height-top-bottom;
+      const pts=months.map((m,i)=>({x:left+i*(innerW/Math.max(1,months.length-1)),y:top+innerH-(m.value/max)*innerH,m}));
+      const path=pts.filter(p=>p.m.has).map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
+      const labels=pts.map(p=>'<text x="'+p.x+'" y="'+(height-7)+'" text-anchor="middle" fill="#a99dbb" font-size="10">'+escapeHTML(p.m.label)+'</text>').join("");
+      const dots=pts.filter(p=>p.m.has).map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#c6a45c" stroke="#1b1429" stroke-width="2"><title>'+p.m.value.toLocaleString("ro-RO")+' diamante</title></circle>').join("");
+      chart.innerHTML='<div class="agent-chart-total"><strong>'+totals.diamonds.toLocaleString("ro-RO")+'</strong><span>diamante luna aceasta</span></div><svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Evoluția diamantelor pe ultimele șase luni"><defs><linearGradient id="agentTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9564ed" stop-opacity=".35"/><stop offset="1" stop-color="#9564ed" stop-opacity="0"/></linearGradient></defs><path d="'+path+'" fill="none" stroke="#a77af5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg>';
+    }
+  }
+
+  const active=list.filter(c=>(currentDays(c)||0)>0).length;
+  const best=ranking[0];
+  const achievements=document.getElementById("agentAchievements");
+  if(achievements)achievements.innerHTML='<div class="agent-achievement"><span class="agent-achievement-icon">✦</span><div><strong>'+active+' creatori activi</strong><small>Au cel puțin o zi LIVE raportată luna aceasta</small></div></div>'+
+    '<div class="agent-achievement"><span class="agent-achievement-icon">♛</span><div><strong>'+(best?escapeHTML(best.c.username||best.c.name||"Top creator"):"Clasamentul se formează")+'</strong><small>'+(best?best.diamonds.toLocaleString("ro-RO")+" diamante · liderul echipei":"Liderul va fi afișat după importul lunar")+'</small></div></div>'+
+    '<div class="agent-achievement"><span class="agent-achievement-icon">◈</span><div><strong>'+totals.days.toLocaleString("ro-RO")+' zile LIVE cumulate</strong><small>Activitate raportată de creatorii alocați</small></div></div>';
+
   const priorities=[];
-  const previousMonth=backstagePreviousMonth(monthKey);
   list.forEach(c=>{
-    const m=monthStats(c), monthDiamonds=Number(m.diamonds)||0;
-    const prior=(c.monthlyHistory||[]).find(x=>String(x.monthKey)===previousMonth);
-    if(!(Number(m.liveDays)>0))priorities.push({id:String(c.id)+":"+monthKey+":live-followup",creator:c,title:"Ia legătura cu creatorul",detail:"Nu are zile LIVE raportate luna aceasta. Confirmă planul și actualizează situația."});
+    const m=monthStats(c),monthDiamonds=numeric(m,"diamonds")||0,days=numeric(m,"liveDays")||0;
+    const prior=previousStats(c);
+    if(!days)priorities.push({id:String(c.id)+":"+monthKey+":live-followup",creator:c,title:"Ia legătura cu creatorul",detail:"Nu are zile LIVE raportate luna aceasta. Confirmă planul și actualizează situația."});
     if(String(c.status||"").toLowerCase()==="inactiv")priorities.push({id:String(c.id)+":"+monthKey+":inactive-followup",creator:c,title:"Verifică statusul creatorului",detail:"Creatorul este marcat inactiv. Clarifică dacă dorește să revină în LIVE."});
     if(prior&&monthDiamonds>Number(prior.diamonds||0))priorities.push({id:String(c.id)+":"+monthKey+":growth",creator:c,title:"Recunoaște progresul creatorului",detail:"Diamantele lunii curente sunt peste luna precedentă."});
     if(prior&&Number(prior.diamonds)>0&&monthDiamonds<Number(prior.diamonds)*0.7)priorities.push({id:String(c.id)+":"+monthKey+":risk-drop",creator:c,title:"Verifică scăderea rezultatelor",detail:"Diamantele sunt cu peste 30% sub luna precedentă. Contactează creatorul și verifică dacă are nevoie de sprijin."});
@@ -2931,16 +3064,14 @@ function renderAgentHome(){
   const actionMap=new Map((state.creatorActions||[]).map(a=>[String(a.id),a]));
   priorities.sort((a,b)=>Number(Boolean(actionMap.get(a.id)?.completed))-Number(Boolean(actionMap.get(b.id)?.completed)));
   const openActions=priorities.filter(task=>!actionMap.get(task.id)?.completed).length;
-  document.getElementById("agentPriorityCount").textContent=openActions+" deschise · "+priorities.length+" total";
-  document.getElementById("agentPriorities").innerHTML=priorities.length?priorities.map(task=>{
+  setText("agentPriorityCount",openActions+" deschise · "+priorities.length+" total");
+  const priorityEl=document.getElementById("agentPriorities");
+  if(priorityEl)priorityEl.innerHTML=priorities.length?priorities.map(task=>{
     const action=actionMap.get(task.id),done=Boolean(action?.completed);
-    return '<div class="agent-priority '+(done?"is-complete":"")+'">' +
-      '<span class="agent-priority-mark"></span><div class="agent-priority-body"><strong>'+escapeHTML(task.creator.name||task.creator.username)+'</strong>' +
-      '<small class="agent-action-title">'+escapeHTML(task.title)+'</small><small>'+escapeHTML(task.detail)+'</small>' +
-      (done?'<small class="agent-done-note">Finalizată de '+escapeHTML(action.completedByName||"echipă")+' · '+escapeHTML(action.completedAt||"")+'</small>':"")+
-      '</div><button class="btn agent-action-button '+(done?"secondary":"")+'" onclick="vortyxToggleCreatorAction(&#39;'+task.id+'&#39;)">'+(done?"Redeschide":"Marchează gata")+'</button></div>';
+    return '<div class="agent-priority '+(done?"is-complete":"")+'"><span class="agent-priority-mark"></span><div class="agent-priority-body"><strong>'+escapeHTML(task.creator.name||task.creator.username)+'</strong><small class="agent-action-title">'+escapeHTML(task.title)+'</small><small>'+escapeHTML(task.detail)+'</small>'+(done?'<small class="agent-done-note">Finalizată de '+escapeHTML(action.completedByName||"echipă")+' · '+escapeHTML(action.completedAt||"")+'</small>':"")+'</div><button class="btn agent-action-button '+(done?"secondary":"")+'" onclick="vortyxToggleCreatorAction(&#39;'+task.id+'&#39;)">'+(done?"Redeschide":"Marchează gata")+'</button></div>';
   }).join(""):list.length?'<div class="empty">Nu sunt acțiuni de urmărit pe baza raportului curent.</div>':'<div class="empty">Nu am găsit creatori alocați acestui cont. Verifică dacă numele din profil corespunde agentului din importul Backstage.</div>';
-  document.getElementById("agentCreatorList").innerHTML=list.length?list.slice().sort((a,b)=>(Number(monthStats(b).diamonds)||0)-(Number(monthStats(a).diamonds)||0)).map(c=>{const m=monthStats(c);const days=Number(m.liveDays)||0;const maxDays=30;const pct=Math.min(100,Math.round(days/maxDays*100));return `<div class="agent-creator"><div class="agent-creator-head"><div><div class="agent-creator-name"><button type="button" class="text-link agent-profile-link" onclick="showModule('creators');openCreatorProfile('${String(c.id).replace(/'/g,"\'")}')">${escapeHTML(c.name||c.username||'Creator')}</button></div><div class="agent-creator-meta">${escapeHTML(c.username?"@"+String(c.username).replace(/^@/,""):"")} · ${escapeHTML(c.country||"")}</div></div><span class="tag">${(Number(m.diamonds)||0).toLocaleString("ro-RO")} diamante</span></div><div class="agent-progress-label"><span>${days} zile LIVE · ${Math.round(Number(m.liveMinutes)||0)} min</span><span>${pct}% din 30 zile</span></div><div class="progress"><span style="width:${pct}%"></span></div></div>`;}).join(""):'<div class="empty">Creatorii alocați vor apărea aici după potrivirea agentului din profil cu datele Backstage.</div>';
+  const creatorEl=document.getElementById("agentCreatorList");
+  if(creatorEl)creatorEl.innerHTML=list.length?list.slice().sort((a,b)=>(currentDiamonds(b)||0)-(currentDiamonds(a)||0)).map(c=>{const m=monthStats(c)||{},days=currentDays(c)||0,pct=Math.min(100,Math.round(days/30*100));return '<div class="agent-creator"><div class="agent-creator-head"><div><div class="agent-creator-name"><button type="button" class="text-link agent-profile-link" onclick="showModule(\'creators\');openCreatorProfile(\''+String(c.id).replace(/'/g,"\\'")+'\')">'+escapeHTML(c.name||c.username||"Creator")+'</button></div><div class="agent-creator-meta">'+escapeHTML(c.username?"@"+String(c.username).replace(/^@/,""):"")+' · '+escapeHTML(c.country||"")+'</div></div><span class="tag">'+(currentDiamonds(c)??0).toLocaleString("ro-RO")+' diamante</span></div><div class="agent-progress-label"><span>'+days+' zile LIVE · '+Math.round(currentMinutes(c)||0)+' min</span><span>'+pct+'% din 30 zile</span></div><div class="progress"><span style="width:'+pct+'%"></span></div></div>';}).join(""):'<div class="empty">Creatorii alocați vor apărea aici după potrivirea agentului din profil cu datele Backstage.</div>';
 }
 function vortyxAnalyticsManagerIdentity(){
   const uid=String(vortyxSession?.user?.id||"");
