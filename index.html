@@ -1600,7 +1600,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
 #module-dashboard .two-col,#module-dashboard .command-grid,#module-agent-home .agent-columns{gap:16px!important}
 .vortyx-collapse-btn{white-space:nowrap;min-width:112px}
 .vortyx-collapsible-body{overflow:hidden;transition:max-height .22s ease,opacity .18s ease}
-.vortyx-collapsible-body.is-collapsed{display:none}
+.vortyx-collapsible-body.is-collapsed{display:none!important}
 .vortyx-message-compose{display:grid;grid-template-columns:minmax(150px,220px) 1fr auto;gap:9px;align-items:stretch;margin:10px 0 14px}
 .vortyx-message-compose select,.vortyx-message-compose textarea{background:#100b19;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;min-width:0}
 .vortyx-message-compose textarea{min-height:42px;max-height:120px;resize:vertical}
@@ -2620,6 +2620,11 @@ function showModule(name){
     el.classList.remove("active");
   });
   module.classList.add("active");
+
+  // Reaplică stările salvate după fiecare schimbare de modul.
+  setTimeout(()=>{
+    if(typeof vortyxInstallCollapseControls==="function") vortyxInstallCollapseControls();
+  },0);
 
   document.querySelectorAll(".nav-btn").forEach(btn=>{
     btn.classList.toggle("active",btn.dataset.module===name);
@@ -7791,23 +7796,57 @@ function vortyxInstallCollapseControls(){
     ['#module-dashboard .two-col .section','Centrul de notificări'],
     ['#module-dashboard .two-col .section','Alerte de risc']
   ];
+
   targets.forEach(([selector,label])=>{
-    const section=[...document.querySelectorAll(selector)].find(el=>el.querySelector('.section-title')?.textContent.trim()===label);
+    const section=[...document.querySelectorAll(selector)].find(el=>
+      el.querySelector('.section-title')?.textContent.trim()===label
+    );
     if(!section)return;
+
     const key=vortyxCollapseStorageKey(section,label);
-    if(section.dataset.collapseReady==='1'){
-      const body=section.querySelector('[data-collapse-body="1"]'),btn=section.querySelector('.vortyx-collapse-btn');
-      if(body&&btn){let collapsed=false;try{collapsed=localStorage.getItem(key)==='1';}catch(e){}body.classList.toggle('is-collapsed',collapsed);btn.textContent=collapsed?'Arată detalii':'Restrânge';btn.setAttribute('aria-expanded',String(!collapsed));}
-      return;
+    const head=section.querySelector('.section-head');
+    if(!head)return;
+
+    // Refolosim corpul existent sau îl reconstruim dacă modulul a rerandat secțiunea.
+    let body=section.querySelector('[data-collapse-body="1"]');
+    if(!body){
+      body=document.createElement('div');
+      body.className='vortyx-collapsible-body';
+      body.dataset.collapseBody='1';
+      [...section.children].filter(child=>child!==head && !child.classList?.contains('vortyx-collapse-btn'))
+        .forEach(child=>body.appendChild(child));
+      section.appendChild(body);
     }
-    const head=section.querySelector('.section-head');if(!head)return;
-    const body=document.createElement('div');body.className='vortyx-collapsible-body';body.dataset.collapseBody='1';
-    [...section.children].filter(child=>child!==head).forEach(child=>body.appendChild(child));section.appendChild(body);
-    let collapsed=false;try{collapsed=localStorage.getItem(key)==='1';}catch(e){}
+
+    let btn=head.querySelector('.vortyx-collapse-btn')||section.querySelector('.vortyx-collapse-btn');
+    if(!btn){
+      btn=document.createElement('button');
+      btn.type='button';
+      btn.className='btn secondary vortyx-collapse-btn';
+      head.appendChild(btn);
+    }
+
+    // Un singur handler pentru fiecare buton; funcționează și după rerandarea modulului.
+    if(btn.dataset.collapseBound!=='1'){
+      btn.addEventListener('click',event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        const currentBody=section.querySelector('[data-collapse-body="1"]');
+        if(!currentBody)return;
+        const next=currentBody.classList.toggle('is-collapsed');
+        btn.textContent=next?'Arată detalii':'Restrânge';
+        btn.setAttribute('aria-expanded',String(!next));
+        try{localStorage.setItem(key,next?'1':'0');}catch(e){}
+      });
+      btn.dataset.collapseBound='1';
+    }
+
+    let collapsed=false;
+    try{collapsed=localStorage.getItem(key)==='1';}catch(e){}
     body.classList.toggle('is-collapsed',collapsed);
-    const btn=document.createElement('button');btn.type='button';btn.className='btn secondary vortyx-collapse-btn';btn.textContent=collapsed?'Arată detalii':'Restrânge';btn.setAttribute('aria-expanded',String(!collapsed));
-    btn.addEventListener('click',()=>{const next=body.classList.toggle('is-collapsed');btn.textContent=next?'Arată detalii':'Restrânge';btn.setAttribute('aria-expanded',String(!next));try{localStorage.setItem(key,next?'1':'0');}catch(e){}});
-    head.appendChild(btn);section.dataset.collapseReady='1';
+    btn.textContent=collapsed?'Arată detalii':'Restrânge';
+    btn.setAttribute('aria-expanded',String(!collapsed));
+    section.dataset.collapseReady='1';
   });
 }
 
