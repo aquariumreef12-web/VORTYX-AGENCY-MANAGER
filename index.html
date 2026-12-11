@@ -7164,14 +7164,57 @@ function renderRecruitment() {
 function vortyxLocalDateKey(value=new Date()){
   const d=value instanceof Date?value:new Date(value);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
-function vortyxRecruitmentManagerRows(){
-  const rows=(state.managers||[]).map(m=>({id:String(m.id),name:m.name||"Manager",source:m}));
-  const known=new Set(rows.map(x=>vortyxNormalizeAgentName(x.name)));
-  (state.recruitment||[]).forEach(lead=>{const name=lead.managerName||managerName(lead.managerId);if(name&&name!=="Nealocat"&&!known.has(vortyxNormalizeAgentName(name))){known.add(vortyxNormalizeAgentName(name));rows.push({id:String(lead.managerId||name),name,source:null});}});
-  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
-  if(["agent","manager"].includes(role)){const name=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Manager";if(!known.has(vortyxNormalizeAgentName(name)))rows.push({id:String(vortyxSession?.user?.id||name),name,source:null});}
+
+async function vortyxRecruitmentManagerRows() {
+  const rows = [];
+
+  // Preluăm managerii direct din Supabase
+  if (window.vortyxSupabase) {
+    const { data, error } = await window.vortyxSupabase
+      .from("managers")
+      .select("id, full_name, active, is_active")
+      .order("full_name", { ascending: true });
+
+    if (error) {
+      console.error("Recruitment managers:", error);
+    } else {
+      (data || [])
+        .filter(m => m.active !== false && m.is_active !== false)
+        .forEach(m => {
+          rows.push({
+            id: String(m.id),
+            name: m.full_name || "Manager",
+            source: m
+          });
+        });
+    }
+  }
+
+  const known = new Set(
+    rows.map(x => vortyxNormalizeAgentName(x.name))
+  );
+
+  // Păstrăm managerii deja identificați în lead-uri
+  (state.recruitment || []).forEach(lead => {
+    const name = lead.managerName || managerName(lead.managerId);
+
+    if (
+      name &&
+      name !== "Nealocat" &&
+      !known.has(vortyxNormalizeAgentName(name))
+    ) {
+      known.add(vortyxNormalizeAgentName(name));
+      rows.push({
+        id: String(lead.managerId || name),
+        name,
+        source: null
+      });
+    }
+  });
+
   return rows;
 }
+
 function vortyxRecruitmentWeekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()||7)+1);return d;}
 function renderRecruitmentManagerTools(){
   const host=document.getElementById("recruitmentManagerTools");if(!host)return;
