@@ -3436,8 +3436,8 @@ async function vortyxSaveTopPhotoUrl(){
   }
 }
 
+
 function renderAll(){
-  function renderAll(){
   renderDashboard();
   renderCreators();
   vortyxRenderCreatorAllocation();
@@ -3445,15 +3445,44 @@ function renderAll(){
   renderTeamGoals();
   renderRankings();
   renderRising();
-  if(document.getElementById("module-manager-analytics")?.classList.contains("active"))renderManagerAnalytics();
-  if(document.body.dataset.vortyxRole==="agent"||document.getElementById("module-agent-home")?.classList.contains("active"))renderAgentHome();
-  if(document.getElementById("module-matches")?.classList.contains("active"))renderCalendar();
-  if(document.getElementById("module-tasks")?.classList.contains("active"))renderTasks();
-  if(document.getElementById("module-activity")?.classList.contains("active"))renderActivityCenter();
-  if(document.getElementById("module-settings")?.classList.contains("active")){renderRolePermissions();vortyxRenderCreatorPhotoManager();}
-  if(document.getElementById("module-operations")?.classList.contains("active"))vortyxRenderOperationsHub();
-  if(typeof vortyxRefreshDashboardControls==="function")vortyxRefreshDashboardControls();
+
+  if(document.getElementById("module-manager-analytics")?.classList.contains("active")) {
+    renderManagerAnalytics();
+  }
+
+  if(
+    document.body.dataset.vortyxRole==="agent" ||
+    document.getElementById("module-agent-home")?.classList.contains("active")
+  ) {
+    renderAgentHome();
+  }
+
+  if(document.getElementById("module-matches")?.classList.contains("active")) {
+    renderCalendar();
+  }
+
+  if(document.getElementById("module-tasks")?.classList.contains("active")) {
+    renderTasks();
+  }
+
+  if(document.getElementById("module-activity")?.classList.contains("active")) {
+    renderActivityCenter();
+  }
+
+  if(document.getElementById("module-settings")?.classList.contains("active")) {
+    renderRolePermissions();
+    vortyxRenderCreatorPhotoManager();
+  }
+
+  if(document.getElementById("module-operations")?.classList.contains("active")) {
+    vortyxRenderOperationsHub();
+  }
+
+  if(typeof vortyxRefreshDashboardControls==="function") {
+    vortyxRefreshDashboardControls();
+  }
 }
+
 // Setăm luna implicită după ce structura aplicației este disponibilă.
 const backstageMonthInput=document.getElementById("backstageMonth");
 if(backstageMonthInput&&!backstageMonthInput.value)backstageMonthInput.value=new Date().toISOString().slice(0,7);
