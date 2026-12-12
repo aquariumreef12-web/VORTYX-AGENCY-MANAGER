@@ -4985,7 +4985,11 @@ async function vortyxLoadProfile(session){
   }
 
   const role=data.role||data.user_role||"";
-  const normalizedRole=String(role).toLowerCase();
+  const normaliconsole.log("VORTYX ROLE CHECK:", {
+  role,
+  normalizedRole,
+  profile: data
+});zedRole=String(role).toLowerCase();
 
   if(!["admin","administrator","owner","manager","agent"].includes(normalizedRole)){
     vortyxSetAuthError("Rolul acestui cont nu permite accesul.");
