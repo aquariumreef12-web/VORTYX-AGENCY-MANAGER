@@ -4994,6 +4994,18 @@ async function vortyxLoadProfile(session){
   }
 
   vortyxProfile=data;
+  
+  // Încarcă lista oficială de manageri pentru administrator.
+  if(normalizedRole==="admin" || normalizedRole==="administrator" || normalizedRole==="owner"){
+    try{
+      await vortyxLoadManagersFromSupabase();
+      console.log("VORTYX managers loaded:", state.managers);
+    }catch(managerError){
+      console.error("VORTYX managers load:",managerError);
+      notify("Lista managerilor nu s-a putut încărca: "+managerError.message);
+    }
+  }
+
   await vortyxLoadCurrentManagerLink();
 
   // Academy-only admin grants are kept separately from the account's global
