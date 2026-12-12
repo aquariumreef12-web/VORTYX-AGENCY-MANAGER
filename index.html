@@ -4758,10 +4758,18 @@ async function vortyxInitializeAuth(){
         vortyxShowLogin();
       }
 
-      if(event==="SIGNED_IN" && session){
-        await vortyxLoadProfile(session);
-      }
-    }
+      
+if(event==="SIGNED_IN" && session){
+  await vortyxLoadProfile(session);
+
+  if(
+    typeof vortyxIsAdminForCreatorAllocation==="function" &&
+    vortyxIsAdminForCreatorAllocation()
+  ){
+    await vortyxLoadManagersFromSupabase();
+  }
+}
+
   );
 }
 
@@ -4784,7 +4792,12 @@ async function vortyxLogin(){
     if(!result.data?.session)throw new Error("Supabase nu a returnat o sesiune validă. Verifică emailul și parola.");
     vortyxSetAuthError("Autentificare reușită. Se încarcă profilul și permisiunile…");
     const profileTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Autentificarea a reușit, dar încărcarea profilului a depășit 30 de secunde. Verifică accesul SELECT la profiles și funcțiile de inițializare ale contului.")),30000));
-    await Promise.race([vortyxLoadProfile(result.data.session),profileTimeout]);
+    if(
+  typeof vortyxIsAdminForCreatorAllocation==="function" &&
+  vortyxIsAdminForCreatorAllocation()
+){
+  await vortyxLoadManagersFromSupabase();
+}
     if(!document.body.classList.contains("vortyx-authenticated")&&document.getElementById("vortyxAuth")?.classList.contains("visible")){
       throw new Error("Autentificarea a reușit, dar profilul sau permisiunile nu au putut fi încărcate. Verifică tabelul profiles și rolul contului.");
     }
