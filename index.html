@@ -2080,7 +2080,23 @@ body.vortyx-sidebar-collapsed .vortyx-sidebar-collapse{float:none;display:block;
           <div class="stat-note" id="backstageImportStatus" role="status">Alege țara, luna și fișierul exportat din TikTok Backstage.</div>
           <div id="backstageImportReport"></div>
         </div>
+        <div class="card" id="creatorAllocationPanel" style="margin:16px 0;display:none">
+          <div class="section-title">ALOCĂ CREATORI CĂTRE MANAGERI</div>
+          <p class="stat-note">Selectează unul sau mai mulți creatori afiliați și atribuie-i unui manager. Modificările se salvează în baza de date.</p>
 
+          <div class="toolbar">
+            <input class="field" id="allocationSearch" placeholder="Caută creator după nume sau TikTok..." oninput="vortyxRenderCreatorAllocation()">
+            <select class="field" id="allocationManager">
+              <option value="">Selectează managerul</option>
+            </select>
+            <button class="btn" type="button" onclick="vortyxAssignSelectedCreators()">Alocă selecția</button>
+            <button class="btn secondary" type="button" onclick="vortyxSelectAllCreators()">Selectează toți</button>
+            <button class="btn secondary" type="button" onclick="vortyxClearCreatorSelection()">Deselectează</button>
+          </div>
+
+          <div id="creatorAllocationStatus" class="stat-note" style="margin:10px 0">Se pregătește lista creatorilor...</div>
+          <div id="creatorAllocationList" style="max-height:420px;overflow:auto"></div>
+        </div>
         <div class="toolbar">
           <input class="field" id="creatorSearch" placeholder="Caută creator..." oninput="renderCreators()">
           <select class="field" id="creatorCountry" onchange="renderCreators()">
@@ -3421,8 +3437,14 @@ async function vortyxSaveTopPhotoUrl(){
 }
 
 function renderAll(){
-  renderDashboard();renderCreators();renderTeam();renderTeamGoals();renderRankings();renderRising();
-  renderBackstageImportReport();
+  function renderAll(){
+  renderDashboard();
+  renderCreators();
+  vortyxRenderCreatorAllocation();
+  renderTeam();
+  renderTeamGoals();
+  renderRankings();
+  renderRising();
   if(document.getElementById("module-manager-analytics")?.classList.contains("active"))renderManagerAnalytics();
   if(document.body.dataset.vortyxRole==="agent"||document.getElementById("module-agent-home")?.classList.contains("active"))renderAgentHome();
   if(document.getElementById("module-matches")?.classList.contains("active"))renderCalendar();
@@ -5427,70 +5449,211 @@ renderCreators=function(){
 };
 
 
-/* ---------- TEAM ASSIGNMENT ---------- */
+/* ---------- TEAM ASSIGNMENT — SUPABASE ---------- */
 
+function vortyxIsAdminForCreatorAllocation(){
+  const role=String(
+    vortyxProfile?.role ||
+    vortyxProfile?.user_role ||
+    document.body.dataset.vortyxRole ||
+    ""
+  ).toLowerCase();
+
+  return ["admin","administrator","owner"].includes(role);
+}
+
+function vortyxRenderCreatorAllocation(){
+  const panel=document.getElementById("creatorAllocationPanel");
+  if(!panel)return;
+
+  if(!vortyxIsAdminForCreatorAllocation()){
+    panel.style.display="none";
+    return;
+  }
+
+  panel.style.display="block";
+
+  const managerSelect=document.getElementById("allocationManager");
+  const currentManager=managerSelect.value;
+
+  managerSelect.innerHTML=
+    '<option value="">Selectează managerul</option>'+
+    (state.managers||[]).map(manager=>
+      `<option value="${escapeHTML(manager.id)}">${escapeHTML(manager.name)}</option>`
+    ).join("");
+
+  if(currentManager)managerSelect.value=currentManager;
+
+  const search=(document.getElementById("allocationSearch")?.value||"")
+    .trim().toLowerCase();
+
+  const creators=vortyxAgencyCreatorsForDisplay().filter(creator=>{
+    const name=String(creator.name||"").toLowerCase();
+    const username=String(creator.username||creator.tiktok_username||"").toLowerCase();
+    return !search||name.includes(search)||username.includes(search);
+  });
+
+  const list=document.getElementById("creatorAllocationList");
+  const status=document.getElementById("creatorAllocationStatus");
+
+  if(!list||!status)return;
+
+  status.textContent=
+    `${creators.length} creatori afișați · `+
+    `${vortyxAgencyCreatorsForDisplay().filter(c=>!c.managerId).length} nealocați`;
+
+  list.innerHTML=creators.length?creators.map(creator=>`
+    <label style="display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid var(--border);cursor:pointer">
+      <input type="checkbox" class="creator-allocation-check" value="${escapeHTML(creator.id)}">
+      <span style="flex:1;min-width:0">
+        <strong>${escapeHTML(creator.name||creator.username||"Creator")}</strong>
+        <span class="stat-note" style="display:block">${escapeHTML(creator.username||"")}</span>
+      </span>
+      <span class="tag">${escapeHTML(creator.country||"—")}</span>
+      <span class="stat-note">${escapeHTML(managerName(creator.managerId)||"Nealocat")}</span>
+    </label>
+  `).join(""):'<div class="empty">Nu există creatori pentru această căutare.</div>';
+}
+
+function vortyxSelectAllCreators(){
+  document.querySelectorAll(".creator-allocation-check")
+    .forEach(input=>input.checked=true);
+}
+
+function vortyxClearCreatorSelection(){
+  document.querySelectorAll(".creator-allocation-check")
+    .forEach(input=>input.checked=false);
+}
+
+async function vortyxAssignSelectedCreators(){
+  if(!vortyxIsAdminForCreatorAllocation()){
+    notify("Doar administratorul poate aloca creatorii.");
+    return;
+  }
+
+  const managerId=document.getElementById("allocationManager")?.value||"";
+  const selectedIds=Array.from(
+    document.querySelectorAll(".creator-allocation-check:checked")
+  ).map(input=>input.value);
+
+  if(!selectedIds.length){
+    notify("Selectează cel puțin un creator.");
+    return;
+  }
+
+  if(!managerId){
+    notify("Selectează managerul responsabil.");
+    return;
+  }
+
+  const manager=(state.managers||[]).find(
+    item=>String(item.id)===String(managerId)
+  );
+
+  if(!manager){
+    notify("Managerul selectat nu a fost găsit.");
+    return;
+  }
+
+  if(!window.vortyxSupabase){
+    notify("Conexiunea Supabase nu este disponibilă.");
+    return;
+  }
+
+  const status=document.getElementById("creatorAllocationStatus");
+  if(status)status.textContent="Se salvează alocările în Supabase...";
+
+  try{
+    const {data,error}=await window.vortyxSupabase
+      .from("creators")
+      .update({manager_id:managerId})
+      .in("id",selectedIds)
+      .select("id,manager_id");
+
+    if(error)throw error;
+
+    const savedIds=new Set((data||[]).map(row=>String(row.id)));
+
+    if(!savedIds.size){
+      throw new Error("Supabase nu a confirmat nicio alocare. Verifică permisiunile UPDATE pentru administratori.");
+    }
+
+    state.creators=(state.creators||[]).map(creator=>
+      savedIds.has(String(creator.id))
+        ?{...creator,managerId:managerId,manager_id:managerId}
+        :creator
+    );
+
+    saveState();
+    addActivity(
+      `${savedIds.size} creatori alocați managerului ${manager.name}`
+    );
+
+    vortyxRenderCreatorAllocation();
+    renderAll();
+
+    notify(`${savedIds.size} creatori au fost alocați managerului ${manager.name}.`);
+  }catch(error){
+    console.error("VORTYX creator allocation:",error);
+    if(status)status.textContent="Eroare la salvare: "+error.message;
+    notify("Alocarea nu a fost salvată: "+error.message);
+  }
+}
+
+/* Detaliile managerului folosesc lista oficială de creatori afiliați. */
 function openManagerDetails(id){
-  const manager=state.managers.find(m=>m.id===id);
+  const manager=(state.managers||[]).find(m=>String(m.id)===String(id));
   if(!manager)return;
 
-  const creators=state.creators.filter(c=>c.managerId===id);
+  const creators=vortyxAgencyCreatorsForDisplay().filter(
+    creator=>String(creator.managerId||"")===String(id)
+  );
 
   openModal(`
     <h2>${escapeHTML(manager.name)}</h2>
-    <p class="stat-note">Țară: ${manager.country==="ALL"?"Toate țările":manager.country}</p>
-
+    <p class="stat-note">Țară: ${escapeHTML(manager.country||"—")}</p>
     <div class="section">
       <div class="section-title">Creatori alocați (${creators.length})</div>
       ${
         creators.length
-        ?creators.map(c=>`
+        ?creators.map(creator=>`
           <div style="padding:10px 0;border-bottom:1px solid var(--border)">
-            <strong>${escapeHTML(c.name)}</strong>
-            <span class="tag">${c.country}</span>
+            <strong>${escapeHTML(creator.name)}</strong>
+            <span class="tag">${escapeHTML(creator.country||"—")}</span>
           </div>
         `).join("")
         :'<div class="empty">Nu are creatori alocați.</div>'
       }
     </div>
-
-    <div class="section">
-      <div class="section-title">Alocă un creator</div>
-      <select id="assignCreatorSelect" class="field" style="width:100%">
-        <option value="">Selectează creator</option>
-        ${state.creators.filter(c=>!c.managerId||c.managerId===id).map(c=>`
-          <option value="${c.id}">${escapeHTML(c.name)} · ${c.country}</option>
-        `).join("")}
-      </select>
-      <div style="margin-top:12px">
-        <button class="btn" onclick="assignCreator('${id}')">Alocă creator</button>
-      </div>
-    </div>
-
     <div class="modal-actions">
       <button class="btn secondary" onclick="closeModal()">Închide</button>
     </div>
   `);
 }
 
-function assignCreator(managerId){
-  const creatorId=document.getElementById("assignCreatorSelect").value;
-  const creator=state.creators.find(c=>c.id===creatorId);
+/* Compatibilitate pentru apelurile vechi din interfață. */
+async function assignCreator(managerId){
+  const select=document.getElementById("assignCreatorSelect");
+  if(!select)return;
 
-  if(!creator){
+  const creatorId=select.value;
+  if(!creatorId){
     notify("Selectează un creator.");
     return;
   }
 
-  creator.managerId=managerId;
+  const managerSelect=document.getElementById("allocationManager");
+  if(managerSelect)managerSelect.value=managerId;
 
-  saveState();
-  addActivity(
-    creator.name+" a fost alocat managerului "+managerName(managerId)
+  vortyxRenderCreatorAllocation();
+
+  const checkbox=document.querySelector(
+    `.creator-allocation-check[value="${CSS.escape(String(creatorId))}"]`
   );
 
-  closeModal();
-  renderAll();
-  notify("Alocarea a fost salvată.");
+  if(checkbox)checkbox.checked=true;
+
+  await vortyxAssignSelectedCreators();
 }
 
 
