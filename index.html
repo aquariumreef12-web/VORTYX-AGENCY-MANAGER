@@ -2576,7 +2576,13 @@ let state = {
   managerTargets: [],
   teamMessages: []
 };
-
+// VORTYX GLOBAL AUTH STATE
+var vortyxSession = null;
+var vortyxProfile = null;
+var vortyxAcademyExplicitAdmin = false;
+var vortyxSharedModulesLoaded = false;
+var vortyxCreatorActionsLoaded = false;
+var vortyxCreatorActionsChannel = null;
 const titles = {
   dashboard:["Command Center","Prioritățile agenției într-o singură privire"],
   experience:["VORTYX EXPERIENCE","Niveluri, misiuni, realizări și progres personal"],
@@ -5522,7 +5528,8 @@ function vortyxRenderCreatorAllocation(){
   const panel=document.getElementById("creatorAllocationPanel");
   if(!panel)return;
 
-  if(!vortyxIsAdminForCreatorAllocation()){
+  if(typeof vortyxIsAdminForCreatorAllocation!=="function" ||
+     !vortyxIsAdminForCreatorAllocation()){
     panel.style.display="none";
     return;
   }
@@ -5530,22 +5537,28 @@ function vortyxRenderCreatorAllocation(){
   panel.style.display="block";
 
   const managerSelect=document.getElementById("allocationManager");
-  const currentManager=managerSelect.value;
 
-  managerSelect.innerHTML=
-    '<option value="">Selectează managerul</option>'+
-    (state.managers||[]).map(manager=>
-      `<option value="${escapeHTML(manager.id)}">${escapeHTML(manager.name)}</option>`
-    ).join("");
+  if(managerSelect){
+    const currentManager=managerSelect.value;
 
-  if(currentManager)managerSelect.value=currentManager;
+    managerSelect.innerHTML=
+      '<option value="">Selectează managerul</option>'+
+      (state.managers||[]).map(manager=>
+        `<option value="${escapeHTML(manager.id)}">${escapeHTML(manager.full_name||manager.name||"Manager")}</option>`
+      ).join("");
+
+    if(currentManager)managerSelect.value=currentManager;
+  }
 
   const search=(document.getElementById("allocationSearch")?.value||"")
     .trim().toLowerCase();
 
-  const creators=vortyxAgencyCreatorsForDisplay().filter(creator=>{
-    const name=String(creator.name||"").toLowerCase();
-    const username=String(creator.username||creator.tiktok_username||"").toLowerCase();
+  const allCreators=vortyxAgencyCreatorsForDisplay()||[];
+
+  const creators=allCreators.filter(creator=>{
+    const name=String(creator.full_name||creator.name||"").toLowerCase();
+    const username=String(creator.tiktok_username||creator.username||"").toLowerCase();
+
     return !search||name.includes(search)||username.includes(search);
   });
 
@@ -5556,21 +5569,20 @@ function vortyxRenderCreatorAllocation(){
 
   status.textContent=
     `${creators.length} creatori afișați · `+
-    `${vortyxAgencyCreatorsForDisplay().filter(c=>!c.managerId).length} nealocați`;
+    `${allCreators.filter(c=>!c.managerId&&!c.manager_id).length} nealocați`;
 
   list.innerHTML=creators.length?creators.map(creator=>`
     <label style="display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid var(--border);cursor:pointer">
       <input type="checkbox" class="creator-allocation-check" value="${escapeHTML(creator.id)}">
       <span style="flex:1;min-width:0">
-        <strong>${escapeHTML(creator.name||creator.username||"Creator")}</strong>
-        <span class="stat-note" style="display:block">${escapeHTML(creator.username||"")}</span>
+        <strong>${escapeHTML(creator.full_name||creator.name||creator.tiktok_username||"Creator")}</strong>
+        <span class="stat-note" style="display:block">${escapeHTML(creator.tiktok_username||creator.username||"")}</span>
       </span>
       <span class="tag">${escapeHTML(creator.country||"—")}</span>
-      <span class="stat-note">${escapeHTML(managerName(creator.managerId)||"Nealocat")}</span>
+      <span class="stat-note">${escapeHTML(managerName(creator.managerId||creator.manager_id)||"Nealocat")}</span>
     </label>
   `).join(""):'<div class="empty">Nu există creatori pentru această căutare.</div>';
 }
-
 function vortyxSelectAllCreators(){
   document.querySelectorAll(".creator-allocation-check")
     .forEach(input=>input.checked=true);
