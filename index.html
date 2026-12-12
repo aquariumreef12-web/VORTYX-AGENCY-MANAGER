@@ -5506,9 +5506,11 @@ renderCreators=function(){
 /* ---------- TEAM ASSIGNMENT — SUPABASE ---------- */
 
 function vortyxIsAdminForCreatorAllocation(){
-  const role=String(
-    vortyxProfile?.role ||
-    vortyxProfile?.user_role ||
+  const profile = window.vortyxProfile || {};
+
+  const role = String(
+    profile.role ||
+    profile.user_role ||
     document.body.dataset.vortyxRole ||
     ""
   ).toLowerCase();
