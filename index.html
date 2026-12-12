@@ -4760,17 +4760,11 @@ async function vortyxInitializeAuth(){
 
       
 if(event==="SIGNED_IN" && session){
-  await vortyxLoadProfile(session);
-
-  if(
-    typeof vortyxIsAdminForCreatorAllocation==="function" &&
-    vortyxIsAdminForCreatorAllocation()
-  ){
-    await vortyxLoadManagersFromSupabase();
+  try{
+    await vortyxLoadProfile(session);
+  }catch(error){
+    console.error("VORTYX SIGNED_IN ERROR:",error);
   }
-}
-
- 
 }
 
 async function vortyxLogin(){
