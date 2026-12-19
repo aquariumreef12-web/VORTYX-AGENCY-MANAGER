@@ -2431,6 +2431,350 @@ section,
 
 </style>
 
+<style id="vortyx-dark-elite-tables">
+
+/* TABELE – ASPECT GENERAL */
+table {
+  width: 100%;
+  border-collapse: separate !important;
+  border-spacing: 0 5px !important;
+  color: #e9e1f1 !important;
+}
+
+table thead th {
+  background: #21172e !important;
+  color: #cdb3ee !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: .55px;
+  padding: 14px 12px !important;
+  border-top: 1px solid rgba(177,124,255,.16) !important;
+  border-bottom: 1px solid rgba(177,124,255,.16) !important;
+}
+
+table thead th:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+table thead th:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+table tbody tr {
+  background: rgba(31,23,42,.78) !important;
+  transition: background .2s ease;
+}
+
+table tbody tr:hover {
+  background: rgba(92,59,126,.25) !important;
+}
+
+table tbody td {
+  padding: 13px 12px !important;
+  border-top: 1px solid rgba(177,124,255,.07) !important;
+  border-bottom: 1px solid rgba(177,124,255,.07) !important;
+  color: #e5ddec !important;
+  vertical-align: middle;
+}
+
+table tbody td:first-child {
+  border-left: 1px solid rgba(177,124,255,.07) !important;
+  border-radius: 9px 0 0 9px;
+}
+
+table tbody td:last-child {
+  border-right: 1px solid rgba(177,124,255,.07) !important;
+  border-radius: 0 9px 9px 0;
+}
+
+/* CÂMPURI DE CĂUTARE ȘI FILTRARE */
+input[type="search"],
+input[type="text"],
+select {
+  background: #17111f !important;
+  color: #f2eafa !important;
+  border: 1px solid rgba(177,124,255,.22) !important;
+  border-radius: 9px !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: #a875e8 !important;
+  box-shadow: 0 0 0 3px rgba(151,91,224,.13) !important;
+}
+
+/* STATUSURI */
+.status,
+.badge,
+.tag,
+.status-badge {
+  border-radius: 20px !important;
+  padding: 5px 10px !important;
+  font-size: 11px !important;
+  font-weight: 750 !important;
+}
+
+/* BUTOANE DIN TABELE */
+table button,
+table .btn {
+  border-radius: 8px !important;
+  font-weight: 650;
+  transition: all .2s ease;
+}
+
+table button:hover,
+table .btn:hover {
+  filter: brightness(1.15);
+}
+
+/* CONTAINERE TABELE */
+.table-wrap,
+.table-responsive,
+.table-container {
+  border: 1px solid rgba(177,124,255,.13);
+  border-radius: 13px;
+  background: rgba(17,12,24,.55);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* RESPONSIVE */
+@media (max-width: 760px) {
+  .table-wrap,
+  .table-responsive,
+  .table-container {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 650px;
+  }
+
+  table thead th,
+  table tbody td {
+    white-space: nowrap;
+    padding: 10px !important;
+  }
+}
+
+</style>
+
+<style id="vortyx-dark-elite-team">
+
+/* PROFILURI MANAGERI ȘI AGENȚI */
+.manager-card,
+.agent-card,
+.team-card,
+.profile-card {
+  background: linear-gradient(145deg, #21172e, #120e19) !important;
+  border: 1px solid rgba(177,124,255,.19) !important;
+  border-radius: 17px !important;
+  padding: 18px !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  transition: all .2s ease;
+}
+
+.manager-card:hover,
+.agent-card:hover,
+.team-card:hover,
+.profile-card:hover {
+  border-color: rgba(177,124,255,.43) !important;
+  transform: translateY(-2px);
+}
+
+/* NUME ȘI ROL */
+.manager-card h3,
+.agent-card h3,
+.team-card h3,
+.profile-card h3 {
+  color: #f2e8ff !important;
+  font-weight: 750 !important;
+}
+
+.manager-card .role,
+.agent-card .role,
+.team-card .role,
+.profile-card .role {
+  color: #bda2dc !important;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* STATISTICI DE ECHIPĂ */
+.team-stats,
+.manager-stats,
+.agent-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.team-stats > div,
+.manager-stats > div,
+.agent-stats > div {
+  background: rgba(10,7,15,.55);
+  border: 1px solid rgba(177,124,255,.13);
+  border-radius: 11px;
+  padding: 12px;
+}
+
+/* OBIECTIVE ȘI PROGRES */
+.progress,
+.progress-bar,
+.goal-progress {
+  background: rgba(255,255,255,.09) !important;
+  border-radius: 20px !important;
+  overflow: hidden;
+}
+
+.progress-bar,
+.goal-progress > div {
+  background: linear-gradient(90deg, #7040aa, #bd8cff) !important;
+  border-radius: 20px !important;
+}
+
+/* AVATARURI */
+.manager-card img,
+.agent-card img,
+.team-card img,
+.profile-card img {
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(177,124,255,.45);
+}
+
+/* BUTOANE DE ACȚIUNE */
+.manager-card button,
+.agent-card button,
+.team-card button,
+.profile-card button {
+  border-radius: 9px !important;
+}
+
+/* MOBILE */
+@media (max-width: 760px) {
+  .manager-card,
+  .agent-card,
+  .team-card,
+  .profile-card {
+    padding: 14px !important;
+  }
+
+  .team-stats,
+  .manager-stats,
+  .agent-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+</style>
+
+<style id="vortyx-dark-elite-final-modules">
+
+/* ACADEMY */
+.academy-card,
+.course-card,
+.lesson-card {
+  background: linear-gradient(145deg, #21172e, #130f1b) !important;
+  border: 1px solid rgba(177,124,255,.20) !important;
+  border-radius: 16px !important;
+  padding: 18px !important;
+  transition: .2s ease;
+}
+
+.academy-card:hover,
+.course-card:hover,
+.lesson-card:hover {
+  border-color: rgba(177,124,255,.48) !important;
+  transform: translateY(-2px);
+}
+
+/* NOTIFICĂRI */
+.notification,
+.notification-item,
+.alert-card {
+  background: #1b1425 !important;
+  border: 1px solid rgba(177,124,255,.17) !important;
+  border-radius: 12px !important;
+  padding: 13px !important;
+  margin-bottom: 9px;
+}
+
+/* ALERTE DE RISC */
+.risk-alert,
+.alert-danger {
+  border-left: 3px solid #d56b78 !important;
+  background: rgba(115,37,53,.15) !important;
+}
+
+.alert-warning {
+  border-left: 3px solid #d6a64d !important;
+  background: rgba(130,91,28,.15) !important;
+}
+
+.alert-success {
+  border-left: 3px solid #55b88a !important;
+  background: rgba(35,110,75,.15) !important;
+}
+
+/* ACTIVITY FEED */
+.activity-item,
+.activity-feed-item {
+  border-bottom: 1px solid rgba(177,124,255,.12) !important;
+  padding: 12px 8px !important;
+}
+
+.activity-item:last-child,
+.activity-feed-item:last-child {
+  border-bottom: 0 !important;
+}
+
+/* MISIUNI ȘI REALIZĂRI */
+.mission-card,
+.achievement-card,
+.level-card {
+  background: linear-gradient(145deg, #241832, #130f1b) !important;
+  border: 1px solid rgba(177,124,255,.18) !important;
+  border-radius: 14px !important;
+  padding: 15px !important;
+}
+
+/* MENIURI ȘI MODALE */
+.dropdown-menu,
+.modal-content,
+.popover,
+[role="dialog"] {
+  background: #17111f !important;
+  color: #eee5f7 !important;
+  border: 1px solid rgba(177,124,255,.22) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 15px 40px rgba(0,0,0,.4);
+}
+
+/* SEPARATOR */
+hr {
+  border-color: rgba(177,124,255,.13) !important;
+}
+
+/* MOBILE */
+@media (max-width: 760px) {
+  .academy-card,
+  .course-card,
+  .lesson-card,
+  .mission-card,
+  .achievement-card,
+  .level-card {
+    padding: 13px !important;
+  }
+}
+
+</style>
+
 </head>
 <body>
 <div class="app">
