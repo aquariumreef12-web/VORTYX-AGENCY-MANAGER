@@ -6896,53 +6896,237 @@ function vortyxRecruitmentManagerRows(){
   if(["agent","manager"].includes(role)){const name=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Manager";if(!known.has(vortyxNormalizeAgentName(name)))rows.push({id:String(vortyxSession?.user?.id||name),name,source:null});}
   return rows;
 }
-function vortyxRecruitmentWeekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()||7)+1);return d;}
-function renderRecruitmentManagerTools(){
-  const host=document.getElementById("recruitmentManagerTools");if(!host)return;
-  const role=String(document.body.dataset.vortyxRole||"").toLowerCase(),isAdmin=["admin","administrator","owner"].includes(role),isManager=role==="manager";
-  let managers=vortyxRecruitmentManagerRows();
-  if(isManager||role==="agent"){
-    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-    managers=managers.filter(m=>String(m.id)===String(vortyxSession?.user?.id)||identity.has(vortyxNormalizeAgentName(m.name)));
+/* =====================================================
+   VORTYX RECRUITMENT — ALOCARE FĂRĂ LIMITĂ ZILNICĂ
+   Nu există plafon de alocări pe zi.
+   Păstrează istoricul și separarea față de Backstage.
+===================================================== */
+
+function renderRecruitmentManagerTools() {
+  const host = document.getElementById("recruitmentManagerTools");
+  if (!host) return;
+
+  const role = String(document.body.dataset.vortyxRole || "").toLowerCase();
+  const isAdmin = ["admin", "administrator", "owner"].includes(role);
+  const isManager = role === "manager";
+
+  let managers = vortyxRecruitmentManagerRows();
+
+  if (isManager || role === "agent") {
+    const identity = new Set([
+      vortyxProfile?.full_name,
+      vortyxProfile?.name,
+      vortyxProfile?.username,
+      vortyxSession?.user?.email?.split("@")[0]
+    ].filter(Boolean).map(vortyxNormalizeAgentName));
+
+    managers = managers.filter(m =>
+      String(m.id) === String(vortyxSession?.user?.id) ||
+      identity.has(vortyxNormalizeAgentName(m.name))
+    );
   }
-  const today=vortyxLocalDateKey(),weekStart=vortyxRecruitmentWeekStart();
-  host.innerHTML='<div class="section-head"><div><div class="section-title">Cote și activitate de recrutare</div><div class="stat-note">Contactări înregistrate azi și începând de luni</div></div></div>'+ (managers.length?managers.map(manager=>{
-    const quota=(state.recruitmentTargets||[]).find(x=>String(x.managerId)===String(manager.id));
-    const daily=(state.recruitment||[]).filter(x=>x.contactedAt&&vortyxLocalDateKey(x.contactedAt)===today&&(String(x.contactedById||"")===String(manager.id)||vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name))).length;
-    const weekly=(state.recruitment||[]).filter(x=>x.contactedAt&&new Date(x.contactedAt)>=weekStart&&(String(x.contactedById||"")===String(manager.id)||vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name))).length;
-    const assignedToday=(state.recruitmentAssignments||[]).filter(x=>String(x.managerId)===String(manager.id)&&x.assignedDate===today).length;
-    const target=Number(quota?.dailyTarget)||0,canAllocate=isAdmin||isManager;
-    const progress=target?Math.min(100,Math.round(daily/target*100)):0;
-    return '<div class="card" style="margin:8px 0"><div class="section-head"><div><strong>'+escapeHTML(manager.name)+'</strong><div class="stat-note">Azi: '+daily+(target?' / '+target:' contacte')+' · Săptămâna: '+weekly+' contactări · Alocate azi: '+assignedToday+'</div></div><span class="tag '+(target&&daily>=target?'healthy':'')+'">'+(target?progress+'% din cotă':'Fără cotă')+'</span></div>'+(canAllocate?'<div class="toolbar"><input id="recruitmentQuota_'+escapeHTML(manager.id)+'" class="field" type="number" min="1" max="100" placeholder="Contacte pe zi" value="'+(target||'')+'"><button class="btn secondary" onclick="vortyxAllocateRecruitmentQuota(\''+escapeHTML(manager.id)+'\')">Setează cota și alocă</button></div>':'')+'<div class="progress"><span style="width:'+progress+'%"></span></div></div>';
-  }).join(""):'<div class="empty">Nu există manageri sau agenți de recrutat configurați.</div>');
-}
-async function vortyxAllocateRecruitmentQuota(managerId){
-  const role=String(document.body.dataset.vortyxRole||"").toLowerCase(),isAdmin=["admin","administrator","owner"].includes(role),manager=state.managers.find(m=>String(m.id)===String(managerId));
-  if(!isAdmin&&role!=="manager"){notify("Doar administratorul sau managerul poate seta cotele.");return;}
-  if(role==="manager"){
-    const own=vortyxRecruitmentManagerRows().some(m=>String(m.id)===String(managerId));if(!own){notify("Poți seta cota doar pentru portofoliul tău.");return;}
-  }
-  const managerNameValue=manager?.name||vortyxRecruitmentManagerRows().find(m=>String(m.id)===String(managerId))?.name||"Manager";
-  const rawTarget=Number(document.getElementById("recruitmentQuota_"+managerId)?.value);if(!Number.isFinite(rawTarget)||rawTarget<1){notify("Introdu numărul de persoane de contactat zilnic.");return;}const target=Math.min(100,Math.floor(rawTarget));
-  const today=vortyxLocalDateKey();if(!Array.isArray(state.recruitmentTargets))state.recruitmentTargets=[];
-  let quota=state.recruitmentTargets.find(x=>String(x.managerId)===String(managerId));if(!quota){quota={id:String(managerId),managerId:String(managerId)};state.recruitmentTargets.push(quota);}
-  quota.managerName=managerNameValue;quota.dailyTarget=target;quota.updatedAt=new Date().toISOString();quota.updatedBy=vortyxSession?.user?.id||"";
-  const todays=(state.recruitmentAssignments||[]).filter(x=>String(x.managerId)===String(managerId)&&x.assignedDate===today);
-  const openAssigned=(state.recruitment||[]).filter(x=>String(x.managerId||"")===String(managerId)&&!x.contactedAt&&!(["Înscris","Refuzat"].includes(x.stage)));
-  const slots=Math.max(0,target-Math.max(todays.length,openAssigned.length));
-  const todayIds=new Set(todays.map(x=>String(x.leadId)));
-  const eligible=vortyxRecruitmentLeadsForDisplay().filter(x=>!x.contactedAt&&!(["Înscris","Refuzat","În discuție"].includes(x.stage))&&(!x.managerId||String(x.managerId)===String(managerId))&&!todayIds.has(String(x.id))).slice(0,slots);
-  if(!Array.isArray(state.recruitmentAssignments))state.recruitmentAssignments=[];
-  for(const lead of eligible){
-    lead.managerId=String(managerId);lead.managerName=managerNameValue;
-    const existing=state.recruitmentAssignments.find(x=>String(x.leadId)===String(lead.id)&&x.assignedDate===today);
-    if(!existing)state.recruitmentAssignments.push({id:crypto.randomUUID(),leadId:String(lead.id),managerId:String(managerId),managerName:managerNameValue,assignedDate:today,assignedBy:vortyxSession?.user?.id||"",updatedAt:new Date().toISOString()});
-  }
-  saveState();vortyxAudit("Cotă Recruitment actualizată","manager",managerId,managerNameValue,target+" contacte/zi · "+eligible.length+" prospecte alocate");
-  try{for(const lead of eligible)await vortyxSaveRecruitmentLead(lead);}catch(error){notify("Cota s-a salvat local, dar o alocare nu s-a sincronizat: "+error.message);}
-  renderRecruitmentManagerTools();renderRecruitment();notify("Cotă setată: "+target+" pe zi. Prospecte noi alocate: "+eligible.length+".");
+
+  const allLeads = vortyxRecruitmentLeadsForDisplay();
+
+  const available = allLeads.filter(lead =>
+    !lead.managerId &&
+    !lead.contactedAt &&
+    !["Înscris", "Refuzat", "În discuție"].includes(lead.stage)
+  ).length;
+
+  host.innerHTML = `
+    <div class="section-head">
+      <div>
+        <div class="section-title">Alocare Recruitment</div>
+        <div class="stat-note">
+          Fără plafon zilnic. Alocarea continuă atât timp cât există prospecte disponibile.
+        </div>
+      </div>
+      <span class="tag healthy">${available} disponibili</span>
+    </div>
+
+    ${
+      managers.length
+        ? managers.map(manager => {
+            const assigned = allLeads.filter(lead =>
+              String(lead.managerId || "") === String(manager.id)
+            ).length;
+
+            const contacted = allLeads.filter(lead =>
+              String(lead.contactedById || "") === String(manager.id) ||
+              vortyxNormalizeAgentName(lead.contactedByName) ===
+              vortyxNormalizeAgentName(manager.name)
+            ).length;
+
+            const canAllocate = isAdmin || isManager;
+
+            return `
+              <div class="card" style="margin:8px 0">
+                <div class="section-head">
+                  <div>
+                    <strong>${escapeHTML(manager.name)}</strong>
+                    <div class="stat-note">
+                      Alocați: ${assigned}
+                      · Contactări: ${contacted}
+                    </div>
+                  </div>
+                  <span class="tag">${assigned} prospecte</span>
+                </div>
+
+                ${
+                  canAllocate
+                    ? `
+                      <button
+                        class="btn"
+                        type="button"
+                        onclick="vortyxAllocateRecruitmentLeads('${escapeHTML(manager.id)}')">
+                        Alocă toți prospectele disponibili
+                      </button>
+                    `
+                    : ""
+                }
+              </div>
+            `;
+          }).join("")
+        : `<div class="empty">Nu există manageri sau agenți configurați.</div>`
+    }
+  `;
 }
 
+
+async function vortyxAllocateRecruitmentLeads(managerId) {
+  const role = String(document.body.dataset.vortyxRole || "").toLowerCase();
+  const isAdmin = ["admin", "administrator", "owner"].includes(role);
+  const isManager = role === "manager";
+
+  if (!isAdmin && !isManager) {
+    notify("Nu ai permisiunea de a efectua alocări.");
+    return;
+  }
+
+  const managerRow = vortyxRecruitmentManagerRows().find(
+    item => String(item.id) === String(managerId)
+  );
+
+  if (!managerRow) {
+    notify("Nu am găsit destinatarul alocării.");
+    return;
+  }
+
+  if (isManager) {
+    const ownRows = vortyxRecruitmentManagerRows().filter(item => {
+      const identity = new Set([
+        vortyxProfile?.full_name,
+        vortyxProfile?.name,
+        vortyxProfile?.username,
+        vortyxSession?.user?.email?.split("@")[0]
+      ].filter(Boolean).map(vortyxNormalizeAgentName));
+
+      return (
+        String(item.id) === String(vortyxSession?.user?.id) ||
+        identity.has(vortyxNormalizeAgentName(item.name))
+      );
+    });
+
+    if (!ownRows.some(item => String(item.id) === String(managerId))) {
+      notify("Poți aloca doar în propriul portofoliu.");
+      return;
+    }
+  }
+
+  const managerNameValue = managerRow.name || "Manager";
+  const available = vortyxRecruitmentLeadsForDisplay().filter(lead =>
+    !lead.managerId &&
+    !lead.contactedAt &&
+    !["Înscris", "Refuzat", "În discuție"].includes(lead.stage)
+  );
+
+  if (!available.length) {
+    notify("Nu există prospecte disponibile pentru alocare.");
+    return;
+  }
+
+  if (!Array.isArray(state.recruitmentAssignments)) {
+    state.recruitmentAssignments = [];
+  }
+
+  const assignedAt = new Date().toISOString();
+  const assignedDate = vortyxLocalDateKey();
+
+  let successful = 0;
+  let failed = 0;
+
+  for (const lead of available) {
+    const previousManagerId = lead.managerId;
+
+    lead.managerId = String(managerId);
+    lead.managerName = managerNameValue;
+
+    const existingAssignment = state.recruitmentAssignments.find(item =>
+      String(item.leadId) === String(lead.id) &&
+      String(item.managerId) === String(managerId)
+    );
+
+    if (!existingAssignment) {
+      state.recruitmentAssignments.push({
+        id: crypto.randomUUID(),
+        leadId: String(lead.id),
+        managerId: String(managerId),
+        managerName: managerNameValue,
+        assignedDate,
+        assignedAt,
+        assignedBy: vortyxSession?.user?.id || "",
+        updatedAt: assignedAt
+      });
+    }
+
+    try {
+      await vortyxSaveRecruitmentLead(lead);
+      successful++;
+    } catch (error) {
+      lead.managerId = previousManagerId || "";
+      lead.managerName = previousManagerId
+        ? lead.managerName
+        : "";
+
+      failed++;
+      console.error("VORTYX Recruitment allocation error:", lead.id, error);
+    }
+  }
+
+  saveState();
+
+  if (typeof vortyxAudit === "function") {
+    vortyxAudit(
+      "Alocare Recruitment fără plafon zilnic",
+      "manager",
+      managerId,
+      managerNameValue,
+      successful + " prospecte alocate"
+    );
+  }
+
+  renderRecruitmentManagerTools();
+  renderRecruitment();
+
+  if (failed) {
+    notify(
+      successful + " alocate. " +
+      failed + " nu au putut fi sincronizate în Supabase."
+    );
+  } else {
+    notify(
+      "Alocare finalizată: " + successful +
+      " prospecte pentru " + managerNameValue + "."
+    );
+  }
+}
+
+
+/* Compatibilitate cu apelurile vechi din interfață. */
+async function vortyxAllocateRecruitmentQuota(managerId) {
+  return vortyxAllocateRecruitmentLeads(managerId);
+}
 
 function advanceRecruitment(id){
   const item=state.recruitment.find(x=>x.id===id);
