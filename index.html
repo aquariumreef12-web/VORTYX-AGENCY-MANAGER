@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b0912">
-<title>VORTYX AGENCY</title>
+<title>VORTYX AGENCY · Command Center</title>
 
 <style>
 :root{
@@ -1722,1059 +1722,6 @@ body.vortyx-sidebar-collapsed .vortyx-sidebar-collapse{float:none;display:block;
 @media(max-width:620px){#module-agent-home .agent-premium-grid{grid-template-columns:1fr}#module-agent-home .agent-premium-card{min-height:unset;padding:14px!important}#module-agent-home .agent-welcome{display:block!important}#module-agent-home .agent-welcome-actions{flex-wrap:wrap;margin-top:13px}#module-agent-home .agent-goal-foot{flex-direction:column}#module-agent-home .agent-top-row{grid-template-columns:21px 34px minmax(0,1fr) auto}}
 </style>
 
-<style id="vortyx-dark-elite-global">
-/* =========================================
-   VORTYX AGENCY — DARK ELITE GLOBAL DESIGN
-   GLOBAL VISUAL LAYER — SAFE CSS OVERRIDE
-========================================= */
-
-:root {
-  --bg: #090810;
-  --panel: #12101b;
-  --panel2: #191526;
-  --purple: #7541d8;
-  --purple2: #ae83ff;
-  --gold: #d9b66b;
-  --text: #f7f4fc;
-  --muted: #a59bb5;
-  --border: rgba(177,145,235,.16);
-  --radius: 16px;
-}
-
-/* GLOBAL BACKGROUND */
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  background:
-    radial-gradient(ellipse at 75% -15%, rgba(116,65,216,.17), transparent 42%),
-    radial-gradient(ellipse at 5% 55%, rgba(90,47,155,.08), transparent 38%),
-    #090810 !important;
-  color: var(--text);
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-.app {
-  background: transparent;
-}
-
-/* SIDEBAR */
-
-.sidebar {
-  background: linear-gradient(180deg,#151020 0%,#0b0911 100%) !important;
-  border-right: 1px solid rgba(174,131,255,.17) !important;
-  box-shadow: 14px 0 42px rgba(0,0,0,.24);
-  padding: 22px 14px !important;
-}
-
-.brand {
-  border-bottom: 1px solid var(--border) !important;
-  padding-bottom: 22px !important;
-}
-
-.brand-sub {
-  color: var(--gold) !important;
-  letter-spacing: 5px;
-}
-
-.nav-label {
-  color: #8e80a5 !important;
-  font-size: 9px !important;
-  letter-spacing: 2px !important;
-  font-weight: 800;
-}
-
-.nav-btn {
-  border: 1px solid transparent !important;
-  border-radius: 12px !important;
-  min-height: 44px;
-  margin: 4px 0 !important;
-  color: #c9c1d5 !important;
-  transition: background .2s, border-color .2s, transform .2s;
-}
-
-.nav-btn:hover {
-  background: rgba(126,75,218,.13) !important;
-  border-color: rgba(174,131,255,.18) !important;
-  transform: translateX(2px);
-  color: white !important;
-}
-
-.nav-btn.active {
-  background: linear-gradient(100deg,rgba(112,53,210,.48),rgba(112,53,210,.08)) !important;
-  border-color: rgba(190,157,255,.28) !important;
-  box-shadow: inset 3px 0 var(--purple2), 0 7px 22px rgba(90,40,170,.15);
-  color: #fff !important;
-}
-
-.nav-icon {
-  color: #c9a9ff !important;
-}
-
-/* MAIN CONTENT */
-
-.main {
-  padding: 27px 32px 55px !important;
-}
-
-.content {
-  max-width: 1650px;
-  margin: 0 auto;
-}
-
-.topbar {
-  border-bottom: 1px solid var(--border) !important;
-  padding-bottom: 19px !important;
-  margin-bottom: 23px !important;
-}
-
-.page-title {
-  color: #fff;
-  font-weight: 850 !important;
-  letter-spacing: -.7px;
-}
-
-.page-sub {
-  color: var(--muted) !important;
-}
-
-/* CARDS */
-
-.card,
-.section {
-  background: linear-gradient(145deg,#191526,#100e18) !important;
-  border: 1px solid var(--border) !important;
-  border-radius: 16px !important;
-  box-shadow: 0 10px 32px rgba(0,0,0,.19) !important;
-}
-
-.card {
-  transition: border-color .2s, transform .2s, box-shadow .2s;
-}
-
-.card:hover {
-  border-color: rgba(174,131,255,.3) !important;
-}
-
-.section {
-  padding: 20px !important;
-}
-
-.section-title {
-  color: #f5efff !important;
-  font-weight: 800 !important;
-  letter-spacing: -.2px;
-}
-
-.section-head {
-  margin-bottom: 15px;
-}
-
-/* DASHBOARD */
-
-#module-dashboard {
-  gap: 16px !important;
-}
-
-#module-dashboard > .command-welcome {
-  border: 1px solid rgba(217,182,107,.32) !important;
-  border-radius: 20px !important;
-  background:
-    radial-gradient(ellipse at 85% 20%,rgba(131,78,221,.34),transparent 42%),
-    linear-gradient(115deg,#1d142c,#100d19 65%,#21152f) !important;
-  box-shadow: 0 18px 48px rgba(0,0,0,.3) !important;
-}
-
-#module-dashboard .grid > .card {
-  background:
-    radial-gradient(circle at 100% 0%,rgba(130,79,220,.15),transparent 48%),
-    linear-gradient(145deg,#1c1729,#110f19) !important;
-  border: 1px solid rgba(174,131,255,.18) !important;
-  border-radius: 16px !important;
-  min-height: 112px;
-}
-
-#module-dashboard .stat-label {
-  color: #aaa0bb !important;
-  letter-spacing: 1px;
-}
-
-#module-dashboard .stat-value {
-  color: #fff !important;
-  font-weight: 900 !important;
-}
-
-/* BUTTONS */
-
-.btn,
-button.btn {
-  border-radius: 11px !important;
-  font-weight: 750 !important;
-  transition: transform .18s, filter .18s, box-shadow .18s;
-}
-
-.btn:not(.secondary):not(.gold-btn) {
-  background: linear-gradient(110deg,#6930c6,#9154e8) !important;
-  border: 1px solid rgba(201,170,255,.22) !important;
-  box-shadow: 0 6px 19px rgba(104,48,195,.2);
-  color: white !important;
-}
-
-.btn:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-}
-
-.btn.secondary {
-  background: #211a2e !important;
-  border: 1px solid rgba(174,131,255,.2) !important;
-  color: #e8ddfa !important;
-}
-
-.btn.gold-btn {
-  background: linear-gradient(110deg,#b78c3f,#e2c47e) !important;
-  color: #17110a !important;
-  border: 1px solid rgba(255,226,164,.3) !important;
-}
-
-/* TABLES */
-
-.table-wrap {
-  border: 1px solid var(--border) !important;
-  border-radius: 13px !important;
-  overflow-x: auto;
-  background: #100e17;
-}
-
-table {
-  border-collapse: separate !important;
-  border-spacing: 0;
-  width: 100%;
-}
-
-th {
-  background: #211a30 !important;
-  color: #ddcafa !important;
-  font-size: 10px !important;
-  letter-spacing: .7px;
-  text-transform: uppercase;
-  padding: 13px 12px !important;
-}
-
-td {
-  color: #e6e0ed !important;
-  border-color: rgba(174,131,255,.09) !important;
-  padding: 12px !important;
-}
-
-tbody tr:hover {
-  background: rgba(126,75,218,.075) !important;
-}
-
-/* FORMS */
-
-input,
-select,
-textarea,
-.field {
-  background: #100d18 !important;
-  color: #f8f4ff !important;
-  border: 1px solid rgba(174,131,255,.22) !important;
-  border-radius: 10px !important;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  outline: 2px solid rgba(174,131,255,.2) !important;
-  border-color: #a77af0 !important;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #82778f !important;
-}
-
-/* TAGS AND STATUS */
-
-.tag {
-  border-radius: 30px !important;
-  background: rgba(126,75,218,.13) !important;
-  border: 1px solid rgba(174,131,255,.2) !important;
-  color: #dfcaff !important;
-}
-
-.progress {
-  background: #292039 !important;
-  border-radius: 30px !important;
-  overflow: hidden;
-}
-
-.progress span {
-  background: linear-gradient(90deg,#7134d1,#bd91ff) !important;
-}
-
-/* QUICK ACTIONS */
-
-.quick {
-  border-radius: 14px !important;
-  border: 1px solid rgba(174,131,255,.16) !important;
-  background: linear-gradient(145deg,#20182e,#110e1a) !important;
-  transition: transform .2s, border-color .2s;
-}
-
-.quick:hover {
-  transform: translateY(-3px);
-  border-color: rgba(217,182,107,.4) !important;
-}
-
-/* SCROLLBAR */
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #594078 #100d18;
-}
-
-*::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-*::-webkit-scrollbar-track {
-  background: #100d18;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: #594078;
-  border-radius: 20px;
-}
-
-/* MOBILE */
-
-@media(max-width:950px) {
-  .main {
-    padding: 20px !important;
-  }
-}
-
-@media(max-width:650px) {
-  .main {
-    padding: 13px 13px 95px !important;
-  }
-
-  .topbar {
-    margin-bottom: 14px !important;
-  }
-
-  .page-title {
-    font-size: 20px !important;
-  }
-
-  .section {
-    padding: 14px !important;
-    border-radius: 14px !important;
-  }
-
-  #module-dashboard > .grid {
-    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-    gap: 9px !important;
-  }
-
-  #module-dashboard .grid > .card {
-    min-height: 92px;
-    padding: 12px !important;
-  }
-
-  .table-wrap {
-    max-width: 100%;
-  }
-
-  .btn {
-    max-width: 100%;
-  }
-}
-</style>
-
-<style id="vortyx-dark-elite-modules">
-/* VORTYX — Recruitment, Creators, Managers, Agents */
-
-/* Panouri și secțiuni */
-.card,
-.section,
-.panel,
-.module-card {
-  background: linear-gradient(145deg, #171322 0%, #100d18 100%) !important;
-  border: 1px solid rgba(164, 112, 255, .18) !important;
-  border-radius: 17px !important;
-  box-shadow: 0 10px 30px rgba(0,0,0,.18);
-}
-
-.card:hover,
-.module-card:hover {
-  border-color: rgba(177,124,255,.38) !important;
-  box-shadow: 0 14px 34px rgba(0,0,0,.25);
-}
-
-/* Titluri și texte */
-.page-title,
-.section-title,
-.card-title {
-  color: #f7f2ff !important;
-  letter-spacing: -.3px;
-}
-
-.page-sub,
-.muted,
-.text-muted {
-  color: #a99dbb !important;
-}
-
-/* Tabele */
-.table-wrap {
-  background: #100d18 !important;
-  border: 1px solid rgba(177,124,255,.16);
-  border-radius: 14px;
-  overflow-x: auto;
-}
-
-table {
-  border-collapse: separate !important;
-  border-spacing: 0 !important;
-  width: 100%;
-}
-
-table thead th {
-  background: #21182f !important;
-  color: #c9aaff !important;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .65px;
-  text-transform: uppercase;
-  padding: 14px 13px !important;
-  border-bottom: 1px solid rgba(177,124,255,.22) !important;
-}
-
-table tbody td {
-  color: #e9e1f3 !important;
-  padding: 13px !important;
-  border-bottom: 1px solid rgba(255,255,255,.055) !important;
-}
-
-table tbody tr {
-  background: rgba(255,255,255,.012);
-  transition: background .18s ease;
-}
-
-table tbody tr:hover {
-  background: rgba(137,83,220,.10) !important;
-}
-
-/* Câmpuri și filtre */
-input:not([type="checkbox"]):not([type="radio"]),
-select,
-textarea {
-  background: #100d18 !important;
-  color: #f7f2ff !important;
-  border: 1px solid rgba(177,124,255,.23) !important;
-  border-radius: 10px !important;
-  min-height: 40px;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none !important;
-  border-color: #9c64f5 !important;
-  box-shadow: 0 0 0 3px rgba(156,100,245,.13) !important;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #81758f !important;
-}
-
-/* Butoane */
-button,
-.btn {
-  transition: transform .18s ease, box-shadow .18s ease,
-              border-color .18s ease;
-}
-
-button:hover,
-.btn:hover {
-  transform: translateY(-1px);
-}
-
-/* Etichete și statusuri */
-.tag,
-.badge,
-.status-badge {
-  border-radius: 999px !important;
-  font-weight: 700;
-  letter-spacing: .15px;
-}
-
-/* Progres și indicatori */
-.progress,
-.progress-bar {
-  border-radius: 999px !important;
-  overflow: hidden;
-}
-
-.progress-bar {
-  background: linear-gradient(90deg, #7136c9, #b58aff) !important;
-}
-
-/* Imagini de profil */
-.avatar,
-.profile-avatar,
-.creator-avatar {
-  border: 2px solid rgba(177,124,255,.45);
-  box-shadow: 0 0 14px rgba(137,83,220,.13);
-}
-
-/* Panouri cu statistici */
-.stat-card,
-.kpi-card {
-  background: linear-gradient(145deg, #21172e, #130f1b) !important;
-  border: 1px solid rgba(177,124,255,.19) !important;
-  border-radius: 15px !important;
-}
-
-/* Responsive */
-@media (max-width: 760px) {
-  .card,
-  .section,
-  .panel,
-  .module-card {
-    border-radius: 13px !important;
-  }
-
-  .table-wrap {
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  table {
-    min-width: 620px;
-  }
-
-  table thead th,
-  table tbody td {
-    padding: 10px !important;
-  }
-
-  input:not([type="checkbox"]):not([type="radio"]),
-  select,
-  textarea {
-    max-width: 100%;
-  }
-}
-</style>
-
-<style id="vortyx-dark-elite-dashboard">
-
-/* SIDEBAR – MENIU LATERAL */
-#sidebar,
-.sidebar,
-aside.sidebar {
-  background: linear-gradient(180deg, #100c17 0%, #09070e 100%) !important;
-  border-right: 1px solid rgba(177,124,255,.16) !important;
-  box-shadow: 8px 0 30px rgba(0,0,0,.22);
-}
-
-#sidebar a,
-.sidebar a,
-.sidebar button,
-aside.sidebar a {
-  border-radius: 10px !important;
-  transition: all .2s ease;
-}
-
-#sidebar a:hover,
-.sidebar a:hover,
-.sidebar button:hover,
-aside.sidebar a:hover {
-  background: rgba(151,91,224,.13) !important;
-  color: #d9baff !important;
-  transform: translateX(3px);
-}
-
-#sidebar .active,
-.sidebar .active,
-#sidebar a.active,
-.sidebar a.active {
-  background: linear-gradient(
-    100deg,
-    rgba(133,75,204,.28),
-    rgba(133,75,204,.08)
-  ) !important;
-  border-left: 3px solid #b17cff !important;
-  color: #ffffff !important;
-}
-
-/* ZONA PRINCIPALA */
-main,
-.main-content,
-#mainContent,
-.content-area {
-  background:
-    radial-gradient(
-      ellipse at top right,
-      rgba(103,56,157,.10),
-      transparent 42%
-    ),
-    #0d0a12 !important;
-}
-
-/* TITLURI */
-h1,
-.page-title,
-.dashboard-title {
-  color: #f5efff !important;
-  letter-spacing: -.4px;
-  font-weight: 750 !important;
-}
-
-h2,
-h3,
-.section-title {
-  color: #e7d8fa !important;
-}
-
-/* CARDURI DASHBOARD */
-.dashboard .card,
-.dashboard-card,
-.stat-card,
-.kpi-card,
-.metric-card {
-  background: linear-gradient(145deg, #21172e, #130f1b) !important;
-  border: 1px solid rgba(177,124,255,.19) !important;
-  border-radius: 17px !important;
-  box-shadow: 0 8px 25px rgba(0,0,0,.20);
-  transition: transform .2s ease, border-color .2s ease;
-}
-
-.dashboard .card:hover,
-.dashboard-card:hover,
-.stat-card:hover,
-.kpi-card:hover,
-.metric-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(177,124,255,.42) !important;
-}
-
-/* VALORI STATISTICE */
-.stat-card strong,
-.kpi-card strong,
-.metric-card strong {
-  color: #ffffff !important;
-  font-size: 1.65rem;
-  font-weight: 800;
-}
-
-.stat-card small,
-.kpi-card small,
-.metric-card small {
-  color: #a99bb9 !important;
-}
-
-/* BUTOANE PRINCIPALE */
-.btn-primary,
-button.primary,
-button[type="submit"] {
-  background: linear-gradient(135deg, #8950ce, #6335a0) !important;
-  border: 1px solid rgba(205,170,255,.25) !important;
-  color: #ffffff !important;
-  border-radius: 10px !important;
-  font-weight: 700;
-  box-shadow: 0 5px 16px rgba(112,60,177,.20);
-  transition: all .2s ease;
-}
-
-.btn-primary:hover,
-button.primary:hover,
-button[type="submit"]:hover {
-  filter: brightness(1.13);
-  transform: translateY(-1px);
-}
-
-/* SECTIUNI */
-section,
-.panel,
-.module-card {
-  border-color: rgba(177,124,255,.14);
-}
-
-/* MOBILE */
-@media (max-width: 760px) {
-  main,
-  .main-content,
-  #mainContent,
-  .content-area {
-    padding-left: 12px !important;
-    padding-right: 12px !important;
-  }
-
-  .dashboard .card,
-  .dashboard-card,
-  .stat-card,
-  .kpi-card,
-  .metric-card {
-    border-radius: 14px !important;
-  }
-}
-
-</style>
-
-<style id="vortyx-dark-elite-tables">
-
-/* TABELE – ASPECT GENERAL */
-table {
-  width: 100%;
-  border-collapse: separate !important;
-  border-spacing: 0 5px !important;
-  color: #e9e1f1 !important;
-}
-
-table thead th {
-  background: #21172e !important;
-  color: #cdb3ee !important;
-  font-size: 11px !important;
-  font-weight: 800 !important;
-  text-transform: uppercase;
-  letter-spacing: .55px;
-  padding: 14px 12px !important;
-  border-top: 1px solid rgba(177,124,255,.16) !important;
-  border-bottom: 1px solid rgba(177,124,255,.16) !important;
-}
-
-table thead th:first-child {
-  border-radius: 10px 0 0 10px;
-}
-
-table thead th:last-child {
-  border-radius: 0 10px 10px 0;
-}
-
-table tbody tr {
-  background: rgba(31,23,42,.78) !important;
-  transition: background .2s ease;
-}
-
-table tbody tr:hover {
-  background: rgba(92,59,126,.25) !important;
-}
-
-table tbody td {
-  padding: 13px 12px !important;
-  border-top: 1px solid rgba(177,124,255,.07) !important;
-  border-bottom: 1px solid rgba(177,124,255,.07) !important;
-  color: #e5ddec !important;
-  vertical-align: middle;
-}
-
-table tbody td:first-child {
-  border-left: 1px solid rgba(177,124,255,.07) !important;
-  border-radius: 9px 0 0 9px;
-}
-
-table tbody td:last-child {
-  border-right: 1px solid rgba(177,124,255,.07) !important;
-  border-radius: 0 9px 9px 0;
-}
-
-/* CÂMPURI DE CĂUTARE ȘI FILTRARE */
-input[type="search"],
-input[type="text"],
-select {
-  background: #17111f !important;
-  color: #f2eafa !important;
-  border: 1px solid rgba(177,124,255,.22) !important;
-  border-radius: 9px !important;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none !important;
-  border-color: #a875e8 !important;
-  box-shadow: 0 0 0 3px rgba(151,91,224,.13) !important;
-}
-
-/* STATUSURI */
-.status,
-.badge,
-.tag,
-.status-badge {
-  border-radius: 20px !important;
-  padding: 5px 10px !important;
-  font-size: 11px !important;
-  font-weight: 750 !important;
-}
-
-/* BUTOANE DIN TABELE */
-table button,
-table .btn {
-  border-radius: 8px !important;
-  font-weight: 650;
-  transition: all .2s ease;
-}
-
-table button:hover,
-table .btn:hover {
-  filter: brightness(1.15);
-}
-
-/* CONTAINERE TABELE */
-.table-wrap,
-.table-responsive,
-.table-container {
-  border: 1px solid rgba(177,124,255,.13);
-  border-radius: 13px;
-  background: rgba(17,12,24,.55);
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* RESPONSIVE */
-@media (max-width: 760px) {
-  .table-wrap,
-  .table-responsive,
-  .table-container {
-    width: 100%;
-    overflow-x: auto;
-  }
-
-  table {
-    min-width: 650px;
-  }
-
-  table thead th,
-  table tbody td {
-    white-space: nowrap;
-    padding: 10px !important;
-  }
-}
-
-</style>
-
-<style id="vortyx-dark-elite-team">
-
-/* PROFILURI MANAGERI ȘI AGENȚI */
-.manager-card,
-.agent-card,
-.team-card,
-.profile-card {
-  background: linear-gradient(145deg, #21172e, #120e19) !important;
-  border: 1px solid rgba(177,124,255,.19) !important;
-  border-radius: 17px !important;
-  padding: 18px !important;
-  box-shadow: 0 8px 24px rgba(0,0,0,.2);
-  transition: all .2s ease;
-}
-
-.manager-card:hover,
-.agent-card:hover,
-.team-card:hover,
-.profile-card:hover {
-  border-color: rgba(177,124,255,.43) !important;
-  transform: translateY(-2px);
-}
-
-/* NUME ȘI ROL */
-.manager-card h3,
-.agent-card h3,
-.team-card h3,
-.profile-card h3 {
-  color: #f2e8ff !important;
-  font-weight: 750 !important;
-}
-
-.manager-card .role,
-.agent-card .role,
-.team-card .role,
-.profile-card .role {
-  color: #bda2dc !important;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-/* STATISTICI DE ECHIPĂ */
-.team-stats,
-.manager-stats,
-.agent-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.team-stats > div,
-.manager-stats > div,
-.agent-stats > div {
-  background: rgba(10,7,15,.55);
-  border: 1px solid rgba(177,124,255,.13);
-  border-radius: 11px;
-  padding: 12px;
-}
-
-/* OBIECTIVE ȘI PROGRES */
-.progress,
-.progress-bar,
-.goal-progress {
-  background: rgba(255,255,255,.09) !important;
-  border-radius: 20px !important;
-  overflow: hidden;
-}
-
-.progress-bar,
-.goal-progress > div {
-  background: linear-gradient(90deg, #7040aa, #bd8cff) !important;
-  border-radius: 20px !important;
-}
-
-/* AVATARURI */
-.manager-card img,
-.agent-card img,
-.team-card img,
-.profile-card img {
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(177,124,255,.45);
-}
-
-/* BUTOANE DE ACȚIUNE */
-.manager-card button,
-.agent-card button,
-.team-card button,
-.profile-card button {
-  border-radius: 9px !important;
-}
-
-/* MOBILE */
-@media (max-width: 760px) {
-  .manager-card,
-  .agent-card,
-  .team-card,
-  .profile-card {
-    padding: 14px !important;
-  }
-
-  .team-stats,
-  .manager-stats,
-  .agent-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-</style>
-
-<style id="vortyx-dark-elite-final-modules">
-
-/* ACADEMY */
-.academy-card,
-.course-card,
-.lesson-card {
-  background: linear-gradient(145deg, #21172e, #130f1b) !important;
-  border: 1px solid rgba(177,124,255,.20) !important;
-  border-radius: 16px !important;
-  padding: 18px !important;
-  transition: .2s ease;
-}
-
-.academy-card:hover,
-.course-card:hover,
-.lesson-card:hover {
-  border-color: rgba(177,124,255,.48) !important;
-  transform: translateY(-2px);
-}
-
-/* NOTIFICĂRI */
-.notification,
-.notification-item,
-.alert-card {
-  background: #1b1425 !important;
-  border: 1px solid rgba(177,124,255,.17) !important;
-  border-radius: 12px !important;
-  padding: 13px !important;
-  margin-bottom: 9px;
-}
-
-/* ALERTE DE RISC */
-.risk-alert,
-.alert-danger {
-  border-left: 3px solid #d56b78 !important;
-  background: rgba(115,37,53,.15) !important;
-}
-
-.alert-warning {
-  border-left: 3px solid #d6a64d !important;
-  background: rgba(130,91,28,.15) !important;
-}
-
-.alert-success {
-  border-left: 3px solid #55b88a !important;
-  background: rgba(35,110,75,.15) !important;
-}
-
-/* ACTIVITY FEED */
-.activity-item,
-.activity-feed-item {
-  border-bottom: 1px solid rgba(177,124,255,.12) !important;
-  padding: 12px 8px !important;
-}
-
-.activity-item:last-child,
-.activity-feed-item:last-child {
-  border-bottom: 0 !important;
-}
-
-/* MISIUNI ȘI REALIZĂRI */
-.mission-card,
-.achievement-card,
-.level-card {
-  background: linear-gradient(145deg, #241832, #130f1b) !important;
-  border: 1px solid rgba(177,124,255,.18) !important;
-  border-radius: 14px !important;
-  padding: 15px !important;
-}
-
-/* MENIURI ȘI MODALE */
-.dropdown-menu,
-.modal-content,
-.popover,
-[role="dialog"] {
-  background: #17111f !important;
-  color: #eee5f7 !important;
-  border: 1px solid rgba(177,124,255,.22) !important;
-  border-radius: 13px !important;
-  box-shadow: 0 15px 40px rgba(0,0,0,.4);
-}
-
-/* SEPARATOR */
-hr {
-  border-color: rgba(177,124,255,.13) !important;
-}
-
-/* MOBILE */
-@media (max-width: 760px) {
-  .academy-card,
-  .course-card,
-  .lesson-card,
-  .mission-card,
-  .achievement-card,
-  .level-card {
-    padding: 13px !important;
-  }
-}
-
-</style>
-
 </head>
 <body>
 <div class="app">
@@ -2975,6 +1922,15 @@ hr {
         </div>
         <div class="stat-note" id="vortyxCountryDataNote" style="margin-top:8px">Valorile sunt calculate din creatorii Backstage disponibili pentru contul curent.</div>
       </div>
+      <section class="vortyx-performance-panel" aria-labelledby="vortyxPerformanceTitle">
+        <div class="vortyx-performance-head">
+          <div><div class="agent-eyebrow">PERFORMANȚĂ · BACKSTAGE</div><h2 id="vortyxPerformanceTitle">Evoluția agenției</h2><p>Diamante raportate lunar · ultimele 6 luni · datele existente în importurile Backstage</p></div>
+          <div class="vortyx-performance-current"><span>LUNA CURENTĂ</span><strong id="vortyxDashboardTrendCurrent">—</strong><small id="vortyxDashboardTrendDelta">Comparație indisponibilă</small></div>
+        </div>
+        <div id="vortyxDashboardTrendChart" class="vortyx-performance-chart" role="img" aria-label="Grafic cu evoluția lunară a diamantelor agenției"><div class="empty">Graficul se va completa după importurile Backstage care conțin istoric lunar.</div></div>
+        <div class="vortyx-performance-foot"><span><i></i> Diamante totale</span><span id="vortyxDashboardTrendSource">Se folosesc exclusiv snapshot-urile lunare disponibile.</span></div>
+      </section>
+
       <div class="command-welcome"><div><div class="agent-eyebrow">VORTYX · MANAGEMENT</div><h1>Bun venit în centrul agenției</h1><p id="commandSubtitle">Prioritățile, evenimentele și evoluția creatorilor într-o singură privire.</p></div><div class="command-date"><strong id="commandDate"></strong><span id="commandOpenCount">0 priorități</span></div></div>
       <div class="command-grid">
         <div class="section command-today"><div class="section-head"><div><div class="section-title">Lista zilei</div><div class="stat-note">Acțiunile sunt ordonate după urgență</div></div><span class="tag" id="commandTodayCount">0</span></div><div id="commandToday"></div></div>
@@ -3765,12 +2721,48 @@ function vortyxCountryDiamondTotal(creators){
     return sum+(Number.isFinite(current)?current:0);
   },0);
 }
+function vortyxRenderDashboardTrend(creators){
+  const host=document.getElementById("vortyxDashboardTrendChart");
+  if(!host)return;
+  const currentKey=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0");
+  const keys=[];
+  const cursor=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+  for(let i=5;i>=0;i--){const d=new Date(cursor.getFullYear(),cursor.getMonth()-i,1);keys.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"));}
+  const totals=keys.map(key=>(creators||[]).reduce((sum,c)=>{
+    const item=(Array.isArray(c.monthlyHistory)?c.monthlyHistory:[]).find(x=>String(x.monthKey||"")===key);
+    return sum+(item&&Number.isFinite(Number(item.diamonds))?Number(item.diamonds):0);
+  },0));
+  const hasHistory=(creators||[]).some(c=>(Array.isArray(c.monthlyHistory)?c.monthlyHistory:[]).some(x=>keys.includes(String(x.monthKey||""))));
+  const currentIndex=keys.indexOf(currentKey),current=totals[currentIndex]||0,previous=totals[currentIndex-1]||0;
+  const currentEl=document.getElementById("vortyxDashboardTrendCurrent");
+  const deltaEl=document.getElementById("vortyxDashboardTrendDelta");
+  const sourceEl=document.getElementById("vortyxDashboardTrendSource");
+  if(currentEl)currentEl.textContent=current.toLocaleString("ro-RO");
+  if(deltaEl){
+    if(previous>0){const delta=(current-previous)/previous*100;deltaEl.textContent=(delta>=0?"+":"")+delta.toFixed(1).replace(".",",")+"% față de luna trecută";deltaEl.className=delta>=0?"is-positive":"is-negative";}
+    else{deltaEl.textContent="Comparație indisponibilă";deltaEl.className="";}
+  }
+  if(!hasHistory){host.innerHTML='<div class="empty">Nu există încă snapshot-uri lunare pentru grafic. Încarcă rapoarte Backstage cu istoricul lunar; nu sunt afișate valori estimate.</div>';if(sourceEl)sourceEl.textContent="Așteaptă primul istoric lunar Backstage.";return;}
+  const max=Math.max(1,...totals),w=900,h=250,left=64,right=24,top=22,bottom=48,plotW=w-left-right,plotH=h-top-bottom;
+  const x=i=>left+(keys.length===1?plotW/2:i*plotW/(keys.length-1));
+  const y=v=>top+plotH-(v/max)*plotH;
+  const points=totals.map((v,i)=>({x:x(i),y:y(v),v}));
+  const line=points.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ");
+  const area=line+" L "+points[points.length-1].x.toFixed(1)+","+(top+plotH)+" L "+points[0].x.toFixed(1)+","+(top+plotH)+" Z";
+  const ticks=[0,.25,.5,.75,1].map(f=>{const val=max*f,yy=y(val);return '<line x1="'+left+'" y1="'+yy+'" x2="'+(w-right)+'" y2="'+yy+'" class="vortyx-chart-gridline"/><text x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end" class="vortyx-chart-tick">'+(val>=1000000?(val/1000000).toFixed(1).replace(".",",")+"M":val>=1000?Math.round(val/1000)+"k":Math.round(val))+'</text>';}).join("");
+  const labels=keys.map((key,i)=>{const [yr,mo]=key.split("-");const label=new Intl.DateTimeFormat("ro-RO",{month:"short"}).format(new Date(Number(yr),Number(mo)-1,1));return '<text x="'+x(i)+'" y="'+(h-15)+'" text-anchor="middle" class="vortyx-chart-label">'+label.replace(".","")+" "+yr.slice(2)+'</text>';}).join("");
+  const dots=points.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="5" class="vortyx-chart-dot"><title>'+keys[i]+" · "+p.v.toLocaleString("ro-RO")+' diamante</title></circle>').join("");
+  host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="vortyxTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#9b72f4" stop-opacity=".30"/><stop offset="100%" stop-color="#9b72f4" stop-opacity="0"/></linearGradient></defs>'+ticks+'<path d="'+area+'" fill="url(#vortyxTrendFill)"/><path d="'+line+'" class="vortyx-chart-line"/>'+dots+labels+'</svg>';
+  if(sourceEl)sourceEl.textContent="Totaluri agregate din "+creators.length+" creatori Backstage vizibili în filtrul curent.";
+}
+
 function renderDashboard(){
   const agencyCreators=vortyxDashboardCreators();
   const country=currentCountry();
   const roCreators=agencyCreators.filter(c=>vortyxNormalizeCountry(c.country)==="RO");
   const deCreators=agencyCreators.filter(c=>vortyxNormalizeCountry(c.country)==="DE");
   const list=agencyCreators.filter(c=>country==="ALL"||vortyxNormalizeCountry(c.country)===country);
+  vortyxRenderDashboardTrend(list);
   const ro=roCreators.length,de=deCreators.length;
   const total=ro+de||1;
   const diamonds=vortyxCountryDiamondTotal(list);
@@ -5266,6 +4258,23 @@ console.log("VORTYX AGENCY frontend initialized.");
   font-size:12px;
   color:var(--muted);
 }
+
+/* VORTYX AGENCY — FINAL VISUAL FINISH */
+:root{--bg:#09070f;--panel:#13101c;--panel2:#1a1526;--purple:#8052e6;--purple2:#b18cff;--gold:#c9a96b;--text:#f7f3ff;--muted:#a69bb8;--border:rgba(193,164,255,.13);--green:#63d7a4;--red:#ed7d8b}
+html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 68% -12%,rgba(112,65,191,.16),transparent 42%),var(--bg);color:var(--text)}
+.app{background:transparent}.sidebar{background:linear-gradient(180deg,#100c19 0%,#0b0912 100%);border-right:1px solid rgba(193,164,255,.12);box-shadow:16px 0 42px rgba(0,0,0,.16)}
+.brand{padding-top:22px;padding-bottom:22px}.nav-btn{border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}.nav-btn:hover{background:rgba(142,99,224,.11);border-color:rgba(177,140,255,.14);transform:translateX(2px)}.nav-btn.active{background:linear-gradient(100deg,rgba(128,82,230,.23),rgba(128,82,230,.07));border-color:rgba(177,140,255,.22);box-shadow:inset 3px 0 0 var(--purple2)}
+.main{min-width:0}.topbar{background:rgba(10,8,15,.84);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding-top:16px;padding-bottom:16px}.page-title{letter-spacing:-.035em}.content{max-width:1680px;margin:0 auto;padding:22px clamp(14px,2.1vw,32px) 42px}
+.section,.card,.quick{border-color:var(--border);box-shadow:0 12px 34px rgba(0,0,0,.12)}.section{background:linear-gradient(145deg,rgba(25,20,37,.96),rgba(16,13,24,.98));border-radius:17px}.card{background:linear-gradient(145deg,#1b1628,#12101a);border-radius:15px}.section-head{gap:12px}.section-title{letter-spacing:.025em}.stat-label{letter-spacing:.12em}.stat-value{letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.btn{border-radius:10px;font-weight:750;transition:transform .16s,box-shadow .16s,background .16s}.btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.2)}.btn.primary{background:linear-gradient(135deg,#8154e8,#6033bf);border:1px solid rgba(196,170,255,.25)}.field,select.field,input.field,textarea.field{background:#100c18;border-color:rgba(193,164,255,.17);border-radius:10px;color:var(--text)}.field:focus{outline:none;border-color:rgba(177,140,255,.72);box-shadow:0 0 0 3px rgba(128,82,230,.14)}
+table{border-collapse:separate;border-spacing:0}th{letter-spacing:.09em;font-size:10px;color:#c5b7dc}td{border-bottom-color:rgba(193,164,255,.08)}tbody tr:hover{background:rgba(128,82,230,.055)}.tag{border-radius:999px}.progress{background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}.progress span{border-radius:inherit;background:linear-gradient(90deg,#7142d2,#b18cff)}
+#module-dashboard>.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}#module-dashboard>.grid>.card{border:1px solid rgba(177,140,255,.15);background:radial-gradient(circle at 100% 0,rgba(128,82,230,.15),transparent 54%),linear-gradient(145deg,#1b1628,#11101a)}#module-dashboard>.grid>.card:nth-child(4){background:radial-gradient(circle at 100% 0,rgba(201,169,107,.14),transparent 54%),linear-gradient(145deg,#1b1628,#11101a)}
+.command-welcome{border:1px solid rgba(201,169,107,.25);border-radius:18px;background:radial-gradient(ellipse at 88% 0,rgba(128,82,230,.25),transparent 48%),linear-gradient(115deg,#1c152b,#100d18);box-shadow:0 18px 42px rgba(0,0,0,.18)}.command-welcome h1{letter-spacing:-.04em}.quick{border-radius:14px;background:linear-gradient(145deg,#20192f,#14101e)}.quick:hover{border-color:rgba(177,140,255,.42);background:linear-gradient(145deg,#281d3d,#171222)}
+.vortyx-performance-panel{margin:14px 0 16px;padding:20px 22px 15px;border:1px solid rgba(177,140,255,.17);border-radius:18px;background:radial-gradient(ellipse at 86% 0,rgba(128,82,230,.16),transparent 42%),linear-gradient(145deg,#171321,#100d18);box-shadow:0 14px 38px rgba(0,0,0,.16)}.vortyx-performance-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.vortyx-performance-head h2{font-size:clamp(19px,2vw,25px);letter-spacing:-.035em;margin:5px 0 4px}.vortyx-performance-head p{font-size:12px;color:var(--muted);margin:0}.vortyx-performance-current{min-width:190px;text-align:right;padding:11px 14px;border:1px solid rgba(201,169,107,.22);border-radius:13px;background:rgba(201,169,107,.055)}.vortyx-performance-current span{display:block;color:var(--gold);font-size:9px;letter-spacing:.13em;font-weight:850}.vortyx-performance-current strong{display:block;font-size:clamp(20px,2.4vw,29px);font-variant-numeric:tabular-nums;margin:4px 0}.vortyx-performance-current small{font-size:10px;color:var(--muted)}.vortyx-performance-current small.is-positive{color:var(--green)}.vortyx-performance-current small.is-negative{color:var(--red)}.vortyx-performance-chart{width:100%;min-height:210px;margin-top:8px;overflow:hidden}.vortyx-performance-chart svg{display:block;width:100%;height:230px;overflow:visible}.vortyx-chart-gridline{stroke:rgba(255,255,255,.075);stroke-width:1;stroke-dasharray:3 5}.vortyx-chart-tick,.vortyx-chart-label{fill:#9388a5;font-size:11px}.vortyx-chart-line{fill:none;stroke:#a987ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(155,114,244,.28))}.vortyx-chart-dot{fill:#d7c3ff;stroke:#6540b2;stroke-width:3}.vortyx-performance-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid rgba(193,164,255,.09);padding-top:11px;color:var(--muted);font-size:10px}.vortyx-performance-foot span:first-child{display:flex;align-items:center;gap:7px;color:#d9c9f5}.vortyx-performance-foot i{width:8px;height:8px;border-radius:50%;background:#a987ff;display:inline-block}
+@media(max-width:980px){#module-dashboard>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vortyx-performance-head{flex-direction:column}.vortyx-performance-current{width:100%;text-align:left}}
+@media(max-width:650px){.content{padding:13px 11px 90px}.topbar{padding:12px}.topbar .top-actions{gap:7px}.page-title{font-size:20px}#module-dashboard>.grid{gap:8px}#module-dashboard>.grid>.card{padding:11px!important;min-height:88px!important}.vortyx-performance-panel{padding:15px 13px}.vortyx-performance-chart svg{height:190px}.vortyx-performance-foot{align-items:flex-start;flex-direction:column}.section{border-radius:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
 </style>
 
 <div id="vortyxAuth">
@@ -7949,237 +6958,53 @@ function vortyxRecruitmentManagerRows(){
   if(["agent","manager"].includes(role)){const name=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Manager";if(!known.has(vortyxNormalizeAgentName(name)))rows.push({id:String(vortyxSession?.user?.id||name),name,source:null});}
   return rows;
 }
-/* =====================================================
-   VORTYX RECRUITMENT — ALOCARE FĂRĂ LIMITĂ ZILNICĂ
-   Nu există plafon de alocări pe zi.
-   Păstrează istoricul și separarea față de Backstage.
-===================================================== */
-
-function renderRecruitmentManagerTools() {
-  const host = document.getElementById("recruitmentManagerTools");
-  if (!host) return;
-
-  const role = String(document.body.dataset.vortyxRole || "").toLowerCase();
-  const isAdmin = ["admin", "administrator", "owner"].includes(role);
-  const isManager = role === "manager";
-
-  let managers = vortyxRecruitmentManagerRows();
-
-  if (isManager || role === "agent") {
-    const identity = new Set([
-      vortyxProfile?.full_name,
-      vortyxProfile?.name,
-      vortyxProfile?.username,
-      vortyxSession?.user?.email?.split("@")[0]
-    ].filter(Boolean).map(vortyxNormalizeAgentName));
-
-    managers = managers.filter(m =>
-      String(m.id) === String(vortyxSession?.user?.id) ||
-      identity.has(vortyxNormalizeAgentName(m.name))
-    );
+function vortyxRecruitmentWeekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()||7)+1);return d;}
+function renderRecruitmentManagerTools(){
+  const host=document.getElementById("recruitmentManagerTools");if(!host)return;
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase(),isAdmin=["admin","administrator","owner"].includes(role),isManager=role==="manager";
+  let managers=vortyxRecruitmentManagerRows();
+  if(isManager||role==="agent"){
+    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
+    managers=managers.filter(m=>String(m.id)===String(vortyxSession?.user?.id)||identity.has(vortyxNormalizeAgentName(m.name)));
   }
-
-  const allLeads = vortyxRecruitmentLeadsForDisplay();
-
-  const available = allLeads.filter(lead =>
-    !lead.managerId &&
-    !lead.contactedAt &&
-    !["Înscris", "Refuzat", "În discuție"].includes(lead.stage)
-  ).length;
-
-  host.innerHTML = `
-    <div class="section-head">
-      <div>
-        <div class="section-title">Alocare Recruitment</div>
-        <div class="stat-note">
-          Fără plafon zilnic. Alocarea continuă atât timp cât există prospecte disponibile.
-        </div>
-      </div>
-      <span class="tag healthy">${available} disponibili</span>
-    </div>
-
-    ${
-      managers.length
-        ? managers.map(manager => {
-            const assigned = allLeads.filter(lead =>
-              String(lead.managerId || "") === String(manager.id)
-            ).length;
-
-            const contacted = allLeads.filter(lead =>
-              String(lead.contactedById || "") === String(manager.id) ||
-              vortyxNormalizeAgentName(lead.contactedByName) ===
-              vortyxNormalizeAgentName(manager.name)
-            ).length;
-
-            const canAllocate = isAdmin || isManager;
-
-            return `
-              <div class="card" style="margin:8px 0">
-                <div class="section-head">
-                  <div>
-                    <strong>${escapeHTML(manager.name)}</strong>
-                    <div class="stat-note">
-                      Alocați: ${assigned}
-                      · Contactări: ${contacted}
-                    </div>
-                  </div>
-                  <span class="tag">${assigned} prospecte</span>
-                </div>
-
-                ${
-                  canAllocate
-                    ? `
-                      <button
-                        class="btn"
-                        type="button"
-                        onclick="vortyxAllocateRecruitmentLeads('${escapeHTML(manager.id)}')">
-                        Alocă toți prospectele disponibili
-                      </button>
-                    `
-                    : ""
-                }
-              </div>
-            `;
-          }).join("")
-        : `<div class="empty">Nu există manageri sau agenți configurați.</div>`
-    }
-  `;
+  const today=vortyxLocalDateKey(),weekStart=vortyxRecruitmentWeekStart();
+  host.innerHTML='<div class="section-head"><div><div class="section-title">Cote și activitate de recrutare</div><div class="stat-note">Contactări înregistrate azi și începând de luni</div></div></div>'+ (managers.length?managers.map(manager=>{
+    const quota=(state.recruitmentTargets||[]).find(x=>String(x.managerId)===String(manager.id));
+    const daily=(state.recruitment||[]).filter(x=>x.contactedAt&&vortyxLocalDateKey(x.contactedAt)===today&&(String(x.contactedById||"")===String(manager.id)||vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name))).length;
+    const weekly=(state.recruitment||[]).filter(x=>x.contactedAt&&new Date(x.contactedAt)>=weekStart&&(String(x.contactedById||"")===String(manager.id)||vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name))).length;
+    const assignedToday=(state.recruitmentAssignments||[]).filter(x=>String(x.managerId)===String(manager.id)&&x.assignedDate===today).length;
+    const target=Number(quota?.dailyTarget)||0,canAllocate=isAdmin||isManager;
+    const progress=target?Math.min(100,Math.round(daily/target*100)):0;
+    return '<div class="card" style="margin:8px 0"><div class="section-head"><div><strong>'+escapeHTML(manager.name)+'</strong><div class="stat-note">Azi: '+daily+(target?' / '+target:' contacte')+' · Săptămâna: '+weekly+' contactări · Alocate azi: '+assignedToday+'</div></div><span class="tag '+(target&&daily>=target?'healthy':'')+'">'+(target?progress+'% din cotă':'Fără cotă')+'</span></div>'+(canAllocate?'<div class="toolbar"><input id="recruitmentQuota_'+escapeHTML(manager.id)+'" class="field" type="number" min="1" max="100" placeholder="Contacte pe zi" value="'+(target||'')+'"><button class="btn secondary" onclick="vortyxAllocateRecruitmentQuota(\''+escapeHTML(manager.id)+'\')">Setează cota și alocă</button></div>':'')+'<div class="progress"><span style="width:'+progress+'%"></span></div></div>';
+  }).join(""):'<div class="empty">Nu există manageri sau agenți de recrutat configurați.</div>');
+}
+async function vortyxAllocateRecruitmentQuota(managerId){
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase(),isAdmin=["admin","administrator","owner"].includes(role),manager=state.managers.find(m=>String(m.id)===String(managerId));
+  if(!isAdmin&&role!=="manager"){notify("Doar administratorul sau managerul poate seta cotele.");return;}
+  if(role==="manager"){
+    const own=vortyxRecruitmentManagerRows().some(m=>String(m.id)===String(managerId));if(!own){notify("Poți seta cota doar pentru portofoliul tău.");return;}
+  }
+  const managerNameValue=manager?.name||vortyxRecruitmentManagerRows().find(m=>String(m.id)===String(managerId))?.name||"Manager";
+  const rawTarget=Number(document.getElementById("recruitmentQuota_"+managerId)?.value);if(!Number.isFinite(rawTarget)||rawTarget<1){notify("Introdu numărul de persoane de contactat zilnic.");return;}const target=Math.min(100,Math.floor(rawTarget));
+  const today=vortyxLocalDateKey();if(!Array.isArray(state.recruitmentTargets))state.recruitmentTargets=[];
+  let quota=state.recruitmentTargets.find(x=>String(x.managerId)===String(managerId));if(!quota){quota={id:String(managerId),managerId:String(managerId)};state.recruitmentTargets.push(quota);}
+  quota.managerName=managerNameValue;quota.dailyTarget=target;quota.updatedAt=new Date().toISOString();quota.updatedBy=vortyxSession?.user?.id||"";
+  const todays=(state.recruitmentAssignments||[]).filter(x=>String(x.managerId)===String(managerId)&&x.assignedDate===today);
+  const openAssigned=(state.recruitment||[]).filter(x=>String(x.managerId||"")===String(managerId)&&!x.contactedAt&&!(["Înscris","Refuzat"].includes(x.stage)));
+  const slots=Math.max(0,target-Math.max(todays.length,openAssigned.length));
+  const todayIds=new Set(todays.map(x=>String(x.leadId)));
+  const eligible=vortyxRecruitmentLeadsForDisplay().filter(x=>!x.contactedAt&&!(["Înscris","Refuzat","În discuție"].includes(x.stage))&&(!x.managerId||String(x.managerId)===String(managerId))&&!todayIds.has(String(x.id))).slice(0,slots);
+  if(!Array.isArray(state.recruitmentAssignments))state.recruitmentAssignments=[];
+  for(const lead of eligible){
+    lead.managerId=String(managerId);lead.managerName=managerNameValue;
+    const existing=state.recruitmentAssignments.find(x=>String(x.leadId)===String(lead.id)&&x.assignedDate===today);
+    if(!existing)state.recruitmentAssignments.push({id:crypto.randomUUID(),leadId:String(lead.id),managerId:String(managerId),managerName:managerNameValue,assignedDate:today,assignedBy:vortyxSession?.user?.id||"",updatedAt:new Date().toISOString()});
+  }
+  saveState();vortyxAudit("Cotă Recruitment actualizată","manager",managerId,managerNameValue,target+" contacte/zi · "+eligible.length+" prospecte alocate");
+  try{for(const lead of eligible)await vortyxSaveRecruitmentLead(lead);}catch(error){notify("Cota s-a salvat local, dar o alocare nu s-a sincronizat: "+error.message);}
+  renderRecruitmentManagerTools();renderRecruitment();notify("Cotă setată: "+target+" pe zi. Prospecte noi alocate: "+eligible.length+".");
 }
 
-
-async function vortyxAllocateRecruitmentLeads(managerId) {
-  const role = String(document.body.dataset.vortyxRole || "").toLowerCase();
-  const isAdmin = ["admin", "administrator", "owner"].includes(role);
-  const isManager = role === "manager";
-
-  if (!isAdmin && !isManager) {
-    notify("Nu ai permisiunea de a efectua alocări.");
-    return;
-  }
-
-  const managerRow = vortyxRecruitmentManagerRows().find(
-    item => String(item.id) === String(managerId)
-  );
-
-  if (!managerRow) {
-    notify("Nu am găsit destinatarul alocării.");
-    return;
-  }
-
-  if (isManager) {
-    const ownRows = vortyxRecruitmentManagerRows().filter(item => {
-      const identity = new Set([
-        vortyxProfile?.full_name,
-        vortyxProfile?.name,
-        vortyxProfile?.username,
-        vortyxSession?.user?.email?.split("@")[0]
-      ].filter(Boolean).map(vortyxNormalizeAgentName));
-
-      return (
-        String(item.id) === String(vortyxSession?.user?.id) ||
-        identity.has(vortyxNormalizeAgentName(item.name))
-      );
-    });
-
-    if (!ownRows.some(item => String(item.id) === String(managerId))) {
-      notify("Poți aloca doar în propriul portofoliu.");
-      return;
-    }
-  }
-
-  const managerNameValue = managerRow.name || "Manager";
-  const available = vortyxRecruitmentLeadsForDisplay().filter(lead =>
-    !lead.managerId &&
-    !lead.contactedAt &&
-    !["Înscris", "Refuzat", "În discuție"].includes(lead.stage)
-  );
-
-  if (!available.length) {
-    notify("Nu există prospecte disponibile pentru alocare.");
-    return;
-  }
-
-  if (!Array.isArray(state.recruitmentAssignments)) {
-    state.recruitmentAssignments = [];
-  }
-
-  const assignedAt = new Date().toISOString();
-  const assignedDate = vortyxLocalDateKey();
-
-  let successful = 0;
-  let failed = 0;
-
-  for (const lead of available) {
-    const previousManagerId = lead.managerId;
-
-    lead.managerId = String(managerId);
-    lead.managerName = managerNameValue;
-
-    const existingAssignment = state.recruitmentAssignments.find(item =>
-      String(item.leadId) === String(lead.id) &&
-      String(item.managerId) === String(managerId)
-    );
-
-    if (!existingAssignment) {
-      state.recruitmentAssignments.push({
-        id: crypto.randomUUID(),
-        leadId: String(lead.id),
-        managerId: String(managerId),
-        managerName: managerNameValue,
-        assignedDate,
-        assignedAt,
-        assignedBy: vortyxSession?.user?.id || "",
-        updatedAt: assignedAt
-      });
-    }
-
-    try {
-      await vortyxSaveRecruitmentLead(lead);
-      successful++;
-    } catch (error) {
-      lead.managerId = previousManagerId || "";
-      lead.managerName = previousManagerId
-        ? lead.managerName
-        : "";
-
-      failed++;
-      console.error("VORTYX Recruitment allocation error:", lead.id, error);
-    }
-  }
-
-  saveState();
-
-  if (typeof vortyxAudit === "function") {
-    vortyxAudit(
-      "Alocare Recruitment fără plafon zilnic",
-      "manager",
-      managerId,
-      managerNameValue,
-      successful + " prospecte alocate"
-    );
-  }
-
-  renderRecruitmentManagerTools();
-  renderRecruitment();
-
-  if (failed) {
-    notify(
-      successful + " alocate. " +
-      failed + " nu au putut fi sincronizate în Supabase."
-    );
-  } else {
-    notify(
-      "Alocare finalizată: " + successful +
-      " prospecte pentru " + managerNameValue + "."
-    );
-  }
-}
-
-
-/* Compatibilitate cu apelurile vechi din interfață. */
-async function vortyxAllocateRecruitmentQuota(managerId) {
-  return vortyxAllocateRecruitmentLeads(managerId);
-}
 
 function advanceRecruitment(id){
   const item=state.recruitment.find(x=>x.id===id);
