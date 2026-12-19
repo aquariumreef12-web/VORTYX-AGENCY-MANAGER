@@ -2098,6 +2098,184 @@ textarea::placeholder {
 }
 </style>
 
+<style id="vortyx-dark-elite-modules">
+/* VORTYX — Recruitment, Creators, Managers, Agents */
+
+/* Panouri și secțiuni */
+.card,
+.section,
+.panel,
+.module-card {
+  background: linear-gradient(145deg, #171322 0%, #100d18 100%) !important;
+  border: 1px solid rgba(164, 112, 255, .18) !important;
+  border-radius: 17px !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
+}
+
+.card:hover,
+.module-card:hover {
+  border-color: rgba(177,124,255,.38) !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.25);
+}
+
+/* Titluri și texte */
+.page-title,
+.section-title,
+.card-title {
+  color: #f7f2ff !important;
+  letter-spacing: -.3px;
+}
+
+.page-sub,
+.muted,
+.text-muted {
+  color: #a99dbb !important;
+}
+
+/* Tabele */
+.table-wrap {
+  background: #100d18 !important;
+  border: 1px solid rgba(177,124,255,.16);
+  border-radius: 14px;
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  width: 100%;
+}
+
+table thead th {
+  background: #21182f !important;
+  color: #c9aaff !important;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .65px;
+  text-transform: uppercase;
+  padding: 14px 13px !important;
+  border-bottom: 1px solid rgba(177,124,255,.22) !important;
+}
+
+table tbody td {
+  color: #e9e1f3 !important;
+  padding: 13px !important;
+  border-bottom: 1px solid rgba(255,255,255,.055) !important;
+}
+
+table tbody tr {
+  background: rgba(255,255,255,.012);
+  transition: background .18s ease;
+}
+
+table tbody tr:hover {
+  background: rgba(137,83,220,.10) !important;
+}
+
+/* Câmpuri și filtre */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background: #100d18 !important;
+  color: #f7f2ff !important;
+  border: 1px solid rgba(177,124,255,.23) !important;
+  border-radius: 10px !important;
+  min-height: 40px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: #9c64f5 !important;
+  box-shadow: 0 0 0 3px rgba(156,100,245,.13) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #81758f !important;
+}
+
+/* Butoane */
+button,
+.btn {
+  transition: transform .18s ease, box-shadow .18s ease,
+              border-color .18s ease;
+}
+
+button:hover,
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+/* Etichete și statusuri */
+.tag,
+.badge,
+.status-badge {
+  border-radius: 999px !important;
+  font-weight: 700;
+  letter-spacing: .15px;
+}
+
+/* Progres și indicatori */
+.progress,
+.progress-bar {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+
+.progress-bar {
+  background: linear-gradient(90deg, #7136c9, #b58aff) !important;
+}
+
+/* Imagini de profil */
+.avatar,
+.profile-avatar,
+.creator-avatar {
+  border: 2px solid rgba(177,124,255,.45);
+  box-shadow: 0 0 14px rgba(137,83,220,.13);
+}
+
+/* Panouri cu statistici */
+.stat-card,
+.kpi-card {
+  background: linear-gradient(145deg, #21172e, #130f1b) !important;
+  border: 1px solid rgba(177,124,255,.19) !important;
+  border-radius: 15px !important;
+}
+
+/* Responsive */
+@media (max-width: 760px) {
+  .card,
+  .section,
+  .panel,
+  .module-card {
+    border-radius: 13px !important;
+  }
+
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    min-width: 620px;
+  }
+
+  table thead th,
+  table tbody td {
+    padding: 10px !important;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    max-width: 100%;
+  }
+}
+</style>
+
 </head>
 <body>
 <div class="app">
