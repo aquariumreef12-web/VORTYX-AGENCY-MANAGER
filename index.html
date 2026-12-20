@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b0912">
-<title>VORTYX AGENCY · Command Center</title>
+<title>VORTYX AGENCY 2.0 – Neon Dashboard Test</title>
 
 <style>
 :root{
@@ -1622,6 +1622,28 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(157,94,255,.28);b
 .vortyx-message-compose>.btn{justify-self:end}
 @media(max-width:700px){.vortyx-message-recipient-list{grid-template-columns:1fr}.vortyx-message-compose>.btn{width:100%}}
 
+
+/* VORTYX FINAL POLISH — Recruitment analytics, airy responsive layout */
+.vortyx-recruitment-heading{align-items:center;gap:12px;flex-wrap:wrap}
+.vortyx-recruit-manager-card{margin:12px 0;padding:19px;border:1px solid rgba(177,124,255,.17);border-radius:17px;background:linear-gradient(145deg,rgba(30,22,45,.96),rgba(14,11,21,.98));box-shadow:0 12px 30px rgba(0,0,0,.2)}
+.vortyx-manager-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.vortyx-manager-name{font-size:15px;font-weight:850;letter-spacing:.1px;margin-bottom:6px}
+.vortyx-recruitment-progress{margin:14px 0 10px;height:6px}
+.vortyx-quota-controls{display:flex;gap:9px;align-items:center;margin:10px 0 15px}
+.vortyx-quota-controls .field{max-width:180px;min-width:120px}
+.vortyx-two-hour-chart{padding-top:15px;margin-top:12px;border-top:1px solid rgba(177,124,255,.12)}
+.vortyx-two-hour-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px}
+.vortyx-two-hour-head strong{font-size:11px;letter-spacing:.3px}
+.vortyx-two-hour-head span,.vortyx-chart-footnote{font-size:10px;color:var(--muted)}
+.vortyx-two-hour-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;align-items:end}
+.vortyx-time-cell{min-width:0;text-align:center}
+.vortyx-time-count{height:15px;color:#e8ddfb;font-size:10px;font-weight:800;margin-bottom:5px}
+.vortyx-time-bar{height:62px;display:flex;align-items:flex-end;overflow:hidden;border-radius:6px;background:rgba(255,255,255,.045)}
+.vortyx-time-bar span{display:block;width:100%;min-height:0;border-radius:6px 6px 3px 3px;background:linear-gradient(0deg,#6330bd,#b28aff);box-shadow:0 0 12px rgba(151,95,242,.2);transition:height .25s ease}
+.vortyx-time-label{margin-top:7px;color:#9e93b0;font-size:9px;white-space:nowrap}
+.vortyx-chart-footnote{margin-top:11px;line-height:1.5}
+@media(max-width:760px){.vortyx-recruit-manager-card{padding:14px}.vortyx-two-hour-grid{gap:3px}.vortyx-time-bar{height:48px}.vortyx-time-label{font-size:8px;letter-spacing:-.3px}.vortyx-manager-card-head{flex-wrap:wrap}.vortyx-quota-controls{align-items:stretch;flex-direction:column}.vortyx-quota-controls .field{max-width:none;width:100%}.vortyx-quota-controls .btn{width:100%}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
@@ -1722,6 +1744,102 @@ body.vortyx-sidebar-collapsed .vortyx-sidebar-collapse{float:none;display:block;
 @media(max-width:620px){#module-agent-home .agent-premium-grid{grid-template-columns:1fr}#module-agent-home .agent-premium-card{min-height:unset;padding:14px!important}#module-agent-home .agent-welcome{display:block!important}#module-agent-home .agent-welcome-actions{flex-wrap:wrap;margin-top:13px}#module-agent-home .agent-goal-foot{flex-direction:column}#module-agent-home .agent-top-row{grid-template-columns:21px 34px minmax(0,1fr) auto}}
 </style>
 
+
+
+<!-- VORTYX 2.0 — VISUAL REFINEMENT (keeps existing module IDs and logic) -->
+<style id="vortyx-20-visual-refinement">
+:root{
+ --bg:#080610;--panel:#100b1b;--panel2:#171025;--purple:#7b2fe0;--purple2:#a66bff;
+ --gold:#e4bd59;--text:#f7f2ff;--muted:#a99dbb;--border:rgba(185,133,255,.17);
+ --shadow:0 16px 42px rgba(0,0,0,.32);--glow:0 0 28px rgba(132,54,232,.16)
+}
+html{background:var(--bg)} body{background:radial-gradient(ellipse at 68% -12%,rgba(113,44,177,.19),transparent 38%),linear-gradient(145deg,#080610,#0b0713 55%,#090611);color:var(--text)}
+.app{background:transparent}
+.sidebar{background:linear-gradient(180deg,rgba(13,9,23,.98),rgba(8,6,15,.99));border-right:1px solid rgba(168,111,255,.22);box-shadow:12px 0 38px rgba(0,0,0,.2)}
+.brand{border-bottom:1px solid rgba(191,147,255,.13)}
+.nav-btn{border:1px solid transparent;border-radius:12px;transition:background .18s,border-color .18s,transform .18s}
+.nav-btn:hover{background:rgba(128,62,220,.13);border-color:rgba(173,117,255,.2);transform:translateX(2px)}
+.nav-btn.active{background:linear-gradient(100deg,rgba(111,35,194,.36),rgba(68,31,112,.2));border-color:rgba(180,117,255,.38);box-shadow:inset 3px 0 0 #a96aff,0 5px 20px rgba(94,35,166,.13)}
+.main{background:transparent}
+.topbar{border-bottom:1px solid rgba(180,129,255,.17)}
+.page-title{letter-spacing:-.035em;font-weight:850}
+.card,.section,.quick,.command-welcome,.command-date{border:1px solid var(--border)!important;background:linear-gradient(145deg,rgba(24,17,39,.96),rgba(14,10,24,.97))!important;box-shadow:var(--shadow),var(--glow);border-radius:17px!important}
+.card{position:relative;overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s}
+.card:hover{transform:translateY(-2px);border-color:rgba(187,130,255,.35)!important;box-shadow:0 18px 42px rgba(0,0,0,.36),0 0 26px rgba(123,47,224,.13)}
+.stat-label{color:#b9adc9;letter-spacing:.09em;font-weight:750}
+.stat-value{font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.stat-value.gold,.gold{color:var(--gold)!important}
+.stat-value.purple,.purple{color:#bd8aff!important}
+.section{padding:19px 20px}
+.section-title{font-weight:820;letter-spacing:-.02em}
+.section-head{gap:12px}
+.tag{border:1px solid rgba(180,127,255,.24);background:rgba(114,52,185,.14);color:#d8c1ff;border-radius:999px}
+.btn{border-radius:11px;font-weight:750;transition:transform .16s,filter .16s,box-shadow .16s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.12);box-shadow:0 7px 22px rgba(111,45,190,.22)}
+.btn:not(.secondary):not(.danger){background:linear-gradient(110deg,#6721c1,#963ff0);border:1px solid rgba(211,174,255,.25)}
+.gold-btn{background:linear-gradient(110deg,#c99429,#f0cf72)!important;color:#1b1204!important;border:1px solid rgba(255,224,145,.45)!important}
+.field,input,select,textarea{background:#0d0916!important;border-color:rgba(178,133,232,.22)!important;color:#f5edff!important;border-radius:10px!important}
+.field:focus,input:focus,select:focus,textarea:focus{outline:none;border-color:#a96aff!important;box-shadow:0 0 0 3px rgba(153,82,232,.13)!important}
+.table-wrap{border:1px solid rgba(178,133,232,.17);border-radius:13px;overflow:auto}
+table{border-collapse:separate;border-spacing:0}
+thead th{background:#1b1229!important;color:#d9c8ee!important;text-transform:uppercase;letter-spacing:.07em;font-size:10px}
+tbody tr{transition:background .15s}tbody tr:hover{background:rgba(119,56,190,.1)!important}
+.quick{padding:17px;transition:transform .18s,border-color .18s}
+.quick:hover{transform:translateY(-3px);border-color:rgba(194,143,255,.42)!important}
+.quick-icon{color:#c18aff}
+.command-welcome{background:radial-gradient(ellipse at 85% 50%,rgba(125,52,204,.24),transparent 38%),linear-gradient(110deg,#160b25,#0e0919)!important;border-color:rgba(225,183,82,.35)!important}
+.command-welcome h1{color:#fff7e6}
+.command-welcome .agent-eyebrow{color:var(--gold)}
+#module-dashboard>.grid{gap:13px}
+#module-dashboard>.grid>.card{min-height:120px;padding:20px}
+#module-dashboard .command-grid{gap:14px}
+#module-dashboard .two-col{gap:14px}
+#module-dashboard .section{min-width:0}
+#module-recruitment .section,#module-creators .section,#module-academy .section{border-color:rgba(175,117,255,.19)!important}
+#module-recruitment .stat-value{font-weight:900}
+#module-academy .quick-icon{filter:drop-shadow(0 0 8px rgba(161,91,255,.3))}
+/* Responsive: preserve the existing mobile navigation and module behavior. */
+@media(max-width:850px){.main{padding:20px 17px}.section{padding:15px}.topbar{gap:10px}}
+@media(max-width:620px){.main{padding:14px 11px}.section{padding:13px;border-radius:14px!important}.card{border-radius:14px!important}#module-dashboard>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#module-dashboard>.grid>.card{min-height:94px;padding:12px}.command-welcome{padding:17px!important}.section-head{align-items:flex-start}.table-wrap{max-width:100%}.btn{min-height:36px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+
+<style id="vortyx-neon-reference-redesign">
+:root{--bg:#07050d!important;--panel:#100b1b!important;--panel2:#171024!important;--border:rgba(166,65,255,.34)!important;--purple:#8d19ff!important;--purple2:#c04dff!important;--gold:#ffc43d!important;--text:#f7f1ff!important;--muted:#b7a9c9!important;--green:#32f17b!important;--shadow:0 12px 35px rgba(0,0,0,.38)}
+html,body{background:#07050d!important;color:var(--text)!important}
+body{background-image:radial-gradient(ellipse at 12% 0%,rgba(106,0,255,.18),transparent 36%),radial-gradient(ellipse at 88% 8%,rgba(120,0,255,.13),transparent 32%)!important}
+.sidebar{background:linear-gradient(180deg,#0b0714 0%,#08060d 100%)!important;border-right:1px solid #6f19b8!important;box-shadow:8px 0 34px rgba(119,0,255,.18)!important}
+.brand{border-bottom:1px solid rgba(176,65,255,.28)!important}
+.brand img,.brand-logo{filter:drop-shadow(0 0 12px rgba(177,50,255,.65))}
+.nav-item,.sidebar a{border-radius:12px!important;transition:.2s!important}
+.nav-item.active,.nav-item:hover,.sidebar a.active,.sidebar a:hover{background:linear-gradient(100deg,rgba(132,0,255,.48),rgba(66,14,104,.2))!important;border:1px solid rgba(203,92,255,.7)!important;box-shadow:0 0 18px rgba(153,35,255,.35),inset 0 0 12px rgba(153,35,255,.12)!important}
+.main{background:transparent!important}
+.card,.section,.quick,.analytics-kpi,.agent-creator,.activity-item{background:linear-gradient(145deg,rgba(27,17,43,.97),rgba(12,8,20,.98))!important;border:1px solid rgba(155,57,235,.35)!important;border-radius:17px!important;box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.035)!important}
+.card:hover,.quick:hover,.section:hover{border-color:rgba(193,83,255,.75)!important;box-shadow:0 0 22px rgba(139,30,255,.16),var(--shadow)!important}
+#module-dashboard .grid{gap:16px!important;margin-bottom:20px!important}
+#module-dashboard .grid>.card{min-height:132px!important;position:relative;overflow:hidden!important;background:radial-gradient(circle at 95% 0%,rgba(151,36,255,.22),transparent 46%),linear-gradient(145deg,#1b102c,#0d0916)!important;border:1px solid rgba(169,61,255,.55)!important;box-shadow:0 8px 26px rgba(105,0,190,.18),inset 0 0 24px rgba(125,27,255,.06)!important}
+#module-dashboard .grid>.card:nth-child(2),#module-dashboard .grid>.card:nth-child(4){border-color:rgba(255,190,49,.55)!important;background:radial-gradient(circle at 95% 0%,rgba(255,186,35,.18),transparent 45%),linear-gradient(145deg,#211729,#100c16)!important}
+#module-dashboard .stat-label{color:#e6d9f6!important;font-weight:700!important;letter-spacing:.3px!important;text-transform:none!important;font-size:13px!important}
+#module-dashboard .stat-value{font-size:34px!important;font-weight:800!important;letter-spacing:-1px!important;text-shadow:0 0 18px rgba(183,68,255,.22)!important}
+#module-dashboard .section-title{font-size:17px!important;color:#fff!important;font-weight:800!important}
+#module-dashboard .section-head{align-items:center!important}
+.command-welcome{background:radial-gradient(ellipse at 85% 20%,rgba(128,0,255,.28),transparent 42%),linear-gradient(110deg,#170b27,#0b0712)!important;border:1px solid rgba(180,63,255,.55)!important;border-radius:18px!important;box-shadow:0 0 28px rgba(130,0,255,.14)!important}
+.command-welcome h1{font-size:25px!important;text-shadow:0 0 18px rgba(181,61,255,.3)!important}
+.command-date{border:1px solid rgba(182,75,255,.4)!important;background:rgba(14,8,24,.65)!important;border-radius:14px!important}
+.quick{min-height:112px!important;text-align:center!important;background:linear-gradient(145deg,#211333,#100b19)!important;border-color:rgba(165,50,255,.65)!important}
+.quick-icon{filter:drop-shadow(0 0 8px rgba(181,52,255,.65))!important}
+.btn,.button,button:not(.close){border-radius:11px!important}
+.btn:not(.secondary),button.primary{background:linear-gradient(110deg,#7a16e9,#b12cff)!important;border:1px solid #c46aff!important;box-shadow:0 0 14px rgba(150,30,255,.28)!important}
+.btn.secondary{background:#1b1228!important;border:1px solid rgba(174,89,255,.4)!important;color:#f4eaff!important}
+input,select,textarea{background:#0b0812!important;color:#fff!important;border:1px solid rgba(166,75,255,.4)!important;border-radius:10px!important}
+table{border-color:rgba(166,75,255,.25)!important}th{background:#1d1230!important;color:#ead8ff!important}td{border-color:rgba(166,75,255,.16)!important}
+.tag,.badge{background:rgba(137,34,220,.18)!important;border:1px solid rgba(183,82,255,.35)!important;color:#ead5ff!important}
+.progress{background:#251833!important;border-radius:99px!important;overflow:hidden!important}.progress span{background:linear-gradient(90deg,#7a14e8,#d04cff)!important;box-shadow:0 0 12px #a62cff!important}
+.green{color:#35ef79!important}.gold{color:#ffc746!important}.purple{color:#c35aff!important}
+.module{animation:neonFade .24s ease-out}@keyframes neonFade{from{opacity:.82;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:900px){.main{padding:18px!important}.command-welcome{gap:12px!important}}
+@media(max-width:650px){.main{padding:13px!important}#module-dashboard .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#module-dashboard .stat-value{font-size:27px!important}.command-welcome h1{font-size:20px!important}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1922,15 +2040,6 @@ body.vortyx-sidebar-collapsed .vortyx-sidebar-collapse{float:none;display:block;
         </div>
         <div class="stat-note" id="vortyxCountryDataNote" style="margin-top:8px">Valorile sunt calculate din creatorii Backstage disponibili pentru contul curent.</div>
       </div>
-      <section class="vortyx-performance-panel" aria-labelledby="vortyxPerformanceTitle">
-        <div class="vortyx-performance-head">
-          <div><div class="agent-eyebrow">PERFORMANȚĂ · BACKSTAGE</div><h2 id="vortyxPerformanceTitle">Evoluția agenției</h2><p>Diamante raportate lunar · ultimele 6 luni · datele existente în importurile Backstage</p></div>
-          <div class="vortyx-performance-current"><span>LUNA CURENTĂ</span><strong id="vortyxDashboardTrendCurrent">—</strong><small id="vortyxDashboardTrendDelta">Comparație indisponibilă</small></div>
-        </div>
-        <div id="vortyxDashboardTrendChart" class="vortyx-performance-chart" role="img" aria-label="Grafic cu evoluția lunară a diamantelor agenției"><div class="empty">Graficul se va completa după importurile Backstage care conțin istoric lunar.</div></div>
-        <div class="vortyx-performance-foot"><span><i></i> Diamante totale</span><span id="vortyxDashboardTrendSource">Se folosesc exclusiv snapshot-urile lunare disponibile.</span></div>
-      </section>
-
       <div class="command-welcome"><div><div class="agent-eyebrow">VORTYX · MANAGEMENT</div><h1>Bun venit în centrul agenției</h1><p id="commandSubtitle">Prioritățile, evenimentele și evoluția creatorilor într-o singură privire.</p></div><div class="command-date"><strong id="commandDate"></strong><span id="commandOpenCount">0 priorități</span></div></div>
       <div class="command-grid">
         <div class="section command-today"><div class="section-head"><div><div class="section-title">Lista zilei</div><div class="stat-note">Acțiunile sunt ordonate după urgență</div></div><span class="tag" id="commandTodayCount">0</span></div><div id="commandToday"></div></div>
@@ -2721,48 +2830,12 @@ function vortyxCountryDiamondTotal(creators){
     return sum+(Number.isFinite(current)?current:0);
   },0);
 }
-function vortyxRenderDashboardTrend(creators){
-  const host=document.getElementById("vortyxDashboardTrendChart");
-  if(!host)return;
-  const currentKey=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0");
-  const keys=[];
-  const cursor=new Date(new Date().getFullYear(),new Date().getMonth(),1);
-  for(let i=5;i>=0;i--){const d=new Date(cursor.getFullYear(),cursor.getMonth()-i,1);keys.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"));}
-  const totals=keys.map(key=>(creators||[]).reduce((sum,c)=>{
-    const item=(Array.isArray(c.monthlyHistory)?c.monthlyHistory:[]).find(x=>String(x.monthKey||"")===key);
-    return sum+(item&&Number.isFinite(Number(item.diamonds))?Number(item.diamonds):0);
-  },0));
-  const hasHistory=(creators||[]).some(c=>(Array.isArray(c.monthlyHistory)?c.monthlyHistory:[]).some(x=>keys.includes(String(x.monthKey||""))));
-  const currentIndex=keys.indexOf(currentKey),current=totals[currentIndex]||0,previous=totals[currentIndex-1]||0;
-  const currentEl=document.getElementById("vortyxDashboardTrendCurrent");
-  const deltaEl=document.getElementById("vortyxDashboardTrendDelta");
-  const sourceEl=document.getElementById("vortyxDashboardTrendSource");
-  if(currentEl)currentEl.textContent=current.toLocaleString("ro-RO");
-  if(deltaEl){
-    if(previous>0){const delta=(current-previous)/previous*100;deltaEl.textContent=(delta>=0?"+":"")+delta.toFixed(1).replace(".",",")+"% față de luna trecută";deltaEl.className=delta>=0?"is-positive":"is-negative";}
-    else{deltaEl.textContent="Comparație indisponibilă";deltaEl.className="";}
-  }
-  if(!hasHistory){host.innerHTML='<div class="empty">Nu există încă snapshot-uri lunare pentru grafic. Încarcă rapoarte Backstage cu istoricul lunar; nu sunt afișate valori estimate.</div>';if(sourceEl)sourceEl.textContent="Așteaptă primul istoric lunar Backstage.";return;}
-  const max=Math.max(1,...totals),w=900,h=250,left=64,right=24,top=22,bottom=48,plotW=w-left-right,plotH=h-top-bottom;
-  const x=i=>left+(keys.length===1?plotW/2:i*plotW/(keys.length-1));
-  const y=v=>top+plotH-(v/max)*plotH;
-  const points=totals.map((v,i)=>({x:x(i),y:y(v),v}));
-  const line=points.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+","+p.y.toFixed(1)).join(" ");
-  const area=line+" L "+points[points.length-1].x.toFixed(1)+","+(top+plotH)+" L "+points[0].x.toFixed(1)+","+(top+plotH)+" Z";
-  const ticks=[0,.25,.5,.75,1].map(f=>{const val=max*f,yy=y(val);return '<line x1="'+left+'" y1="'+yy+'" x2="'+(w-right)+'" y2="'+yy+'" class="vortyx-chart-gridline"/><text x="'+(left-12)+'" y="'+(yy+4)+'" text-anchor="end" class="vortyx-chart-tick">'+(val>=1000000?(val/1000000).toFixed(1).replace(".",",")+"M":val>=1000?Math.round(val/1000)+"k":Math.round(val))+'</text>';}).join("");
-  const labels=keys.map((key,i)=>{const [yr,mo]=key.split("-");const label=new Intl.DateTimeFormat("ro-RO",{month:"short"}).format(new Date(Number(yr),Number(mo)-1,1));return '<text x="'+x(i)+'" y="'+(h-15)+'" text-anchor="middle" class="vortyx-chart-label">'+label.replace(".","")+" "+yr.slice(2)+'</text>';}).join("");
-  const dots=points.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="5" class="vortyx-chart-dot"><title>'+keys[i]+" · "+p.v.toLocaleString("ro-RO")+' diamante</title></circle>').join("");
-  host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="vortyxTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#9b72f4" stop-opacity=".30"/><stop offset="100%" stop-color="#9b72f4" stop-opacity="0"/></linearGradient></defs>'+ticks+'<path d="'+area+'" fill="url(#vortyxTrendFill)"/><path d="'+line+'" class="vortyx-chart-line"/>'+dots+labels+'</svg>';
-  if(sourceEl)sourceEl.textContent="Totaluri agregate din "+creators.length+" creatori Backstage vizibili în filtrul curent.";
-}
-
 function renderDashboard(){
   const agencyCreators=vortyxDashboardCreators();
   const country=currentCountry();
   const roCreators=agencyCreators.filter(c=>vortyxNormalizeCountry(c.country)==="RO");
   const deCreators=agencyCreators.filter(c=>vortyxNormalizeCountry(c.country)==="DE");
   const list=agencyCreators.filter(c=>country==="ALL"||vortyxNormalizeCountry(c.country)===country);
-  vortyxRenderDashboardTrend(list);
   const ro=roCreators.length,de=deCreators.length;
   const total=ro+de||1;
   const diamonds=vortyxCountryDiamondTotal(list);
@@ -4258,23 +4331,6 @@ console.log("VORTYX AGENCY frontend initialized.");
   font-size:12px;
   color:var(--muted);
 }
-
-/* VORTYX AGENCY — FINAL VISUAL FINISH */
-:root{--bg:#09070f;--panel:#13101c;--panel2:#1a1526;--purple:#8052e6;--purple2:#b18cff;--gold:#c9a96b;--text:#f7f3ff;--muted:#a69bb8;--border:rgba(193,164,255,.13);--green:#63d7a4;--red:#ed7d8b}
-html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 68% -12%,rgba(112,65,191,.16),transparent 42%),var(--bg);color:var(--text)}
-.app{background:transparent}.sidebar{background:linear-gradient(180deg,#100c19 0%,#0b0912 100%);border-right:1px solid rgba(193,164,255,.12);box-shadow:16px 0 42px rgba(0,0,0,.16)}
-.brand{padding-top:22px;padding-bottom:22px}.nav-btn{border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}.nav-btn:hover{background:rgba(142,99,224,.11);border-color:rgba(177,140,255,.14);transform:translateX(2px)}.nav-btn.active{background:linear-gradient(100deg,rgba(128,82,230,.23),rgba(128,82,230,.07));border-color:rgba(177,140,255,.22);box-shadow:inset 3px 0 0 var(--purple2)}
-.main{min-width:0}.topbar{background:rgba(10,8,15,.84);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding-top:16px;padding-bottom:16px}.page-title{letter-spacing:-.035em}.content{max-width:1680px;margin:0 auto;padding:22px clamp(14px,2.1vw,32px) 42px}
-.section,.card,.quick{border-color:var(--border);box-shadow:0 12px 34px rgba(0,0,0,.12)}.section{background:linear-gradient(145deg,rgba(25,20,37,.96),rgba(16,13,24,.98));border-radius:17px}.card{background:linear-gradient(145deg,#1b1628,#12101a);border-radius:15px}.section-head{gap:12px}.section-title{letter-spacing:.025em}.stat-label{letter-spacing:.12em}.stat-value{letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.btn{border-radius:10px;font-weight:750;transition:transform .16s,box-shadow .16s,background .16s}.btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.2)}.btn.primary{background:linear-gradient(135deg,#8154e8,#6033bf);border:1px solid rgba(196,170,255,.25)}.field,select.field,input.field,textarea.field{background:#100c18;border-color:rgba(193,164,255,.17);border-radius:10px;color:var(--text)}.field:focus{outline:none;border-color:rgba(177,140,255,.72);box-shadow:0 0 0 3px rgba(128,82,230,.14)}
-table{border-collapse:separate;border-spacing:0}th{letter-spacing:.09em;font-size:10px;color:#c5b7dc}td{border-bottom-color:rgba(193,164,255,.08)}tbody tr:hover{background:rgba(128,82,230,.055)}.tag{border-radius:999px}.progress{background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden}.progress span{border-radius:inherit;background:linear-gradient(90deg,#7142d2,#b18cff)}
-#module-dashboard>.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}#module-dashboard>.grid>.card{border:1px solid rgba(177,140,255,.15);background:radial-gradient(circle at 100% 0,rgba(128,82,230,.15),transparent 54%),linear-gradient(145deg,#1b1628,#11101a)}#module-dashboard>.grid>.card:nth-child(4){background:radial-gradient(circle at 100% 0,rgba(201,169,107,.14),transparent 54%),linear-gradient(145deg,#1b1628,#11101a)}
-.command-welcome{border:1px solid rgba(201,169,107,.25);border-radius:18px;background:radial-gradient(ellipse at 88% 0,rgba(128,82,230,.25),transparent 48%),linear-gradient(115deg,#1c152b,#100d18);box-shadow:0 18px 42px rgba(0,0,0,.18)}.command-welcome h1{letter-spacing:-.04em}.quick{border-radius:14px;background:linear-gradient(145deg,#20192f,#14101e)}.quick:hover{border-color:rgba(177,140,255,.42);background:linear-gradient(145deg,#281d3d,#171222)}
-.vortyx-performance-panel{margin:14px 0 16px;padding:20px 22px 15px;border:1px solid rgba(177,140,255,.17);border-radius:18px;background:radial-gradient(ellipse at 86% 0,rgba(128,82,230,.16),transparent 42%),linear-gradient(145deg,#171321,#100d18);box-shadow:0 14px 38px rgba(0,0,0,.16)}.vortyx-performance-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.vortyx-performance-head h2{font-size:clamp(19px,2vw,25px);letter-spacing:-.035em;margin:5px 0 4px}.vortyx-performance-head p{font-size:12px;color:var(--muted);margin:0}.vortyx-performance-current{min-width:190px;text-align:right;padding:11px 14px;border:1px solid rgba(201,169,107,.22);border-radius:13px;background:rgba(201,169,107,.055)}.vortyx-performance-current span{display:block;color:var(--gold);font-size:9px;letter-spacing:.13em;font-weight:850}.vortyx-performance-current strong{display:block;font-size:clamp(20px,2.4vw,29px);font-variant-numeric:tabular-nums;margin:4px 0}.vortyx-performance-current small{font-size:10px;color:var(--muted)}.vortyx-performance-current small.is-positive{color:var(--green)}.vortyx-performance-current small.is-negative{color:var(--red)}.vortyx-performance-chart{width:100%;min-height:210px;margin-top:8px;overflow:hidden}.vortyx-performance-chart svg{display:block;width:100%;height:230px;overflow:visible}.vortyx-chart-gridline{stroke:rgba(255,255,255,.075);stroke-width:1;stroke-dasharray:3 5}.vortyx-chart-tick,.vortyx-chart-label{fill:#9388a5;font-size:11px}.vortyx-chart-line{fill:none;stroke:#a987ff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(155,114,244,.28))}.vortyx-chart-dot{fill:#d7c3ff;stroke:#6540b2;stroke-width:3}.vortyx-performance-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid rgba(193,164,255,.09);padding-top:11px;color:var(--muted);font-size:10px}.vortyx-performance-foot span:first-child{display:flex;align-items:center;gap:7px;color:#d9c9f5}.vortyx-performance-foot i{width:8px;height:8px;border-radius:50%;background:#a987ff;display:inline-block}
-@media(max-width:980px){#module-dashboard>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vortyx-performance-head{flex-direction:column}.vortyx-performance-current{width:100%;text-align:left}}
-@media(max-width:650px){.content{padding:13px 11px 90px}.topbar{padding:12px}.topbar .top-actions{gap:7px}.page-title{font-size:20px}#module-dashboard>.grid{gap:8px}#module-dashboard>.grid>.card{padding:11px!important;min-height:88px!important}.vortyx-performance-panel{padding:15px 13px}.vortyx-performance-chart svg{height:190px}.vortyx-performance-foot{align-items:flex-start;flex-direction:column}.section{border-radius:14px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
-
 </style>
 
 <div id="vortyxAuth">
@@ -6951,32 +7007,135 @@ function vortyxLocalDateKey(value=new Date()){
   const d=value instanceof Date?value:new Date(value);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 function vortyxRecruitmentManagerRows(){
-  const rows=(state.managers||[]).map(m=>({id:String(m.id),name:m.name||"Manager",source:m}));
-  const known=new Set(rows.map(x=>vortyxNormalizeAgentName(x.name)));
-  (state.recruitment||[]).forEach(lead=>{const name=lead.managerName||managerName(lead.managerId);if(name&&name!=="Nealocat"&&!known.has(vortyxNormalizeAgentName(name))){known.add(vortyxNormalizeAgentName(name));rows.push({id:String(lead.managerId||name),name,source:null});}});
+  // Deduplicate manager rows by both database ID and normalized display name.
+  // This prevents duplicate entries when the manager roster contains repeated
+  // records or when a lead carries an older manager-name snapshot.
+  const rows=[],knownIds=new Set(),knownNames=new Set();
+  const add=(id,name,source=null)=>{
+    const cleanName=String(name||"Manager").trim();
+    const cleanId=String(id||cleanName);
+    const nameKey=vortyxNormalizeAgentName(cleanName);
+    if((cleanId&&knownIds.has(cleanId))||(nameKey&&knownNames.has(nameKey)))return;
+    if(cleanId)knownIds.add(cleanId);
+    if(nameKey)knownNames.add(nameKey);
+    rows.push({id:cleanId,name:cleanName,source});
+  };
+  (state.managers||[]).forEach(m=>add(m.id,m.name||m.full_name||"Manager",m));
+  (state.recruitment||[]).forEach(lead=>{
+    const name=lead.managerName||managerName(lead.managerId);
+    if(name&&name!=="Nealocat")add(lead.managerId||name,name,null);
+  });
   const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
-  if(["agent","manager"].includes(role)){const name=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Manager";if(!known.has(vortyxNormalizeAgentName(name)))rows.push({id:String(vortyxSession?.user?.id||name),name,source:null});}
+  if(["agent","manager"].includes(role)){
+    const profile=(typeof vortyxProfile!=="undefined"?vortyxProfile:window.vortyxProfile)||{};
+    const session=(typeof vortyxSession!=="undefined"?vortyxSession:window.vortyxSession)||{};
+    const name=profile.full_name||profile.name||session.user?.email||"Manager";
+    add(session.user?.id||name,name,null);
+  }
   return rows;
 }
 function vortyxRecruitmentWeekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()||7)+1);return d;}
 function renderRecruitmentManagerTools(){
-  const host=document.getElementById("recruitmentManagerTools");if(!host)return;
-  const role=String(document.body.dataset.vortyxRole||"").toLowerCase(),isAdmin=["admin","administrator","owner"].includes(role),isManager=role==="manager";
+  const host=document.getElementById("recruitmentManagerTools");
+  if(!host)return;
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  const currentSession=(typeof vortyxSession!=="undefined"?vortyxSession:window.vortyxSession)||null;
+  const currentProfile=(typeof vortyxProfile!=="undefined"?vortyxProfile:window.vortyxProfile)||null;
+  const isAdmin=["admin","administrator","owner"].includes(role);
+  const isManager=role==="manager";
   let managers=vortyxRecruitmentManagerRows();
+
   if(isManager||role==="agent"){
-    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-    managers=managers.filter(m=>String(m.id)===String(vortyxSession?.user?.id)||identity.has(vortyxNormalizeAgentName(m.name)));
+    const identity=new Set([
+      currentProfile?.full_name,
+      currentProfile?.name,
+      currentProfile?.username,
+      currentSession?.user?.email?.split("@")[0]
+    ].filter(Boolean).map(vortyxNormalizeAgentName));
+    managers=managers.filter(m=>
+      String(m.id)===String(currentSession?.user?.id)||
+      identity.has(vortyxNormalizeAgentName(m.name))
+    );
   }
-  const today=vortyxLocalDateKey(),weekStart=vortyxRecruitmentWeekStart();
-  host.innerHTML='<div class="section-head"><div><div class="section-title">Cote și activitate de recrutare</div><div class="stat-note">Contactări înregistrate azi și începând de luni</div></div></div>'+ (managers.length?managers.map(manager=>{
+
+  const leads=Array.isArray(state.recruitment)?state.recruitment:[];
+  const today=vortyxLocalDateKey();
+  const weekStart=vortyxRecruitmentWeekStart();
+  const intervals=Array.from({length:12},(_,i)=>({
+    start:i*2,end:i*2+2,label:String(i*2).padStart(2,"0")+":00"
+  }));
+
+  const contactsFor=(manager)=>leads.filter(x=>{
+    if(!x.contactedAt)return false;
+    const byId=String(x.contactedById||"")===String(manager.id);
+    const byName=vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name);
+    return (byId||byName);
+  });
+
+  let html=`
+    <div class="section-head vortyx-recruitment-heading">
+      <div>
+        <div class="section-title">Cote și activitate de recrutare</div>
+        <div class="stat-note">Contactări reale înregistrate azi și începând de luni</div>
+      </div>
+      <span class="tag healthy">DATE DIN RECRUITMENT</span>
+    </div>`;
+
+  if(!managers.length){
+    html+=`<div class="empty">Nu există manageri sau agenți configurați.</div>`;
+  }
+
+  managers.forEach(manager=>{
+    const managerLeads=contactsFor(manager);
+    const todayLeads=managerLeads.filter(x=>vortyxLocalDateKey(x.contactedAt)===today);
+    const weekly=managerLeads.filter(x=>new Date(x.contactedAt)>=weekStart).length;
     const quota=(state.recruitmentTargets||[]).find(x=>String(x.managerId)===String(manager.id));
-    const daily=(state.recruitment||[]).filter(x=>x.contactedAt&&vortyxLocalDateKey(x.contactedAt)===today&&(String(x.contactedById||"")===String(manager.id)||vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name))).length;
-    const weekly=(state.recruitment||[]).filter(x=>x.contactedAt&&new Date(x.contactedAt)>=weekStart&&(String(x.contactedById||"")===String(manager.id)||vortyxNormalizeAgentName(x.contactedByName)===vortyxNormalizeAgentName(manager.name))).length;
+    const target=Number(quota?.dailyTarget)||0;
     const assignedToday=(state.recruitmentAssignments||[]).filter(x=>String(x.managerId)===String(manager.id)&&x.assignedDate===today).length;
-    const target=Number(quota?.dailyTarget)||0,canAllocate=isAdmin||isManager;
-    const progress=target?Math.min(100,Math.round(daily/target*100)):0;
-    return '<div class="card" style="margin:8px 0"><div class="section-head"><div><strong>'+escapeHTML(manager.name)+'</strong><div class="stat-note">Azi: '+daily+(target?' / '+target:' contacte')+' · Săptămâna: '+weekly+' contactări · Alocate azi: '+assignedToday+'</div></div><span class="tag '+(target&&daily>=target?'healthy':'')+'">'+(target?progress+'% din cotă':'Fără cotă')+'</span></div>'+(canAllocate?'<div class="toolbar"><input id="recruitmentQuota_'+escapeHTML(manager.id)+'" class="field" type="number" min="1" max="100" placeholder="Contacte pe zi" value="'+(target||'')+'"><button class="btn secondary" onclick="vortyxAllocateRecruitmentQuota(\''+escapeHTML(manager.id)+'\')">Setează cota și alocă</button></div>':'')+'<div class="progress"><span style="width:'+progress+'%"></span></div></div>';
-  }).join(""):'<div class="empty">Nu există manageri sau agenți de recrutat configurați.</div>');
+    const progress=target?Math.min(100,Math.round(todayLeads.length/target*100)):0;
+    const hourly=intervals.map(slot=>todayLeads.filter(x=>{
+      const d=new Date(x.contactedAt);
+      const hour=d.getHours();
+      return hour>=slot.start&&hour<slot.end;
+    }).length);
+    const maxHourly=Math.max(1,...hourly);
+
+    html+=`
+      <article class="card vortyx-recruit-manager-card">
+        <div class="vortyx-manager-card-head">
+          <div>
+            <div class="vortyx-manager-name">${escapeHTML(manager.name)}</div>
+            <div class="stat-note">Azi: <strong>${todayLeads.length}${target?" / "+target:""}</strong> · Săptămâna: <strong>${weekly}</strong> contactări · Alocate azi: <strong>${assignedToday}</strong></div>
+          </div>
+          <span class="tag ${target&&todayLeads.length>=target?"healthy":""}">${target?progress+"% din cotă":"Fără cotă setată"}</span>
+        </div>
+        <div class="progress vortyx-recruitment-progress"><span style="width:${progress}%"></span></div>
+        ${isAdmin||isManager?`
+          <div class="vortyx-quota-controls">
+            <input id="recruitmentQuota_${escapeHTML(manager.id)}" class="field" type="number" min="1" max="100" placeholder="Contacte pe zi" value="${target||""}">
+            <button class="btn secondary" type="button" onclick="vortyxAllocateRecruitmentQuota('${escapeHTML(manager.id)}')">Setează cota și alocă</button>
+          </div>`:""}
+        <div class="vortyx-two-hour-chart">
+          <div class="vortyx-two-hour-head">
+            <strong>Activitate pe intervale de 2 ore</strong>
+            <span>${todayLeads.length} contactări azi</span>
+          </div>
+          <div class="vortyx-two-hour-grid">
+            ${intervals.map((slot,i)=>{
+              const count=hourly[i];
+              const height=count?Math.max(7,Math.round(count/maxHourly*100)):0;
+              return `<div class="vortyx-time-cell" title="${slot.label}–${String(slot.end).padStart(2,"0")}:00 · ${count} contactări">
+                <div class="vortyx-time-count">${count||"·"}</div>
+                <div class="vortyx-time-bar"><span style="height:${height}%"></span></div>
+                <div class="vortyx-time-label">${slot.label}</div>
+              </div>`;
+            }).join("")}
+          </div>
+          <div class="vortyx-chart-footnote">Intervalele fără contactări sunt afișate cu valoarea zero. Datele sunt calculate din momentul real al contactării.</div>
+        </div>
+      </article>`;
+  });
+  host.innerHTML=html;
 }
 async function vortyxAllocateRecruitmentQuota(managerId){
   const role=String(document.body.dataset.vortyxRole||"").toLowerCase(),isAdmin=["admin","administrator","owner"].includes(role),manager=state.managers.find(m=>String(m.id)===String(managerId));
