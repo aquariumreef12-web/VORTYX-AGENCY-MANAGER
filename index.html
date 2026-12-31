@@ -949,6 +949,24 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
           <div class="section-title">VORTYX Creator AI · Acces creatori</div>
           <p class="stat-note">Aprobă numai după ce verifici manual că acel cod apare în bio-ul profilului TikTok. Managerii și agenții nu au acces la această configurare.</p>
           <button class="btn secondary" type="button" id="vx-ai-access-refresh">Reîncarcă solicitările</button>
+
+          <div class="grid" style="margin-top:14px">
+            <div class="card">
+              <div class="section-title">Motoare AI</div>
+              <label><input id="vx-ai-photo-enabled" type="checkbox"> Generare foto FLUX activă</label>
+              <label><input id="vx-ai-video-enabled" type="checkbox"> Generare video Agnes activă</label>
+              <div class="form-row"><label for="vx-ai-photo-limit">Limită foto / zi (0 = fără limită VORTYX)</label><input class="field" id="vx-ai-photo-limit" type="number" min="0" max="10000" value="90"></div>
+              <div class="form-row"><label for="vx-ai-video-limit">Limită video / zi (0 = limitele Agnes)</label><input class="field" id="vx-ai-video-limit" type="number" min="0" max="1000" value="0"></div>
+              <button class="btn" type="button" id="vx-ai-settings-save">Salvează setările AI</button>
+              <div id="vx-ai-settings-status" class="stat-note" role="status" aria-live="polite"></div>
+            </div>
+            <div class="card">
+              <div class="section-title">Consum AI · astăzi (UTC)</div>
+              <div id="vx-ai-usage-today" class="stat-note">Se încarcă…</div>
+              <button class="btn secondary" type="button" id="vx-ai-usage-refresh">Actualizează consumul</button>
+            </div>
+          </div>
+
           <div id="vx-ai-access-admin-status" class="stat-note" role="status" aria-live="polite">Așteaptă autentificarea administratorului.</div>
           <div id="vx-ai-access-admin-list"></div>
         </div>
@@ -2870,7 +2888,7 @@ function vortyxSetRole(role){
     else if(normalized==="agent")button.style.display=["academy","matches","recruitment"].includes(button.dataset.module)?"":"none";
     else button.style.display="";
   });
-  if(isAdmin && window.vortyxSupabase) vortyxLoadCreatorAiAccess();
+  if(isAdmin && window.vortyxSupabase) { vortyxLoadCreatorAiAccess(); vortyxLoadCreatorAiSettings(); }
 }
 
 
@@ -3320,6 +3338,48 @@ vortyxInitializeAuth();
 </script>
 
 <script id="vx-creator-ai-access-admin">
+
+async function vortyxLoadCreatorAiSettings(){
+ const status=document.getElementById("vx-ai-settings-status");
+ const usage=document.getElementById("vx-ai-usage-today");
+ if(!window.vortyxSupabase||!["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase()))return;
+ try{
+  const {data,error}=await window.vortyxSupabase.from("creator_ai_settings").select("photo_enabled,video_enabled,daily_photo_limit,daily_video_limit").eq("id",1).maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error("Setările motorului nu au fost găsite.");
+  document.getElementById("vx-ai-photo-enabled").checked=!!data.photo_enabled;
+  document.getElementById("vx-ai-video-enabled").checked=!!data.video_enabled;
+  document.getElementById("vx-ai-photo-limit").value=Number(data.daily_photo_limit||0);
+  document.getElementById("vx-ai-video-limit").value=Number(data.daily_video_limit||0);
+  status.textContent="Setări încărcate.";
+  const start=new Date();start.setUTCHours(0,0,0,0);
+  const {data:rows,error:usageError}=await window.vortyxSupabase.from("creator_ai_usage").select("engine,status").gte("created_at",start.toISOString()).limit(1000);
+  if(usageError)throw usageError;
+  const items=rows||[],photo=items.filter(x=>x.engine==="photo").length,video=items.filter(x=>x.engine==="video").length;
+  usage.textContent="Fotografii: "+photo+" · Videoclipuri: "+video+" · Total solicitări: "+items.length;
+ }catch(error){status.textContent="Nu am putut încărca setările: "+(error.message||"eroare Supabase");if(usage)usage.textContent="Consum indisponibil.";}
+}
+async function vortyxSaveCreatorAiSettings(){
+ const status=document.getElementById("vx-ai-settings-status");
+ const photoLimit=Number(document.getElementById("vx-ai-photo-limit").value),videoLimit=Number(document.getElementById("vx-ai-video-limit").value);
+ if(!Number.isInteger(photoLimit)||photoLimit<0||photoLimit>10000||!Number.isInteger(videoLimit)||videoLimit<0||videoLimit>1000){status.textContent="Introdu limite numerice valide.";return;}
+ status.textContent="Se salvează…";
+ try{
+  const patch={
+   photo_enabled:document.getElementById("vx-ai-photo-enabled").checked,
+   video_enabled:document.getElementById("vx-ai-video-enabled").checked,
+   daily_photo_limit:photoLimit,daily_video_limit:videoLimit,
+   updated_at:new Date().toISOString(),updated_by:vortyxSession?.user?.id||null
+  };
+  const {error}=await window.vortyxSupabase.from("creator_ai_settings").update(patch).eq("id",1);
+  if(error)throw error;
+  status.textContent="Setările AI au fost salvate. Limitele sunt aplicate de Worker.";
+  await vortyxLoadCreatorAiSettings();
+ }catch(error){status.textContent="Salvarea a eșuat: "+(error.message||"eroare Supabase");}
+}
+document.getElementById("vx-ai-settings-save")?.addEventListener("click",vortyxSaveCreatorAiSettings);
+document.getElementById("vx-ai-usage-refresh")?.addEventListener("click",vortyxLoadCreatorAiSettings);
+
 async function vortyxLoadCreatorAiAccess(){
  const panel=document.getElementById("creator-ai-access-admin");
  const list=document.getElementById("vx-ai-access-admin-list");
