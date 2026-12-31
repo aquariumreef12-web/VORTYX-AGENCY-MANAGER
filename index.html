@@ -5072,13 +5072,9 @@ function renderRecruitment() {
   const module = document.getElementById("module-recruitment");
   if (!module) return;
   const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  // Shared agency-wide recruitment pool: every authorized manager/agent
+  // sees the same leads, regardless of which manager created or owns the lead.
   let leads=vortyxRecruitmentLeadsForDisplay();
-  if(["manager","agent"].includes(role)){
-    const manager=vortyxCurrentRecruitmentManager();
-    const ownIds=new Set([vortyxSession?.user?.id,manager?.id].filter(Boolean).map(String));
-    leads=leads.filter(x=>vortyxIsUnassignedNewLead(x) ||
-      (String(x.managerId||"").trim()!=="" && ownIds.has(String(x.managerId).trim())));
-  }
   if(window.vxUiReady)leads=vxUiPageRows(leads);
   const canDeleteRecruitment=["admin","administrator","owner"].includes(role);
 
