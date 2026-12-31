@@ -479,6 +479,10 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
 
     <!-- DASHBOARD -->
     <section class="module active" id="module-dashboard">
+<div class="vx-birthday-entry" data-manager-only>
+ <div><strong>Aniversări și clipuri</strong><p>Importă clipurile creatorilor și pregătește felicitările pentru ziua lor.</p></div>
+ <button type="button" class="btn" onclick="vxOpenBirthdayStudio()">Deschide aniversările</button>
+</div>
 <div class="vx-reference"><div class="vx-ref-title"><h1>Dashboard</h1><div class="vx-ref-tools"><select id="vxRefPeriod" aria-label="Perioada graficelor"><option value="3">Ultimele 3 luni</option><option value="6" selected>Ultimele 6 luni</option><option value="12">Ultimele 12 luni</option></select><button type="button" id="vxRefDetails">Detalii agenție</button></div></div><div class="vx-ref-cards"><div class="vx-ref-panel"><div class="vx-ref-label"><span class="vx-ref-ico">◉</span> Creatori activi</div><div class="vx-ref-card-body"><div><div class="vx-ref-value" id="vxRefActive">—</div><div class="vx-ref-small" id="vxRefActiveNote">Din lista Backstage</div></div><div id="vxRefGauge"></div></div></div><div class="vx-ref-panel"><div class="vx-ref-label"><span class="vx-ref-ico">◆</span> Diamante raportate</div><div class="vx-ref-card-body"><div><div class="vx-ref-value" id="vxRefDiamonds">—</div><div class="vx-ref-small">Total raportat</div></div><div id="vxRefSparkD" class="vx-ref-spark"></div></div></div><div class="vx-ref-panel"><div class="vx-ref-label"><span class="vx-ref-ico">▥</span> Zile LIVE</div><div class="vx-ref-card-body"><div><div class="vx-ref-value" id="vxRefDays">—</div><div class="vx-ref-small">Total raportat</div></div><div id="vxRefSparkL" class="vx-ref-spark"></div></div></div></div><div class="vx-ref-middle"><div class="vx-ref-panel"><div class="vx-ref-head"><div><h2>Evoluție pe țări</h2><p>Diamante din istoricul Backstage</p></div><select id="vxRefFlowMetric" class="vx-ref-select" aria-label="Indicator"><option value="diamonds">Diamante</option><option value="liveDays">Zile LIVE</option></select></div><div id="vxRefFlow"></div></div><div class="vx-ref-panel"><div class="vx-ref-head"><div><h2>Distribuție LIVE</h2><p>Creatori după zile LIVE raportate</p></div></div><div id="vxRefBars"></div></div></div><div class="vx-ref-bottom"><div class="vx-ref-panel"><div class="vx-ref-head"><div><h2>Creatori pe țări</h2><p>Distribuție Backstage</p></div></div><div id="vxRefDonut"></div></div><div class="vx-ref-panel"><div class="vx-ref-head"><div><h2>Importuri recente</h2><p>Istoricul disponibil în aplicație</p></div></div><div id="vxRefImports" class="vx-ref-scroll"></div></div></div></div>
       <div class="grid">
         <div class="card">
@@ -601,6 +605,10 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
           <button class="btn" onclick="openCreatorModal()">+ Adaugă creator</button>
         </div>
 
+        <div class="vx-birthday-entry" data-manager-only>
+ <div><strong>Aniversări și clipuri</strong><p>Importă clipurile creatorilor și pregătește felicitările pentru ziua lor.</p></div>
+ <button type="button" class="btn" onclick="vxOpenBirthdayStudio()">Deschide aniversările</button>
+</div>
         <div class="card" id="backstageImportPanel" style="margin-bottom:16px;border-color:rgba(155,114,244,.45)">
           <div class="section-head" style="margin-bottom:8px">
             <div>
@@ -624,7 +632,6 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
         </div>
 
         <div class="toolbar">
-          <button class="btn secondary" type="button" onclick="vxOpenBirthdayStudio()">Aniversări și clipuri</button>
           <input class="field" id="creatorSearch" placeholder="Caută creator..." oninput="renderCreators()">
           <select class="field" id="creatorCountry" onchange="renderCreators()">
             <option value="ALL">Toate țările</option>
@@ -6181,8 +6188,23 @@ vxUiDashboard();
 vxUiRecruitMetrics();
 
 </script>
+<style id="vx-birthday-entry-style">
+.vx-birthday-entry{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:14px 18px;border:1px solid #8256b8;border-radius:12px;background:linear-gradient(115deg,#291a3d,#19131f)}
+.vx-birthday-entry strong{font-size:17px;color:#f2e8ff}
+.vx-birthday-entry p{margin:4px 0 0;color:#cfc1dc;font-size:13px}
+body[data-vortyx-role="agent"] .vx-birthday-entry,body[data-vortyx-role="agent"] [data-vx-birthday-entry]{display:none!important}
+</style>
 <script id="vx-birthday-manager">
 let vxBirthdayLoadSequence=0;
+(function vxPlaceBirthdayEntry(){
+ const side=document.getElementById("sidebar"),creators=side?.querySelector('[data-module="creators"]');
+ if(!side||!creators||side.querySelector("[data-vx-birthday-entry]"))return;
+ const button=document.createElement("button");button.type="button";button.className="nav-btn";
+ button.setAttribute("data-manager-only","");button.setAttribute("data-vx-birthday-entry","");
+ button.innerHTML='<span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18v4H3zM5 14v7h14v-7M12 10v11M12 10H8a3 3 0 1 1 3-3l1 3zm0 0h4a3 3 0 1 0-3-3l-1 3z"/></svg></span> Aniversări și clipuri';
+ button.onclick=()=>{side.classList.remove("open");vxOpenBirthdayStudio();};
+ creators.after(button);
+})();
 function vxBirthdayCanEdit(){
  const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase();
  return Boolean(window.vortyxSupabase&&vortyxSession?.user?.id&&["admin","administrator","owner","manager"].includes(role));
