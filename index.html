@@ -624,6 +624,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
         </div>
 
         <div class="toolbar">
+          <button class="btn secondary" type="button" onclick="vxOpenBirthdayStudio()">Aniversări și clipuri</button>
           <input class="field" id="creatorSearch" placeholder="Caută creator..." oninput="renderCreators()">
           <select class="field" id="creatorCountry" onchange="renderCreators()">
             <option value="ALL">Toate țările</option>
@@ -3354,6 +3355,7 @@ function openCreatorProfile(id){
 
     <div class="modal-actions">
       <button class="btn secondary" onclick="closeModal()">Închide</button>
+      <button class="btn secondary" onclick="vxOpenBirthdayStudio('${c.id}')">Aniversare și clipuri</button>
       <button class="btn" onclick="editCreator('${c.id}')">Editează</button>
     </div>
   `);
@@ -6178,5 +6180,144 @@ vxUiNavigation();
 vxUiDashboard();
 vxUiRecruitMetrics();
 
+</script>
+<script id="vx-birthday-manager">
+let vxBirthdayLoadSequence=0;
+function vxBirthdayCanEdit(){
+ const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase();
+ return Boolean(window.vortyxSupabase&&vortyxSession?.user?.id&&["admin","administrator","owner","manager"].includes(role));
+}
+function vxBirthdayClip(value){
+ try{
+  const u=new URL(String(value).trim());
+  if(u.protocol!=="https:"||!["tiktok.com","www.tiktok.com","vm.tiktok.com","vt.tiktok.com"].includes(u.hostname))return "";
+  if(!/\/(?:@[^/]+\/video\/\d+|[A-Za-z0-9]+)\/?$/.test(u.pathname))return "";
+  return u.origin+u.pathname;
+ }catch{return "";}
+}
+function vxOpenBirthdayStudio(selectedId=""){
+ if(!vxBirthdayCanEdit()){notify("Felicitările pot fi administrate din contul de manager.");return;}
+ const creators=filteredCreators().filter(c=>c.id&&c.username).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ro"));
+ const months=["Ianuarie","Februarie","Martie","Aprilie","Mai","Iunie","Iulie","August","Septembrie","Octombrie","Noiembrie","Decembrie"];
+ openModal(`<h2>Aniversări și clipuri</h2>
+  <p class="stat-note">Alege un creator din agenție, adaugă ziua și luna, apoi importă până la trei linkuri TikTok publice. Publicarea este opțională.</p>
+  <div class="form-row"><label for="vxBirthdayCreator">Creator</label><select class="field" id="vxBirthdayCreator">
+   <option value="">Alege creatorul</option>${creators.map(c=>`<option value="${escapeHTML(String(c.id))}" ${String(c.id)===String(selectedId)?"selected":""}>${escapeHTML(c.name||c.username)} · @${escapeHTML(c.username)}</option>`).join("")}</select></div>
+  <div id="vxBirthdayUpcoming" class="stat-note"></div>
+  <div id="vxBirthdayFields" hidden>
+   <div class="form-row"><label for="vxBirthdayName">Nume afișat public</label><input class="field" id="vxBirthdayName" maxlength="80"></div>
+   <div class="form-row"><label for="vxBirthdayMonth">Luna</label><select class="field" id="vxBirthdayMonth">${months.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("")}</select></div>
+   <div class="form-row"><label for="vxBirthdayDay">Ziua</label><select class="field" id="vxBirthdayDay">${Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></div>
+   <div class="form-row"><label for="vxBirthdayClips">Linkuri de clipuri TikTok, câte unul pe rând</label><textarea class="field" id="vxBirthdayClips" rows="4" placeholder="https://www.tiktok.com/@creator/video/123…"></textarea></div>
+   <button class="btn secondary" type="button" id="vxBirthdayImport">Importă din biblioteca site-ului</button><div id="vxBirthdayLibraryResults" class="stat-note"></div>
+   <div class="form-row"><label for="vxBirthdayMessage">Mesaj de felicitare</label><textarea class="field" id="vxBirthdayMessage" maxlength="500" rows="3"></textarea></div>
+   <label><input type="checkbox" id="vxBirthdayEnabled"> Publică numele, ziua și luna, clipurile și mesajul pe site în ziua aniversării</label>
+   <div class="modal-actions"><button class="btn" id="vxBirthdaySave" type="button">Salvează aniversarea</button></div>
+  </div>
+  <p id="vxBirthdayStatus" class="stat-note" role="status"></p>
+  <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Închide</button></div>`);
+ const select=document.getElementById("vxBirthdayCreator");
+ select.onchange=()=>vxBirthdayLoad(creators,select.value);
+ document.getElementById("vxBirthdaySave").onclick=()=>vxBirthdaySave(creators);
+ document.getElementById("vxBirthdayImport").onclick=()=>vxBirthdayImportLibrary(creators);
+ vxBirthdayUpcoming(creators);
+ if(select.value)vxBirthdayLoad(creators,select.value);
+}
+async function vxBirthdayLoad(creators,id){
+ const seq=++vxBirthdayLoadSequence,fields=document.getElementById("vxBirthdayFields"),status=document.getElementById("vxBirthdayStatus");
+ fields.hidden=true;document.getElementById("vxBirthdayLibraryResults").replaceChildren();if(!id){status.textContent="";return;}
+ status.textContent="Se încarcă aniversarea…";
+ try{
+  const {data,error}=await window.vortyxSupabase.from("vortyx_agency_modules").select("payload").eq("module_key","public_creator_birthday:"+id).maybeSingle();
+  if(error)throw error;
+  if(seq!==vxBirthdayLoadSequence||!fields.isConnected)return;
+  const c=creators.find(x=>String(x.id)===id),p=data?.payload||{};
+  document.getElementById("vxBirthdayName").value=p.name||c?.username||"";
+  document.getElementById("vxBirthdayMonth").value=String(p.month||new Date().getMonth()+1);
+  document.getElementById("vxBirthdayDay").value=String(p.day||new Date().getDate());
+  document.getElementById("vxBirthdayClips").value=(Array.isArray(p.clips)?p.clips:[]).join("\n");
+  document.getElementById("vxBirthdayMessage").value=p.message||"La mulți ani, {nume}! Echipa VORTYX îți dorește mult succes și bucurii!";
+  document.getElementById("vxBirthdayEnabled").checked=p.enabled===true;
+  fields.hidden=false;status.textContent=data?"Datele existente au fost încărcate.":"Completează datele pentru această aniversare.";
+ }catch(error){if(seq===vxBirthdayLoadSequence)status.textContent="Aniversarea nu a putut fi încărcată. Reîncearcă.";}
+}
+let vxBirthdayLibraryPromise=null;
+async function vxBirthdayImportLibrary(creators){
+ const id=document.getElementById("vxBirthdayCreator").value,c=creators.find(x=>String(x.id)===id);
+ const host=document.getElementById("vxBirthdayLibraryResults"),button=document.getElementById("vxBirthdayImport");
+ if(!c||!host)return;
+ button.disabled=true;host.textContent="Se caută clipurile creatorului…";
+ try{
+  if(!vxBirthdayLibraryPromise)vxBirthdayLibraryPromise=(async()=>{
+   const app=await import("https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js");
+   const fs=await import("https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js");
+   const instance=app.getApps().find(x=>x.name==="vortyx-birthday-library")||app.initializeApp({apiKey:"AIzaSyDQahZBG-SAWvyfZywHKQQVY4cGAFKyRe4",projectId:"vortyx-international"}, "vortyx-birthday-library");
+   const snapshot=await fs.getDocs(fs.collection(fs.getFirestore(instance),"videos"));
+   return snapshot.docs.map(d=>d.data());
+  })().catch(error=>{vxBirthdayLibraryPromise=null;throw error;});
+  const videos=await vxBirthdayLibraryPromise;
+  if(!host.isConnected||document.getElementById("vxBirthdayCreator").value!==id)return;
+  const norm=x=>String(x||"").trim().replace(/^@/,"").toLowerCase();
+  const identity=new Set([norm(c.username),norm(c.name)].filter(Boolean));
+  const links=[...new Set(videos.filter(v=>[v.username,v.creatorUsername,v.creator,v.creator_name,v.creatorName,v.name].some(x=>identity.has(norm(x)))).map(v=>vxBirthdayClip(v.link||v.url||"")).filter(Boolean))];
+  host.replaceChildren();
+  if(!links.length){host.textContent="Nu am găsit clipuri asociate acestui creator. Poți lipi linkurile manual.";return;}
+  links.slice(0,20).forEach((link,i)=>{
+   const row=document.createElement("div"),label=document.createElement("span"),add=document.createElement("button");
+   label.textContent="Clip "+(i+1)+" · "+link+" ";add.type="button";add.className="btn secondary";add.textContent="Adaugă";
+   add.onclick=()=>{
+    const field=document.getElementById("vxBirthdayClips"),existing=field.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    if(existing.includes(link)){add.textContent="Deja adăugat";return;}
+    if(existing.length>=3){host.append(document.createTextNode("Maximum trei clipuri."));return;}
+    field.value=[...existing,link].join("\n");add.textContent="Adăugat";
+   };
+   row.append(label,add);host.append(row);
+  });
+ }catch{if(host.isConnected)host.textContent="Biblioteca nu poate fi încărcată. Lipește linkurile manual.";}
+ finally{button.disabled=false;}
+}
+async function vxBirthdayUpcoming(creators){
+ const host=document.getElementById("vxBirthdayUpcoming");if(!host)return;
+ host.textContent="Se verifică aniversările apropiate…";
+ try{
+  const {data,error}=await window.vortyxSupabase.from("vortyx_agency_modules").select("module_key,payload").like("module_key","public_creator_birthday:%");
+  if(error)throw error;if(!host.isConnected)return;
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Bucharest",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date());
+  const get=k=>Number(parts.find(p=>p.type===k)?.value),year=get("year"),today=Date.UTC(year,get("month")-1,get("day")),dayMs=86400000;
+  const upcoming=[];
+  (data||[]).forEach(row=>{
+   if(!String(row.module_key).startsWith("public_creator_birthday:"))return;
+   const id=String(row.module_key).slice("public_creator_birthday:".length),c=creators.find(x=>String(x.id)===id),p=row.payload;
+   if(!c||!p||!Number(p.month)||!Number(p.day))return;
+   let date=Date.UTC(year,Number(p.month)-1,Number(p.day));if(date<today)date=Date.UTC(year+1,Number(p.month)-1,Number(p.day));
+   const days=Math.round((date-today)/dayMs);if(days>=0&&days<=7)upcoming.push({id,name:p.name||c.username,days});
+  });
+  host.replaceChildren();if(!upcoming.length){host.textContent="Nicio aniversare înregistrată pentru următoarele 7 zile.";return;}
+  const heading=document.createElement("strong");heading.textContent="Aniversări în următoarele 7 zile";host.append(heading);
+  upcoming.sort((a,b)=>a.days-b.days).forEach(item=>{
+   const row=document.createElement("div"),button=document.createElement("button");button.type="button";button.className="btn secondary";
+   button.textContent=item.name+" · "+(item.days===0?"Astăzi": "în "+item.days+" zile");
+   button.onclick=()=>{const select=document.getElementById("vxBirthdayCreator");select.value=item.id;vxBirthdayLoad(creators,item.id);};row.append(button);host.append(row);
+  });
+ }catch{if(host.isConnected)host.textContent="Lista aniversărilor apropiate nu poate fi încărcată.";}
+}
+async function vxBirthdaySave(creators){
+ if(!vxBirthdayCanEdit())return;
+ const el=id=>document.getElementById(id),id=el("vxBirthdayCreator").value,c=creators.find(x=>String(x.id)===id),status=el("vxBirthdayStatus"),button=el("vxBirthdaySave");
+ if(!c)return;
+ const name=el("vxBirthdayName").value.trim(),month=Number(el("vxBirthdayMonth").value),day=Number(el("vxBirthdayDay").value);
+ const raw=el("vxBirthdayClips").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),clips=[...new Set(raw.map(vxBirthdayClip))];
+ if(!name||!month||!day||new Date(2024,month-1,day).getMonth()!==month-1||raw.length>3||clips.includes("")){status.textContent="Verifică numele, data și linkurile TikTok. Sunt acceptate maximum trei clipuri.";return;}
+ const enabled=el("vxBirthdayEnabled").checked;
+ if(enabled&&!clips.length){status.textContent="Adaugă cel puțin un clip înainte de publicare.";return;}
+ const payload={name,username:String(c.username).replace(/^@/,""),month,day,clips,message:el("vxBirthdayMessage").value.trim(),enabled};
+ button.disabled=true;status.textContent="Se salvează…";
+ try{
+  const {error}=await window.vortyxSupabase.from("vortyx_agency_modules").upsert({module_key:"public_creator_birthday:"+id,payload,updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()},{onConflict:"module_key"});
+  if(error)throw error;
+  status.textContent=enabled?"Aniversarea este salvată și va apărea pe site în ziua aleasă.":"Aniversarea a fost salvată ca ciornă.";
+ }catch(error){status.textContent="Nu s-a putut salva aniversarea. Reîncearcă.";}
+ finally{button.disabled=false;}
+}
 </script>
 </html>
