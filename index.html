@@ -9,7 +9,7 @@
 <style>
 :root{
   --bg:#0b0912;
-  --panel:#14111e;
+  --panel:#14111e;a
   --panel2:#1b1728;
   --purple:#7545d9;
   --purple2:#9b72f4;
@@ -362,6 +362,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
 @media(max-width:850px){.vx-ref-middle,.vx-ref-bottom{grid-template-columns:1fr}.vx-ref-cards{gap:8px}.vx-ref-panel{padding:12px}.vx-ref-spark{display:none}}
 @media(max-width:650px){.sidebar{inset:0 auto 0 0;width:min(285px,85vw);border-radius:0 15px 15px 0}.main{margin:0;width:100%;padding:12px}.vx-ref-cards{grid-template-columns:1fr}.vx-ref-card-body{align-items:center}.vx-ref-spark{display:block}.vx-ref-title h1{font-size:23px}.topbar{padding:8px 10px}.vx-ref-panel{padding:12px}}
 </style>
+<style id="vx-hide-dashboard-managers">#module-dashboard .card:has(#statManagers){display:none!important}#module-dashboard>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:650px){#module-dashboard>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
 </head>
 <body>
 <div class="vx-ref-wave" aria-hidden="true"><svg viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid slice" fill="none"><path d="M-80 480 C 220 350 400 620 720 445 S 1150 270 1480 410" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 484 C 220 355 400 623 720 448 S 1150 275 1480 414" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 488 C 220 360 400 626 720 451 S 1150 280 1480 418" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 492 C 220 365 400 629 720 454 S 1150 285 1480 422" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 496 C 220 370 400 632 720 457 S 1150 290 1480 426" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 500 C 220 375 400 635 720 460 S 1150 295 1480 430" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 504 C 220 380 400 638 720 463 S 1150 300 1480 434" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 508 C 220 385 400 641 720 466 S 1150 305 1480 438" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 512 C 220 390 400 644 720 469 S 1150 310 1480 442" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 516 C 220 395 400 647 720 472 S 1150 315 1480 446" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 520 C 220 400 400 650 720 475 S 1150 320 1480 450" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 524 C 220 405 400 653 720 478 S 1150 325 1480 454" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 528 C 220 410 400 656 720 481 S 1150 330 1480 458" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 532 C 220 415 400 659 720 484 S 1150 335 1480 462" stroke="#9769d6" stroke-opacity=".13" stroke-width="1"/><path d="M-80 536 C 220 420 400 662 720 487 S 1150 340 1480 466" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 540 C 220 425 400 665 720 490 S 1150 345 1480 470" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 544 C 220 430 400 668 720 493 S 1150 350 1480 474" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 548 C 220 435 400 671 720 496 S 1150 355 1480 478" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 552 C 220 440 400 674 720 499 S 1150 360 1480 482" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 556 C 220 445 400 677 720 502 S 1150 365 1480 486" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 560 C 220 450 400 680 720 505 S 1150 370 1480 490" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 564 C 220 455 400 683 720 508 S 1150 375 1480 494" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 568 C 220 460 400 686 720 511 S 1150 380 1480 498" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 572 C 220 465 400 689 720 514 S 1150 385 1480 502" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 576 C 220 470 400 692 720 517 S 1150 390 1480 506" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 580 C 220 475 400 695 720 520 S 1150 395 1480 510" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 584 C 220 480 400 698 720 523 S 1150 400 1480 514" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/><path d="M-80 588 C 220 485 400 701 720 526 S 1150 405 1480 518" stroke="#49c9cb" stroke-opacity=".13" stroke-width="1"/></svg></div>
@@ -439,6 +440,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
       <div class="page-sub" id="pageSubtitle">Privire generală asupra agenției</div>
     </div>
     <div class="top-actions">
+      <button type="button" class="btn" aria-label="Deschide Recruitment" onclick="showModule('recruitment')">Recruitment · Creatori</button>
       <select class="country-pill" id="globalCountry" onchange="renderAll()">
         <option value="ALL">Toate țările</option>
         <option value="RO">România</option>
@@ -458,7 +460,11 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
           <p>Urmărește progresul creatorilor alocați și prioritizează următoarea sesiune LIVE.</p>
         </div><div class="agent-welcome-actions"><span class="agent-date" id="agentToday"></span><button class="btn secondary" onclick="vortyxRefreshAgentData()">Actualizează datele</button><button class="btn secondary" onclick="vortyxLogout()">Ieșire din cont</button></div>
       </div>
-      <div class="agent-stat-grid">
+      <div class="section" style="margin:16px 0;border:1px solid #9163ce;background:linear-gradient(125deg,#25163a,#15101f)">
+ <div class="section-head"><div><div class="section-title">Recruitment</div><div class="stat-note">Deschide lista de prospecte și activitatea de recrutare.</div></div>
+ <button type="button" class="btn" onclick="showModule('recruitment')">Deschide Recruitment</button></div>
+</div>
+<div class="agent-stat-grid">
         <div class="card"><div class="stat-label">Creatorii mei</div><div class="stat-value" id="agentCreatorCount">0</div><div class="stat-note">Din lista TikTok Backstage</div></div>
         <div class="card"><div class="stat-label">Diamante luna aceasta</div><div class="stat-value gold" id="agentDiamonds">0</div><div class="stat-note" id="agentMonthLabel">Luna curentă</div></div>
         <div class="card"><div class="stat-label">Zile LIVE raportate</div><div class="stat-value green" id="agentLiveDays">0</div><div class="stat-note">Total pentru creatorii mei</div></div>
@@ -4843,28 +4849,54 @@ async function contactRecruitmentLead(id) {
   }
 
   if (lead.contactedAt) {
-    notify("Acest creator a fost deja contactat de " +
-      (lead.contactedByName || "un manager") + ".");
-    return;
+    notify("Acest creator a fost deja contactat de "+(lead.contactedByName||"un manager")+".");return;
   }
-
-  lead.contactedById = manager.id;
-  lead.contactedByName = manager.name;
-  lead.contactedAt = new Date().toISOString();
-  lead.stage = "Contactat";
-
-  saveState();
-  try { await vortyxSaveRecruitmentLead(lead); }
-  catch(e) { console.error(e); notify("Contactarea nu s-a sincronizat în Supabase: "+e.message); return; }
-
-  addActivity(
-    lead.name + " a fost contactat de " + manager.name
-  );
-  vortyxAudit("Prospect contactat","recruitment",lead.id,lead.name,manager.name);
-
-  renderRecruitment();
-
-  notify("Contactarea a fost înregistrată.");
+  if(vortyxContactPending.has(String(id)))return;
+  if(!window.vortyxSupabase || !vortyxSession){notify("Supabase nu este conectat. Contactarea nu a fost salvată.");return;}
+  vortyxContactPending.add(String(id));
+  try{
+    const at=new Date().toISOString();
+    const {data,error}=await window.vortyxSupabase.from(VORTYX_SUPABASE_CONFIG.recruitmentTable)
+      .update({stage:"Contactat",contacted_by_id:manager.id||null,contacted_by_name:manager.name,contacted_at:at,updated_at:at})
+      .eq("id",id).is("contacted_at",null).select("id,stage,contacted_by_id,contacted_by_name,contacted_at").maybeSingle();
+    if(error)throw error;
+    if(!data){
+      await vortyxRefreshContactedRows();
+      renderRecruitment();notify("Creatorul a fost deja contactat sau înregistrarea nu mai este disponibilă.");return;
+    }
+    vortyxApplyContactRow(lead,data);saveState();
+    addActivity(lead.name+" a fost contactat de "+manager.name);
+    vortyxAudit("Prospect contactat","recruitment",lead.id,lead.name,manager.name);
+    renderRecruitment();notify("Contactarea a fost salvată.");
+  }catch(e){notify("Contactarea nu a putut fi confirmată în Supabase: "+(e.message||"eroare"));}
+  finally{vortyxContactPending.delete(String(id));}
+}
+const vortyxContactPending=new Set();
+function vortyxApplyContactRow(lead,row){
+  lead.stage=row.stage||"Contactat";lead.contactedById=row.contacted_by_id||"";
+  lead.contactedByName=row.contacted_by_name||"";lead.contactedAt=row.contacted_at||"";
+}
+let vortyxContactRefreshBusy=false;
+async function vortyxRefreshContactedRows(){
+  if(vortyxContactRefreshBusy||!window.vortyxSupabase||!vortyxSession||!Array.isArray(state.recruitment))return;
+  vortyxContactRefreshBusy=true;let changed=false;
+  try{
+    const active=state.recruitment.filter(x=>x.id&&!x.contactedAt);
+    for(let i=0;i<active.length;i+=150){
+      const ids=active.slice(i,i+150).map(x=>x.id);
+      const {data,error}=await window.vortyxSupabase.from(VORTYX_SUPABASE_CONFIG.recruitmentTable)
+        .select("id,stage,contacted_by_id,contacted_by_name,contacted_at").in("id",ids);
+      if(error)throw error;
+      const byId=new Map((data||[]).filter(r=>r.contacted_at).map(r=>[String(r.id),r]));
+      for(const lead of active.slice(i,i+150)){const row=byId.get(String(lead.id));if(row&&!lead.contactedAt){vortyxApplyContactRow(lead,row);changed=true;}}
+    }
+    if(changed){saveState();if(document.getElementById("module-recruitment")?.classList.contains("active"))renderRecruitment();}
+  }catch(e){console.warn("Actualizarea contactărilor a eșuat.",e.message||e);}
+  finally{vortyxContactRefreshBusy=false;}
+}
+if(typeof window!=="undefined"){
+  setInterval(()=>{if(document.visibilityState==="visible")vortyxRefreshContactedRows();},30000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")vortyxRefreshContactedRows();});
 }
 
 function openRecruitmentModal(){
@@ -5036,7 +5068,7 @@ function renderRecruitment() {
                        href="${recruitmentProfileUrl(x.username)}"
                        target="_blank"
                        rel="noopener noreferrer">
-                      @${escapeHTML(recruitmentUsername(x.username))} ↗
+                      Deschide TikTok · @${escapeHTML(recruitmentUsername(x.username))} ↗
                     </a>
                   </div>
                 </td>
