@@ -2,7 +2,7 @@
 <html lang="ro">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-ascale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b0912">
 <title>VORTYX AGENCY</title>
 
@@ -2124,13 +2124,18 @@ async function importBackstageFromCreators(){
     backstageValidateRows(rows,headerIndex,cols);
     const availabilityColumn=rows[headerIndex].findIndex(h=>["availability","creatoravailability","creatorstatus","backstagestatus","status"].includes(backstageNormalize(h)));
     const creatorByName=new Map(), creatorByTikTokId=new Map();
+    const ambiguousNames=new Set(), ambiguousIds=new Set();
     for(const c of state.creators){
       const key=backstageImportIdentity(c.username||c.handle||c.tiktok_username);
       if(key&&c.country===country){
-        if(creatorByName.has(key))throw new Error("Username duplicat în lista de creatori: @"+key);
-        creatorByName.set(key,c);
+        if(creatorByName.has(key)&&creatorByName.get(key)!==c)ambiguousNames.add(key);
+        else creatorByName.set(key,c);
       }
-      if(c.tiktokCreatorId)creatorByTikTokId.set(String(c.tiktokCreatorId),c);
+      if(c.tiktokCreatorId){
+        const id=String(c.tiktokCreatorId).trim();
+        if(creatorByTikTokId.has(id)&&creatorByTikTokId.get(id)!==c)ambiguousIds.add(id);
+        else creatorByTikTokId.set(id,c);
+      }
     }
     let added=0,updated=0,skipped=0,managerCreated=0;
     const warnings=[],seenImportUsernames=new Set();
@@ -2150,9 +2155,18 @@ async function importBackstageFromCreators(){
       }
       seenImportUsernames.add(identity);
       const creatorId=String(get("id")??"").trim();
-      let creator=creatorByName.get(identity)||(creatorId?creatorByTikTokId.get(creatorId):null);
-      if(creatorId&&creatorByTikTokId.has(creatorId)&&creatorByName.has(identity)&&creatorByTikTokId.get(creatorId)!==creatorByName.get(identity))
-        throw new Error("Identități contradictorii pentru @"+username+".");
+      const byName=creatorByName.get(identity);
+      const byId=creatorId?creatorByTikTokId.get(creatorId):null;
+      const storedId=String(byName?.tiktokCreatorId||"").trim();
+      const idName=byId?backstageImportIdentity(byId.username||byId.handle||byId.tiktok_username):"";
+      if(ambiguousNames.has(identity)||(creatorId&&ambiguousIds.has(creatorId))||
+         (byName&&byId&&byName!==byId)||(storedId&&creatorId&&storedId!==creatorId)||
+         (byId&&idName&&idName!==identity)){
+        warnings.push("Identități contradictorii pentru @"+username+
+          (creatorId?" · ID "+creatorId:"")+" (rând omis; verifică username-ul și ID-ul în export).");
+        skipped++;continue;
+      }
+      let creator=byName||byId;
 
       if(!creator){
         creator={id:crypto.randomUUID(),name:String(get("name")||username).trim(),username,country,status:"Activ",diamonds:0,liveMinutes:0,liveDays:0,managerId:""};
@@ -2215,7 +2229,8 @@ async function importBackstageFromCreators(){
     saveState();
     addActivity("Import Backstage "+country+": "+added+" noi, "+updated+" actualizați");
     renderAll();
-    status.textContent=`Import finalizat: ${added} creatori noi · ${updated} actualizați · ${skipped} ignorați · ${managerCreated} manageri noi · ${syncedNew} noi + ${syncedUpdated} actualizați în Supabase.`;
+    status.textContent=`Import finalizat: ${added} creatori noi · ${updated} actualizați · ${skipped} ignorați · ${managerCreated} manageri noi · ${syncedNew} noi + ${syncedUpdated} actualizați în Supabase.`+
+      (warnings.length?" Avertismente: "+warnings.slice(0,5).join(" | ")+(warnings.length>5?" · Vezi raportul complet.":""):"");
     notify("Import Backstage și sincronizare Supabase finalizate.");
   }catch(error){
     console.error("Import Backstage Creators Agency:",error);
