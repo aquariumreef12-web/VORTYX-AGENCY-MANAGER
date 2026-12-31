@@ -4137,8 +4137,61 @@ window.deleteMatch=deleteMatch;
 if(!Array.isArray(state.competitions))state.competitions=[];
 
 let vortyxEditingCompetitionId=null;
+let vortyxCampaignCover="",vortyxCoverBusy=false;
+function vortyxIsCampaignCover(value){
+  return typeof value==="string"&&value.length<=550000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
+}
+function vortyxSetCampaignCover(value){
+  vortyxCampaignCover=vortyxIsCampaignCover(value)?value:"";
+  const image=document.getElementById("campaignCoverPreview"),remove=document.getElementById("campaignCoverRemove");
+  if(image){image.hidden=!vortyxCampaignCover;if(vortyxCampaignCover)image.src=vortyxCampaignCover;else image.removeAttribute("src");}
+  if(remove)remove.hidden=!vortyxCampaignCover;
+}
+function vortyxEncodeCampaignCover(canvas){
+  for(const quality of [.84,.72,.6,.48]){
+    const data=canvas.toDataURL("image/jpeg",quality);
+    if(vortyxIsCampaignCover(data))return data;
+  }
+  throw new Error("Imaginea este prea mare. Alege o fotografie mai simplă.");
+}
+async function vortyxReadCampaignCover(input){
+  const file=input.files?.[0];if(!file)return;
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15000000){
+    notify("Alege o fotografie JPG, PNG sau WebP sub 15 MB.");input.value="";return;
+  }
+  vortyxCoverBusy=true;
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Fotografia nu poate fi citită."));img.src=url;});
+    const scale=Math.min(1,1400/img.width,1000/img.height);
+    const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext("2d");ctx.fillStyle="#101015";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    vortyxSetCampaignCover(vortyxEncodeCampaignCover(canvas));notify("Coperta a fost pregătită.");
+  }catch(error){notify(error.message||"Nu am putut pregăti fotografia.");}
+  finally{URL.revokeObjectURL(url);vortyxCoverBusy=false;input.value="";}
+}
+function vortyxGenerateCampaignCover(){
+  const title=document.getElementById("competitionName")?.value.trim();
+  if(!title){notify("Completează numele campaniei pentru copertă.");return;}
+  const canvas=document.createElement("canvas");canvas.width=1200;canvas.height=675;
+  const ctx=canvas.getContext("2d"),gradient=ctx.createLinearGradient(0,0,1200,675);
+  gradient.addColorStop(0,"#101018");gradient.addColorStop(.55,"#29164d");gradient.addColorStop(1,"#100d1c");
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1200,675);
+  ctx.save();ctx.translate(1000,310);ctx.rotate(-.35);
+  for(let i=0;i<8;i++){ctx.beginPath();ctx.ellipse(0,0,95+i*25,150+i*28,0,0,Math.PI*2);ctx.strokeStyle=i===3?"#c5a35b":"#8655db";ctx.globalAlpha=i===3?.65:.22;ctx.lineWidth=2;ctx.stroke();}
+  ctx.restore();ctx.fillStyle="#c5a35b";ctx.font="700 23px Arial";ctx.fillText("VORTYX AGENCY  /  CAMPANIE",66,80);
+  ctx.fillStyle="#f5f0ff";ctx.font="700 58px Arial";
+  const words=title.split(/\s+/),lines=[];let line="";
+  for(const word of words){const test=line?line+" "+word:word;if(line&&ctx.measureText(test).width>780){lines.push(line);line=word;}else line=test;}
+  if(line)lines.push(line);
+  if(lines.length>4||lines.some(x=>ctx.measureText(x).width>800)){ctx.font="700 40px Arial";lines.length=0;line="";for(const ch of title){if(ctx.measureText(line+ch).width>800){lines.push(line);line=ch;}else line+=ch;}if(line)lines.push(line);}
+  lines.slice(0,6).forEach((x,i)=>ctx.fillText(x,66,180+i*65));
+  ctx.fillStyle="#c5a35b";ctx.fillRect(66,590,96,3);ctx.font="600 20px Arial";ctx.fillText("CREATOR NETWORK",66,630);
+  try{vortyxSetCampaignCover(vortyxEncodeCampaignCover(canvas));notify("Coperta grafică a fost creată.");}catch(error){notify(error.message);}
+}
 function openCompetitionModal(id=null){
-  vortyxEditingCompetitionId=id;
+  vortyxEditingCompetitionId=id;vortyxCampaignCover="";vortyxCoverBusy=false;
   const existing=(state.competitions||[]).find(c=>String(c.id)===String(id));
   openModal(`
     <h2>${existing?"Editează campania":"Planifică o campanie"}</h2>
@@ -4167,6 +4220,14 @@ function openCompetitionModal(id=null){
     <div class="form-row"><label>Țintă campanie</label><input id="campaignTarget" class="field" type="number" min="1" placeholder="Ex.: 100000 diamante"></div>
     <div class="form-row"><label>Participanți (poți selecta mai mulți)</label><select id="campaignCreators" class="field" multiple style="width:100%;min-height:110px">${vortyxAgencyCreatorsForDisplay().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name||c.username)}</option>`).join("")}</select></div>
 
+    <div class="form-row"><label for="campaignCoverFile">Copertă campanie</label>
+      <input id="campaignCoverFile" class="field" type="file" accept="image/jpeg,image/png,image/webp" onchange="vortyxReadCampaignCover(this)">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+       <button class="btn secondary" type="button" onclick="vortyxGenerateCampaignCover()">Generează copertă grafică</button>
+       <button id="campaignCoverRemove" hidden class="btn secondary" type="button" onclick="vortyxSetCampaignCover('')">Elimină coperta</button>
+      </div>
+      <img id="campaignCoverPreview" hidden alt="Previzualizare copertă" style="max-width:100%;max-height:180px;object-fit:contain;border-radius:8px;margin-top:8px">
+    </div>
     <div class="form-row"><label>Rezultat (opțional)</label><textarea id="campaignResult" class="field"></textarea></div>
     <div class="form-row"><label>Stare</label><select id="campaignStatus" class="field"><option>Activ</option><option>Finalizat</option><option>Anulată</option></select></div>
     <div class="modal-actions">
@@ -4174,6 +4235,7 @@ function openCompetitionModal(id=null){
       <button class="btn" onclick="saveCompetition()">Salvează campania</button>
     </div>
   `);
+  vortyxSetCampaignCover(existing?.coverImage||"");
   if(existing){
     document.getElementById("competitionName").value=existing.name||"";
     document.getElementById("competitionStart").value=existing.start||"";
@@ -4189,6 +4251,7 @@ function openCompetitionModal(id=null){
 }
 
 function saveCompetition(){
+  if(vortyxCoverBusy){notify("Așteaptă pregătirea fotografiei.");return;}
   const name=document.getElementById("competitionName").value.trim();
 
   if(!name){
@@ -4211,6 +4274,7 @@ function saveCompetition(){
     goalTarget:Math.max(0,Number(document.getElementById("campaignTarget").value)||0),
     participantIds:Array.from(document.getElementById("campaignCreators").selectedOptions).map(option=>option.value),
     updatedAt:new Date().toISOString(),
+    coverImage:vortyxCampaignCover||null,
     result:document.getElementById("campaignResult").value.trim(),
     status:document.getElementById("campaignStatus").value
   };
@@ -4254,6 +4318,7 @@ function renderCompetitions(){
       state.competitions.length
       ?state.competitions.map(c=>`
         <div class="card" style="margin-bottom:10px">
+          ${vortyxIsCampaignCover(c.coverImage)?`<img src="${c.coverImage}" alt="Copertă campanie" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:8px">`:""}
           <div style="display:flex;justify-content:space-between;gap:10px">
             <strong>${escapeHTML(c.name)}</strong>
             <span class="tag">${escapeHTML(c.status)}</span>
