@@ -2,7 +2,7 @@
 <html lang="ro">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-ascale=1.0">
 <meta name="theme-color" content="#0b0912">
 <title>VORTYX AGENCY</title>
 
@@ -5025,6 +5025,7 @@ function renderRecruitment() {
     leads=leads.filter(x=>vortyxIsUnassignedNewLead(x) ||
       (String(x.managerId||"").trim()!=="" && ownIds.has(String(x.managerId).trim())));
   }
+  if(window.vxUiReady)leads=vxUiPageRows(leads);
   const canDeleteRecruitment=["admin","administrator","owner"].includes(role);
 
   let area = document.getElementById("recruitmentList");
@@ -5048,7 +5049,7 @@ function renderRecruitment() {
     <div class="grid">
       <div class="card">
         <div class="stat-label">Candidați activi unici</div>
-        <div class="stat-value">${leads.length}</div>
+        <div class="stat-value">${window.vxUiReady?vxUiRecruit.total:leads.length}</div>
       </div>
 
       <div class="card">
@@ -5131,7 +5132,7 @@ function renderRecruitment() {
   `;
 
   // Keep the agency roster consistent when leads are imported or updated.
-  if(typeof renderCreators==="function")renderCreators();
+
 }
 
 function vortyxLocalDateKey(value=new Date()){
@@ -5821,5 +5822,154 @@ async function vortyxCreateVideo(){
   finally{vortyxVideoRequestActive=false;button.disabled=false;document.getElementById("vxCancelPoll").style.display="none";vortyxVideoPolling=false;}
 }
 </script>
-</html>
+<style>
+.vx-ui-tools{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}
+.vx-ui-tools label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+.vx-ui-pages{display:flex;align-items:center;gap:8px;margin-left:auto}
+.vx-ui-pages button:disabled{opacity:.4;cursor:default}
+.vx-ui-summary{margin-bottom:16px}
+.vx-ui-metric{min-width:120px;flex:1;padding:12px;border:1px solid var(--border);border-radius:12px;background:rgba(127,110,180,.07)}
+.vx-ui-metric span{display:block;color:var(--muted);font-size:12px}
+.vx-ui-metric strong{display:block;font-size:23px;margin-top:5px}
+.vx-nav-label{margin-top:15px}
+#vortyxRecruitmentContactHistory{margin-top:14px}
+#vortyxRecruitmentContactHistory summary{cursor:pointer;font-weight:600}
+#vortyxRecruitmentContactHistory .stat-note{padding:7px 0;border-bottom:1px solid var(--border)}
+@media(max-width:650px){.vx-ui-tools label{width:100%}.vx-ui-pages{margin-left:0}.vx-ui-metric{min-width:100px}}
+</style>
+<script>
+/* Interfață VORTYX */
+const vxUiRecruit={query:"",country:"ALL",stage:"ALL",page:1};
+function vxUiRecruitFilter(rows){
+ const q=vxUiRecruit.query.trim().toLowerCase();
+ return rows.filter(x=>(vxUiRecruit.country==="ALL"||x.country===vxUiRecruit.country)
+   &&(vxUiRecruit.stage==="ALL"||(x.stage||"Nou")===vxUiRecruit.stage)
+   &&(!q||[x.name,x.username].some(v=>String(v||"").toLowerCase().includes(q))));
+}
+function vxUiRecruitControls(total){
+ const area=document.getElementById("recruitmentList");
+ if(!area)return;
+ let bar=document.getElementById("vxRecruitControls");
+ if(!bar){
+  bar=document.createElement("div");bar.id="vxRecruitControls";bar.className="card vx-ui-tools";
+  const table=area.querySelector(".table-wrap");if(!table)return;
+  table.before(bar);
+  bar.innerHTML='<label>Caută creator <input class="field" id="vxRecruitQuery" placeholder="Nume sau @username"></label>'+
+   '<label>Țară <select class="field" id="vxRecruitCountry"><option value="ALL">Toate</option><option value="RO">România</option><option value="DE">Germania</option></select></label>'+
+   '<label>Etapă <select class="field" id="vxRecruitStage"><option value="ALL">Toate</option><option>Nou</option><option>În discuție</option><option>Înscris</option></select></label>'+
+   '<div class="vx-ui-pages"><button class="btn secondary" id="vxPrev">←</button><span id="vxPageLabel" role="status"></span><button class="btn secondary" id="vxNext">→</button></div>';
+  const q=bar.querySelector("#vxRecruitQuery"),c=bar.querySelector("#vxRecruitCountry"),s=bar.querySelector("#vxRecruitStage");
+  q.value=vxUiRecruit.query;c.value=vxUiRecruit.country;s.value=vxUiRecruit.stage;
+  q.addEventListener("input",()=>{const pos=q.selectionStart;vxUiRecruit.query=q.value;vxUiRecruit.page=1;renderRecruitment();const next=document.getElementById("vxRecruitQuery");next?.focus();next?.setSelectionRange(pos,pos);});
+  c.onchange=()=>{vxUiRecruit.country=c.value;vxUiRecruit.page=1;renderRecruitment();};
+  s.onchange=()=>{vxUiRecruit.stage=s.value;vxUiRecruit.page=1;renderRecruitment();};
+  bar.querySelector("#vxPrev").onclick=()=>{vxUiRecruit.page--;renderRecruitment();};
+  bar.querySelector("#vxNext").onclick=()=>{vxUiRecruit.page++;renderRecruitment();};
+ }
+ const pages=Math.max(1,Math.ceil(total/50));
+ bar.querySelector("#vxPageLabel").textContent="Pagina "+vxUiRecruit.page+" / "+pages+" · "+total+" rezultate";
+ bar.querySelector("#vxPrev").disabled=vxUiRecruit.page<=1;
+ bar.querySelector("#vxNext").disabled=vxUiRecruit.page>=pages;
+}
+function vxUiPageRows(rows){
+ const filtered=vxUiRecruitFilter(rows);
+ vxUiRecruit.total=filtered.length;
+ vxUiRecruit.page=Math.max(1,Math.min(vxUiRecruit.page,Math.max(1,Math.ceil(filtered.length/50))));
+ return filtered.slice((vxUiRecruit.page-1)*50,vxUiRecruit.page*50);
+}
+function vxUiRecruitMetrics(){
+ const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+ const host=role==="agent"?document.getElementById("module-agent-home")?.querySelector(".agent-welcome"):null;
+ const managerHost=role==="manager"?document.getElementById("vxDashboardSummary"):null;
+ if(!host&&!managerHost)return;
+ let panel=document.getElementById("vxPersonalRecruit");
+ if(!panel){panel=document.createElement("div");panel.id="vxPersonalRecruit";panel.className="card vx-ui-tools";}
+ (managerHost||host).after(panel);
+ const uid=String(vortyxSession?.user?.id||""), mid=String(vortyxCurrentRecruitmentManager()?.id||"");
+ const now=new Date(),start=new Date(now);start.setHours(0,0,0,0);start.setDate(start.getDate()-(start.getDay()||7)+1);
+ const mine=(state.recruitment||[]).filter(x=>x.contactedAt&&[uid,mid].filter(Boolean).includes(String(x.contactedById||"")));
+ const today=mine.filter(x=>new Date(x.contactedAt).toDateString()===now.toDateString()).length;
+ const week=mine.filter(x=>new Date(x.contactedAt)>=start).length;
+ const discussion=(state.recruitment||[]).filter(x=>x.stage==="În discuție"&&[uid,mid].filter(Boolean).includes(String(x.contactedById||x.managerId||""))).length;
+ const target=(state.recruitmentTargets||[]).find(x=>[uid,mid].filter(Boolean).includes(String(x.managerId||"")));
+ panel.innerHTML=[["Contactări azi",today],["Contactări săptămâna aceasta",week],["În discuție",discussion],["Obiectiv zilnic",target?.dailyTarget??"—"]]
+  .map(([label,value])=>'<div class="vx-ui-metric"><span>'+escapeHTML(label)+'</span><strong>'+escapeHTML(value)+'</strong></div>').join("")+
+  '<button class="btn" onclick="showModule(\'recruitment\')">Deschide Recruitment</button>';
+}
+function vxUiDashboard(){
+ const module=document.getElementById("module-dashboard");if(!module)return;
+ let panel=document.getElementById("vxDashboardSummary");
+ if(!panel){panel=document.createElement("div");panel.id="vxDashboardSummary";panel.className="card vx-ui-summary";module.prepend(panel);}
+ const managers=(state.managers||[]);
+ if(!panel.firstChild){
+  panel.innerHTML='<div class="vx-ui-tools"><strong>Raport de activitate</strong>'+
+   '<label>Perioadă <select class="field" id="vxPeriod"><option value="1">Luna curentă</option><option value="3">3 luni</option><option value="6">6 luni</option><option value="12">12 luni</option></select></label>'+
+   '<label>Țară <select class="field" id="vxDashCountry"><option value="ALL">Toate</option><option value="RO">România</option><option value="DE">Germania</option></select></label>'+
+   '<label>Manager <select class="field" id="vxDashManager"></select></label></div><div id="vxDashMetrics" class="vx-ui-tools"></div><div id="vxAttention" class="stat-note"></div>';
+  const select=panel.querySelector("#vxDashManager");
+  select.add(new Option("Toți","ALL"));
+  managers.forEach(m=>select.add(new Option(m.name||"Manager",String(m.id))));
+ }
+ const period=Number(panel.querySelector("#vxPeriod").value),country=panel.querySelector("#vxDashCountry").value,manager=panel.querySelector("#vxDashManager").value;
+ const managerSelect=panel.querySelector("#vxDashManager");
+ const signature=JSON.stringify(managers.map(m=>[m.id,m.name]));
+ if(managerSelect.dataset.signature!==signature){
+  managerSelect.replaceChildren(new Option("Toți","ALL"));
+  managers.forEach(m=>managerSelect.add(new Option(m.name||"Manager",String(m.id))));
+  if([...managerSelect.options].some(o=>o.value===manager))managerSelect.value=manager;
+  managerSelect.dataset.signature=signature;
+ }
+ const now=new Date(), key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+ const months=new Set(Array.from({length:period},(_,i)=>key(new Date(now.getFullYear(),now.getMonth()-i,1))));
+ const rows=vortyxDashboardCreators().filter(c=>(country==="ALL"||c.country===country)&&(manager==="ALL"||String(c.managerId||"")===manager));
+ let diamonds=0,days=0,previous=0;
+ rows.forEach(c=>{
+  const hist=Array.isArray(c.monthlyHistory)?c.monthlyHistory:[];
+  const selected=hist.filter(h=>months.has(String(h.monthKey)));
+  if(!hist.some(h=>h.monthKey===key(now)))selected.push(c);
+  selected.forEach(h=>{diamonds+=Number(h.diamonds)||0;days+=Number(h.liveDays)||0;});
+  const prev=hist.find(h=>h.monthKey===key(new Date(now.getFullYear(),now.getMonth()-1,1)));
+  if(prev)previous+=Number(prev.diamonds)||0;
+ });
+ const active=rows.filter(c=>c.status==="Activ").length;
+ panel.querySelector("#vxDashMetrics").innerHTML=[["Creatori activi",active],["Diamante raportate",diamonds.toLocaleString("ro-RO")],["Zile LIVE",days.toLocaleString("ro-RO")]]
+  .map(([l,v])=>'<div class="vx-ui-metric"><span>'+l+'</span><strong>'+v+'</strong></div>').join("");
+ const diff=previous&&period===1?((diamonds-previous)/previous*100).toFixed(1)+"% față de luna trecută":"Comparație lunară indisponibilă";
+ const pending=(state.recruitment||[]).filter(vortyxIsUnassignedNewLead).length;
+ panel.querySelector("#vxAttention").textContent=diff+" · "+pending+" prospecte noi necontactate în Recruitment.";
+ panel.querySelectorAll("select").forEach(s=>s.onchange=vxUiDashboard);
+}
+function vxUiNavigation(){
+ const side=document.getElementById("sidebar");if(!side)return;
+ const groups=[["Prezentare",["agent-home","dashboard","datacenter"]],["Creatori",["creators","rising"]],["Recrutare",["recruitment"]],["Echipă",["team","rankings"]],["Activitate",["matches","competitions"]],["Resurse",["academy","video-studio"]],["Administrare",["settings"]]];
+ const buttons=new Map([...side.querySelectorAll(".nav-btn")].map(b=>[b.dataset.module,b]));
+ side.querySelectorAll(".nav-label").forEach(x=>x.remove());
+ const fragment=document.createDocumentFragment();
+ groups.forEach(([label,ids])=>{
+  const title=document.createElement("div");title.className="nav-label vx-nav-label";title.textContent=label;fragment.append(title);
+  ids.forEach(id=>{const b=buttons.get(id);if(b)fragment.append(b);});
+ });
+ const brand=side.querySelector(".brand");if(brand)brand.after(fragment);
+}
+const vxUiBaseRenderAll=renderAll;
+renderAll=function(){
+ const active=document.querySelector(".module.active")?.id?.replace("module-","");
+ if(!active)return vxUiBaseRenderAll();
+ const renders={dashboard:()=>{renderDashboard();vxUiDashboard();if(String(document.body.dataset.vortyxRole||"").toLowerCase()==="manager")vxUiRecruitMetrics();},creators:()=>renderCreators(),team:()=>renderTeam(),
+ rankings:()=>renderRankings(),rising:()=>renderRising(),recruitment:()=>renderRecruitment(),
+ matches:()=>{renderCalendar();renderMatches();},competitions:()=>renderCompetitions(),
+ academy:()=>renderAcademy(),"agent-home":()=>{renderAgentHome();vxUiRecruitMetrics();}};
+ if(renders[active])renders[active]();
+};
+const vxUiBaseRecruitment=renderRecruitment;
+renderRecruitment=function(){
+ vxUiBaseRecruitment();
+ vxUiRecruitControls(vxUiRecruit.total||0);
+};
+window.vxUiReady=true;
+vxUiNavigation();
+vxUiDashboard();
+vxUiRecruitMetrics();
 
+</script>
+</html>
