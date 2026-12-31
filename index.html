@@ -9,7 +9,7 @@
 <style>
 :root{
   --bg:#0b0912;
-  --panel:#14111e;a
+  --panel:#14111e;
   --panel2:#1b1728;
   --purple:#7545d9;
   --purple2:#9b72f4;
@@ -1213,6 +1213,14 @@ function filteredCreators(){
   const country=currentCountry();
   return vortyxAgencyCreatorsForDisplay().filter(c=>country==="ALL"||c.country===country);
 }
+// Un ID TikTok singur nu confirmă afilierea la agenție.
+function vortyxConfirmedAgencyForRecruitment(creator){
+  if(vortyxIsRecruitmentOnlyCreator(creator))return false;
+  const meta=creator?.import_metadata||{};
+  const source=String(creator?.vortyx_source||meta.vortyx_source||"").trim().toLowerCase();
+  const legacy=String(creator?.source||"").trim().toLowerCase();
+  return source==="backstage"||legacy==="tiktok backstage"||Boolean(creator?.lastBackstageImport||meta.lastBackstageImport);
+}
 function vortyxRecruitmentLeadsForDisplay(){
  const keyOf=lead=>{
   let s=String(lead?.username||lead?.tiktok_username||"").trim();
@@ -1224,7 +1232,7 @@ function vortyxRecruitmentLeadsForDisplay(){
   const stage=String(lead?.stage||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
   return Boolean(lead?.contactedAt||lead?.contactedById||lead?.contactedByName||["contactat","contactata","contacted"].includes(stage));
  };
- const backstage=new Set((state.creators||[]).filter(vortyxIsBackstageAgencyCreator).map(keyOf).filter(Boolean));
+ const backstage=new Set((state.creators||[]).filter(vortyxConfirmedAgencyForRecruitment).map(keyOf).filter(Boolean));
  const all=state.recruitment||[], contactedKeys=new Set(all.filter(contacted).map(keyOf).filter(Boolean));
  const seen=new Set(),result=[];
  for(const lead of all){
@@ -5499,7 +5507,7 @@ async function importRecruitmentXLS(file,defaultCountry="RO"){
    if(!existing.has(key))existing.set(key,[]);
    existing.get(key).push(lead);
   }
-  for(const c of state.creators||[])if(vortyxIsBackstageAgencyCreator(c)){
+  for(const c of state.creators||[])if(vortyxConfirmedAgencyForRecruitment(c)){
    const key=usernameOf(c.username||c.tiktok_username);if(key)backstage.add(key);
   }
   const get=(r,k)=>ix[k]>=0?String(r[ix[k]]??"").trim():"";
