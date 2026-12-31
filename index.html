@@ -6231,7 +6231,7 @@ function vxOpenBirthdayStudio(selectedId=""){
    <div class="form-row"><label for="vxBirthdayMonth">Luna</label><select class="field" id="vxBirthdayMonth">${months.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("")}</select></div>
    <div class="form-row"><label for="vxBirthdayDay">Ziua</label><select class="field" id="vxBirthdayDay">${Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}</select></div>
    <div class="form-row"><label for="vxBirthdayClips">Linkuri de clipuri TikTok, câte unul pe rând</label><textarea class="field" id="vxBirthdayClips" rows="4" placeholder="https://www.tiktok.com/@creator/video/123…"></textarea></div>
-   <button class="btn secondary" type="button" id="vxBirthdayImport">Importă din biblioteca site-ului</button><div id="vxBirthdayLibraryResults" class="stat-note"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" type="button" id="vxBirthdayImport">Importă din biblioteca site-ului</button><button class="btn secondary" type="button" id="vxBirthdayLibrarySave">Salvează linkurile în biblioteca comună</button></div><div id="vxBirthdayLibraryResults" class="stat-note"></div>
    <div class="form-row"><label for="vxBirthdayMessage">Mesaj de felicitare</label><textarea class="field" id="vxBirthdayMessage" maxlength="500" rows="3"></textarea></div>
    <label><input type="checkbox" id="vxBirthdayEnabled"> Publică numele, ziua și luna, clipurile și mesajul pe site în ziua aniversării</label>
    <div class="modal-actions"><button class="btn" id="vxBirthdaySave" type="button">Salvează aniversarea</button></div>
@@ -6242,6 +6242,7 @@ function vxOpenBirthdayStudio(selectedId=""){
  select.onchange=()=>vxBirthdayLoad(creators,select.value);
  document.getElementById("vxBirthdaySave").onclick=()=>vxBirthdaySave(creators);
  document.getElementById("vxBirthdayImport").onclick=()=>vxBirthdayImportLibrary(creators);
+ document.getElementById("vxBirthdayLibrarySave").onclick=()=>vxBirthdaySaveToLibrary(creators);
  vxBirthdayUpcoming(creators);
  if(select.value)vxBirthdayLoad(creators,select.value);
 }
@@ -6271,43 +6272,52 @@ function vxBirthdayNormUsername(value){
  return String(fromUrl?fromUrl[1]:raw.replace(/^@/,"").split(/[/?#\s]/)[0]).trim().toLowerCase();
 }
 function vxBirthdayVideoLink(video){
- const candidates=[video?.link,video?.url,video?.videoUrl,video?.video_url,video?.tiktokUrl,video?.tiktok_url,video?.shareUrl,video?.share_url,video?.webVideoUrl,video?.web_video_url];
+ const candidates=[video?.link,video?.url,video?.videoUrl,video?.video_url,video?.tiktokUrl,video?.tiktok_url,video?.shareUrl,video?.share_url];
  for(const value of candidates){const link=vxBirthdayClip(value||"");if(link)return link;}
  return "";
 }
-function vxBirthdayVideoIdentities(video){
- const values=[
-  video?.username,video?.creatorUsername,video?.creator_username,video?.creator,
-  video?.creator_name,video?.creatorName,video?.creatorHandle,video?.creator_handle,
-  video?.tiktokUsername,video?.tiktok_username,video?.uniqueId,video?.unique_id,
-  video?.nickname,video?.author?.uniqueId,video?.author?.username,
-  video?.creator?.username,video?.creator?.uniqueId,video?.user?.username,
-  video?.user?.uniqueId,video?.owner?.username,video?.owner?.uniqueId,
-  video?.profile?.username,video?.profile?.uniqueId
- ];
- const link=vxBirthdayVideoLink(video);
- if(link){try{const m=new URL(link).pathname.match(/\/@([^/]+)/);if(m)values.push(m[1]);}catch{}}
- return new Set(values.map(vxBirthdayNormUsername).filter(Boolean));
+async function vxBirthdayReadSharedLibrary(){
+ if(!window.vortyxSupabase)throw new Error("Conexiunea Supabase nu este disponibilă.");
+ const {data,error}=await window.vortyxSupabase.from("vortyx_agency_modules").select("payload").eq("module_key","videoLibrary").maybeSingle();
+ if(error)throw error;
+ return Array.isArray(data?.payload)?data.payload:[];
+}
+async function vxBirthdaySaveToLibrary(creators){
+ const id=document.getElementById("vxBirthdayCreator").value,c=creators.find(x=>String(x.id)===id);
+ const host=document.getElementById("vxBirthdayLibraryResults"),button=document.getElementById("vxBirthdayLibrarySave");
+ if(!c||!host)return;
+ const raw=document.getElementById("vxBirthdayClips").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const links=[...new Set(raw.map(vxBirthdayClip).filter(Boolean))];
+ if(!links.length||links.length!==raw.length){host.textContent="Adaugă unul până la trei linkuri TikTok valide, câte unul pe rând.";return;}
+ if(links.length>3){host.textContent="Poți salva maximum trei clipuri odată.";return;}
+ button.disabled=true;host.textContent="Se salvează clipurile în biblioteca comună…";
+ try{
+  const existing=await vxBirthdayReadSharedLibrary();
+  const normalized=links.map(link=>({creatorId:String(c.id),username:vxBirthdayNormUsername(c.username),creatorName:String(c.name||c.username||""),link}));
+  const merged=existing.slice();
+  for(const item of normalized){
+   if(!merged.some(v=>String(v.creatorId||"")===item.creatorId&&vxBirthdayVideoLink(v)===item.link)){
+    merged.push({...item,id:crypto.randomUUID(),createdAt:new Date().toISOString(),createdBy:vortyxSession?.user?.id||null});
+   }
+  }
+  const {error}=await window.vortyxSupabase.from("vortyx_agency_modules").upsert({module_key:"videoLibrary",payload:merged,updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()},{onConflict:"module_key"});
+  if(error)throw error;
+  host.textContent="Clipurile au fost salvate în biblioteca comună VORTYX. Acum pot fi importate pentru aniversare.";
+ }catch(error){console.error("VORTYX shared video library save:",error);host.textContent="Nu s-au putut salva clipurile: "+(error?.message||"verifică permisiunile.");}
+ finally{button.disabled=false;}
 }
 async function vxBirthdayImportLibrary(creators){
  const id=document.getElementById("vxBirthdayCreator").value,c=creators.find(x=>String(x.id)===id);
  const host=document.getElementById("vxBirthdayLibraryResults"),button=document.getElementById("vxBirthdayImport");
  if(!c||!host)return;
- button.disabled=true;host.textContent="Se caută clipurile creatorului în biblioteca VORTYX…";
+ button.disabled=true;host.textContent="Se caută clipurile creatorului în biblioteca comună VORTYX…";
  try{
-  if(!vxBirthdayLibraryPromise)vxBirthdayLibraryPromise=(async()=>{
-   const app=await import("https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js");
-   const fs=await import("https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js");
-   const instance=app.getApps().find(x=>x.name==="vortyx-birthday-library")||app.initializeApp({apiKey:"AIzaSyDQahZBG-SAWvyfZywHKQQVY4cGAFKyRe4",projectId:"vortyx-international"}, "vortyx-birthday-library");
-   const snapshot=await fs.getDocs(fs.collection(fs.getFirestore(instance),"videos"));
-   return snapshot.docs.map(d=>({id:d.id,...d.data()}));
-  })().catch(error=>{vxBirthdayLibraryPromise=null;throw error;});
-  const videos=await vxBirthdayLibraryPromise;
+  const videos=await vxBirthdayReadSharedLibrary();
   if(!host.isConnected||document.getElementById("vxBirthdayCreator").value!==id)return;
-  const identities=new Set([c.username,c.name,c.tiktok_username,c.tiktokUsername,c.profile,c.tiktok_url,c.tiktokUrl].map(vxBirthdayNormUsername).filter(Boolean));
-  const links=[...new Set(videos.filter(v=>[...vxBirthdayVideoIdentities(v)].some(key=>identities.has(key))).map(vxBirthdayVideoLink).filter(Boolean))];
+  const username=vxBirthdayNormUsername(c.username);
+  const links=[...new Set(videos.filter(v=>(String(v.creatorId||"")===String(c.id))||(username&&vxBirthdayNormUsername(v.username)===username)).map(vxBirthdayVideoLink).filter(Boolean))];
   host.replaceChildren();
-  if(!links.length){host.textContent="Nu am găsit clipuri asociate acestui creator în biblioteca VORTYX. Verifică dacă managerul a salvat clipul în biblioteca comună și dacă username-ul creatorului este corect.";return;}
+  if(!links.length){host.textContent="Nu există încă clipuri salvate pentru acest creator. Lipește linkurile în câmp și apasă «Salvează linkurile în biblioteca comună».";return;}
   links.slice(0,20).forEach((link,i)=>{
    const row=document.createElement("div"),label=document.createElement("span"),add=document.createElement("button");
    label.textContent="Clip "+(i+1)+" · "+link+" ";add.type="button";add.className="btn secondary";add.textContent="Adaugă";
@@ -6319,7 +6329,7 @@ async function vxBirthdayImportLibrary(creators){
    };
    row.append(label,add);host.append(row);
   });
- }catch(error){console.error("VORTYX birthday video import:",error);if(host.isConnected)host.textContent="Biblioteca nu poate fi încărcată: "+(error?.message||"verifică accesul Firestore.");}
+ }catch(error){console.error("VORTYX birthday video import:",error);if(host.isConnected)host.textContent="Biblioteca comună nu poate fi încărcată: "+(error?.message||"verifică accesul Supabase.");}
  finally{if(button.isConnected)button.disabled=false;}
 }
 async function vxBirthdayUpcoming(creators){
