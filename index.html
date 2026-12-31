@@ -618,6 +618,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
             <input class="field" id="backstageFile" type="file" accept=".xlsx,.xls,.csv,.txt" style="max-width:320px">
             <button class="btn gold-btn" id="backstageImportButton" type="button" onclick="importBackstageFromCreators()">IMPORTĂ DATE BACKSTAGE</button>
           </div>
+          <label class="stat-note" style="display:block;margin:10px 0"><input type="checkbox" id="backstageFullReport" checked> Raport complet pentru țara selectată · ascunde din lista activă creatorii absenți. Istoricul rămâne păstrat.</label>
           <div class="stat-note" id="backstageImportStatus" role="status">Alege țara, luna și fișierul exportat din TikTok Backstage.</div>
           <div id="backstageImportReport"></div>
         </div>
@@ -1203,6 +1204,7 @@ function vortyxAgencyCreatorsForDisplay(){
   // Afișăm doar înregistrările marcate explicit ca importate din Backstage.
   return (state.creators||[]).filter(c=>{
     const meta=c?.import_metadata||{};
+    if((c.backstagePresent??meta.backstage_present)===false)return false;
     const source=String(c?.vortyx_source||meta.vortyx_source||"").trim().toLowerCase();
     const legacySource=String(c?.source||"").trim().toLowerCase();
     return source==="backstage"||legacySource==="tiktok backstage"||
@@ -1215,6 +1217,7 @@ function filteredCreators(){
 }
 // Un ID TikTok singur nu confirmă afilierea la agenție.
 function vortyxConfirmedAgencyForRecruitment(creator){
+  if((creator?.backstagePresent??creator?.import_metadata?.backstage_present)===false)return false;
   if(vortyxIsRecruitmentOnlyCreator(creator))return false;
   const meta=creator?.import_metadata||{};
   const source=String(creator?.vortyx_source||meta.vortyx_source||"").trim().toLowerCase();
@@ -1988,7 +1991,7 @@ function backstageSaveHistory(creator,month,values,country){
 function backstageManagerId(agentName,country){
   const raw=String(agentName??"").trim();
   if(!raw)return "";
-  let manager=state.managers.find(m=>backstageNormalize(m.name)===backstageNormalize(raw));
+  let manager=state.managers.find(m=>String(m.name||"").trim()===raw);
   if(!manager){
     manager={id:crypto.randomUUID(),name:raw,country:country||"ALL",source:"TikTok Backstage"};
     state.managers.push(manager);
@@ -2041,13 +2044,14 @@ async function vortyxSyncBackstageCreatorToSupabase(creator){
     });
   const backstageMetadata={
     vortyx_source:"backstage",
+    backstage_present:creator.backstagePresent!==false,
     backstage_country:String(creator.country||"RO").trim(),
     diamonds:Number(creator.diamonds)||0,
     liveMinutes:Number(creator.liveMinutes)||0,
     liveDays:Number(creator.liveDays)||0,
     tiktokCreatorId:String(creator.tiktokCreatorId||""),
     backstageAgent:String(creator.backstageAgent||""),
-    managerId:creator.managerId||null,
+    managerId:creator.managerId||"",
     backstage_status:String(creator.status||"Activ"),
     backstage_availability:creator.backstageAvailability||null,
     lastBackstageImport:creator.lastBackstageImport||new Date().toISOString(),
@@ -2059,9 +2063,12 @@ async function vortyxSyncBackstageCreatorToSupabase(creator){
     country:String(creator.country||"RO").trim(),
     import_metadata:backstageMetadata
   };
-  const found=await window.vortyxSupabase.from("creators")
-    .select("id,tiktok_username,import_metadata").ilike("tiktok_username",username).limit(2);
+  const lookup=window.vortyxSupabase.from("creators").select("id,tiktok_username,import_metadata");
+  const found=creator.supabaseId
+    ? await lookup.eq("id",creator.supabaseId).limit(2)
+    : await lookup.ilike("tiktok_username",username).limit(2);
   if(found.error) throw found.error;
+  if(creator.supabaseId&&!(found.data||[]).length)throw new Error("Înregistrarea cloud nu a fost găsită pentru @"+username);
   if((found.data||[]).length>1) throw new Error("Username-ul @"+username+" apare de mai multe ori în public.creators. Corectează duplicatele înainte de sincronizare.");
   if((found.data||[]).length===1){
     const oldMetadata=found.data[0].import_metadata&&typeof found.data[0].import_metadata==="object"&&!Array.isArray(found.data[0].import_metadata)?found.data[0].import_metadata:{};
@@ -2160,8 +2167,7 @@ async function importBackstageFromCreators(){
       const storedId=String(byName?.tiktokCreatorId||"").trim();
       const idName=byId?backstageImportIdentity(byId.username||byId.handle||byId.tiktok_username):"";
       if(ambiguousNames.has(identity)||(creatorId&&ambiguousIds.has(creatorId))||
-         (byName&&byId&&byName!==byId)||(storedId&&creatorId&&storedId!==creatorId)||
-         (byId&&idName&&idName!==identity)){
+         (byName&&byId&&byName!==byId)||(storedId&&creatorId&&storedId!==creatorId)){
         warnings.push("Identități contradictorii pentru @"+username+
           (creatorId?" · ID "+creatorId:"")+" (rând omis; verifică username-ul și ID-ul în export).");
         skipped++;continue;
@@ -2177,6 +2183,10 @@ async function importBackstageFromCreators(){
       if(beforeMetrics.diamonds>=10000&&incomingDiamonds>beforeMetrics.diamonds*4)warnings.push("Creștere neobișnuită de diamante pentru @"+username+"; verifică rândul înainte să folosești raportul.");
       if(beforeMetrics.diamonds>=10000&&incomingDiamonds<beforeMetrics.diamonds*.2)warnings.push("Scădere neobișnuită de diamante pentru @"+username+"; verifică rândul înainte să folosești raportul.");
       if(beforeMetrics.liveDays>=5&&incomingLiveDays===0)warnings.push("Raportul indică 0 zile LIVE pentru @"+username+", deși importul anterior avea activitate.");
+      // Un ID TikTok stabil permite preluarea username-ului nou din raport.
+      if(byId&&idName&&idName!==identity)creatorByName.delete(idName);
+      creatorByName.set(identity,creator);
+      creator.backstagePresent=true;
       const name=String(get("name")||"").trim();
       const agent=String(get("agent")||"").trim();
       const priorManager=creator.managerId||"";
@@ -2194,7 +2204,7 @@ async function importBackstageFromCreators(){
         const existed=state.managers.some(m=>backstageNormalize(m.name)===backstageNormalize(agent));
         creator.managerId=backstageManagerId(agent,country);
         if(!existed)managerCreated++;
-      }else if(!priorManager)creator.managerId="";
+      }else creator.managerId="";
       creator.lastBackstageImport=importedAt;
       importedCreators.push(creator);
       const previousValues={
@@ -2222,6 +2232,26 @@ async function importBackstageFromCreators(){
         throw new Error("Creatorul @"+creator.username+" a fost importat local, dar sincronizarea în public.creators a eșuat: "+syncError.message);
       }
     }
+    let archived=0;
+    const fullReport=document.getElementById("backstageFullReport")?.checked===true;
+    // Nu ascundem nimic dacă raportul este gol sau conține rânduri omise.
+    if(fullReport&&importedCreators.length&&skipped===0){
+      const present=new Set(importedCreators);
+      const absent=(state.creators||[]).filter(c=>c.country===country&&
+        vortyxConfirmedAgencyForRecruitment(c)&&!present.has(c));
+      for(const creator of absent){
+        if(!creator.supabaseId){warnings.push("Creator fără ID cloud, păstrat activ: @"+creator.username);continue;}
+        const {data,error}=await window.vortyxSupabase.from("creators")
+          .select("id,import_metadata").eq("id",creator.supabaseId).single();
+        if(error)throw error;
+        const metadata={...(data.import_metadata||{}),backstage_present:false,
+          backstage_absent_since:importedAt,backstage_last_full_report:month};
+        const result=await window.vortyxSupabase.from("creators")
+          .update({import_metadata:metadata}).eq("id",creator.supabaseId);
+        if(result.error)throw result.error;
+        creator.backstagePresent=false;creator.import_metadata=metadata;archived++;
+      }
+    }else if(fullReport)warnings.push("Lista activă a rămas neschimbată pentru absenți deoarece raportul este gol sau conține rânduri omise.");
     const reportRows=importedCreators.map(c=>{const before=importBefore.get(String(c.username||"").replace(/^@/,"").toLowerCase())||{diamonds:0,liveDays:0,liveMinutes:0};return {username:c.username,name:c.name,beforeDiamonds:before.diamonds,diamonds:Number(c.diamonds)||0,deltaDiamonds:(Number(c.diamonds)||0)-before.diamonds,beforeLiveDays:before.liveDays,liveDays:Number(c.liveDays)||0,deltaLiveDays:(Number(c.liveDays)||0)-before.liveDays};});
     const report={id:crypto.randomUUID(),createdAt:importedAt,monthKey:month,country,newCount:added,updatedCount:updated,rows:reportRows,warnings};
     if(!Array.isArray(state.importSnapshots))state.importSnapshots=[];state.importSnapshots.push(report);state.importSnapshots=state.importSnapshots.slice(-24);
@@ -2230,6 +2260,7 @@ async function importBackstageFromCreators(){
     addActivity("Import Backstage "+country+": "+added+" noi, "+updated+" actualizați");
     renderAll();
     status.textContent=`Import finalizat: ${added} creatori noi · ${updated} actualizați · ${skipped} ignorați · ${managerCreated} manageri noi · ${syncedNew} noi + ${syncedUpdated} actualizați în Supabase.`+
+      (" · "+archived+" ascunși din lista activă.")+
       (warnings.length?" Avertismente: "+warnings.slice(0,5).join(" | ")+(warnings.length>5?" · Vezi raportul complet.":""):"");
     notify("Import Backstage și sincronizare Supabase finalizate.");
   }catch(error){
@@ -2946,9 +2977,16 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
       const byId=new Map();results.forEach(result=>(result.data||[]).forEach(row=>byId.set(String(row.id),row)));
       data=Array.from(byId.values());
     }else{
-      const result=await query;
-      if(result.error)throw result.error;
-      data=result.data||[];
+      data=[];
+      for(let offset=0;;offset+=500){
+        const result=await supabase.from("creators")
+          .select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata")
+          .order("id").range(offset,offset+499);
+        if(result.error)throw result.error;
+        const batch=result.data||[];
+        data.push(...batch);
+        if(batch.length<500)break;
+      }
     }
 
     const previous = new Map(
@@ -3014,6 +3052,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
         tiktok_username: username,
         tiktokUrl: row.tiktok_url || old.tiktokUrl || "",
         country: row.country || meta.backstage_country || "RO",
+        backstagePresent:meta.backstage_present??old.backstagePresent??true,
         backstageAvailability:meta.backstage_availability||old.backstageAvailability||"",
       status: meta.backstage_status || old.status || (String(row.status||"").toLowerCase()==="pending"?"Activ":row.status||"Activ"),
         diamonds: Number(meta.diamonds ?? old.diamonds ?? 0),
@@ -3021,7 +3060,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
         liveDays: Number(meta.liveDays ?? old.liveDays ?? 0),
         managerId: meta.managerId ?? old.managerId ?? row.manager_id ?? null,
         tiktokCreatorId: meta.tiktokCreatorId || old.tiktokCreatorId || "",
-        backstageAgent: meta.backstageAgent || old.backstageAgent || "",
+        backstageAgent: meta.backstageAgent ?? old.backstageAgent ?? "",
         lastBackstageImport: meta.lastBackstageImport || old.lastBackstageImport || null,
         monthlyHistory:Object.entries(mergedMonthly).map(([monthKey,item])=>({monthKey,...item}))
       };
