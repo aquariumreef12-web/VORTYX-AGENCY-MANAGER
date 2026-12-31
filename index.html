@@ -2782,7 +2782,7 @@ function vortyxAuthConfigured() {
             config.url &&
             config.anonKey &&
             config.url.includes("supabase.co") &&
-            config.anonKey.startsWith("eyJ")
+            /^(sb_publishable_|eyJ)/.test(config.anonKey)
         );
     } catch (error) {
         console.error("VORTYX config error:", error);
