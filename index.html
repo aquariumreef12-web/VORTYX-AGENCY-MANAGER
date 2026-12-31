@@ -944,6 +944,14 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
           <div class="section-title">Conexiune backend</div>
           <p class="stat-note">Setările Supabase existente trebuie preluate din proiectul original. Nu introduce chei inventate sau date de autentificare într-un fișier public.</p>
           <div id="backendStatus" class="tag">Conexiunea Supabase nu a fost configurată în acest cod</div>
+
+        <div class="section" id="creator-ai-access-admin" data-admin-only style="display:none">
+          <div class="section-title">VORTYX Creator AI · Acces creatori</div>
+          <p class="stat-note">Aprobă numai după ce verifici manual că acel cod apare în bio-ul profilului TikTok. Managerii și agenții nu au acces la această configurare.</p>
+          <button class="btn secondary" type="button" id="vx-ai-access-refresh">Reîncarcă solicitările</button>
+          <div id="vx-ai-access-admin-status" class="stat-note" role="status" aria-live="polite">Așteaptă autentificarea administratorului.</div>
+          <div id="vx-ai-access-admin-list"></div>
+        </div>
         </div>
       </div>
     </section>
@@ -2862,6 +2870,7 @@ function vortyxSetRole(role){
     else if(normalized==="agent")button.style.display=["academy","matches","recruitment"].includes(button.dataset.module)?"":"none";
     else button.style.display="";
   });
+  if(isAdmin && window.vortyxSupabase) vortyxLoadCreatorAiAccess();
 }
 
 
@@ -3309,6 +3318,55 @@ vortyxInitializeAuth();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&module.classList.contains("active"))loadInbox();});
 })();
 </script>
+
+<script id="vx-creator-ai-access-admin">
+async function vortyxLoadCreatorAiAccess(){
+ const panel=document.getElementById("creator-ai-access-admin");
+ const list=document.getElementById("vx-ai-access-admin-list");
+ const status=document.getElementById("vx-ai-access-admin-status");
+ if(!panel||!list||!window.vortyxSupabase||!["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase()))return;
+ status.textContent="Se încarcă solicitările…";list.replaceChildren();
+ try{
+  const {data,error}=await window.vortyxSupabase.from("creator_ai_access")
+   .select("tiktok_username,status,verification_code,requested_at,verified_at")
+   .in("status",["pending_verification","pending_admin"])
+   .order("requested_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  if(!data?.length){status.textContent="Nu există solicitări în așteptare.";return;}
+  status.textContent=data.length+" solicitări în așteptare.";
+  for(const item of data){
+   const card=document.createElement("div");card.className="card";card.style.marginTop="10px";
+   const title=document.createElement("strong");title.textContent="@"+item.tiktok_username+" · "+item.status;card.appendChild(title);
+   const code=document.createElement("p");code.className="stat-note";code.textContent="Cod de verificat în bio: "+(item.verification_code||"—");card.appendChild(code);
+   const link=document.createElement("a");link.href="https://www.tiktok.com/@"+encodeURIComponent(item.tiktok_username);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Deschide profilul TikTok";card.appendChild(link);
+   const date=document.createElement("p");date.className="stat-note";date.textContent="Solicitat: "+new Date(item.requested_at).toLocaleString("ro-RO");card.appendChild(date);
+   if(item.status==="pending_admin"){
+    const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="8px";actions.style.marginTop="10px";
+    const approve=document.createElement("button");approve.className="btn";approve.type="button";approve.textContent="Aprobă accesul";
+    approve.addEventListener("click",()=>vortyxSetCreatorAiAccess(item.tiktok_username,"approved"));
+    const reject=document.createElement("button");reject.className="btn secondary";reject.type="button";reject.textContent="Respinge";
+    reject.addEventListener("click",()=>vortyxSetCreatorAiAccess(item.tiktok_username,"rejected"));
+    actions.append(approve,reject);card.appendChild(actions);
+   }
+   list.appendChild(card);
+  }
+ }catch(error){status.textContent="Nu am putut încărca solicitările: "+(error.message||"eroare Supabase");}
+}
+async function vortyxSetCreatorAiAccess(username,nextStatus){
+ const status=document.getElementById("vx-ai-access-admin-status");
+ try{
+  const patch={status:nextStatus,updated_at:new Date().toISOString()};
+  if(nextStatus==="approved"){patch.approved_at=new Date().toISOString();patch.approved_by=vortyxSession?.user?.id||null;}
+  const {data,error}=await window.vortyxSupabase.from("creator_ai_access").update(patch).eq("tiktok_username",username).eq("status","pending_admin").select("tiktok_username");
+  if(error)throw error;
+  if(!data?.length)throw new Error("Solicitarea nu mai este în așteptare sau rolul nu permite modificarea.");
+  status.textContent=nextStatus==="approved"?"Acces aprobat pentru @"+username+".":"Solicitarea pentru @"+username+" a fost respinsă.";
+  await vortyxLoadCreatorAiAccess();
+ }catch(error){status.textContent="Modificarea a eșuat: "+(error.message||"eroare Supabase");}
+}
+document.getElementById("vx-ai-access-refresh")?.addEventListener("click",vortyxLoadCreatorAiAccess);
+</script>
+
 </body>
 <script>
 /* =========================================================
