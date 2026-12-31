@@ -3303,41 +3303,7 @@ async function vortyxLogout(){
   vortyxShowLogin();
 }
 
-vortyxInitializeAuth();
-</script>
 
-<script id="vx-public-applications-inbox">
-(function(){
- const module=document.getElementById("module-recruitment");if(!module)return;
- const adminRoles=["admin","administrator","owner"];
- let loaded=false;
- const esc=v=>typeof escapeHTML==="function"?escapeHTML(String(v??"")):String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- async function loadInbox(){
-  if(!module.classList.contains("active"))return;
-  let panel=document.getElementById("vx-public-applications-inbox-panel");
-  if(!panel){panel=document.createElement("section");panel.id="vx-public-applications-inbox-panel";panel.className="section";module.appendChild(panel);}
-  const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||document.body.dataset.vortyxRole||"").toLowerCase();
-  if(!adminRoles.includes(role)){panel.innerHTML='<div class="section-title">Solicitări publice VORTYX</div><p class="stat-note">Inbox-ul aplicațiilor publice este disponibil administratorilor. Lead-urile din Recruitment rămân partajate conform permisiunilor existente.</p>';return;}
-  if(!window.vortyxSupabase||!vortyxSession){panel.innerHTML='<div class="section-title">Solicitări publice VORTYX</div><p class="stat-note">Conectează-te pentru a încărca solicitările.</p>';return;}
-  panel.innerHTML='<div class="section-head"><div><div class="section-title">Solicitări publice VORTYX</div><div class="stat-note">Aplicații primite din site · cele mai recente 30</div></div><button class="btn secondary" id="vx-applications-refresh">Actualizează</button></div><div class="stat-note">Se încarcă solicitările…</div>';
-  panel.querySelector("#vx-applications-refresh")?.addEventListener("click",()=>loadInbox());
-  try{
-   const {data,error}=await window.vortyxSupabase.from("applications").select("id,full_name,tiktok_username,tiktok_url,whatsapp,country_code,application_type,status,created_at,referral_code,referral_source,campaign_tag").order("created_at",{ascending:false}).limit(30);
-   if(error)throw error;
-   const rows=Array.isArray(data)?data:[];
-   panel.innerHTML='<div class="section-head"><div><div class="section-title">Solicitări publice VORTYX</div><div class="stat-note">'+rows.length+' solicitări recente · inbox conectat la formularul site-ului</div></div><button class="btn secondary" id="vx-applications-refresh">Actualizează</button></div>'+
-    (rows.length?'<div class="table-wrap"><table><thead><tr><th>CREATOR</th><th>ȚARĂ / TIP</th><th>RECOMANDAT DE</th><th>PRIMIT</th><th>PROFIL</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><strong>'+esc(r.full_name)+'</strong><div class="stat-note">@'+esc(r.tiktok_username)+'</div><div class="stat-note">'+esc(r.whatsapp||"Fără WhatsApp")+'</div></td><td>'+esc(r.country_code)+'<div class="stat-note">'+esc(r.application_type)+'</div></td><td>'+esc(r.referral_code||"—")+'<div class="stat-note">'+esc(r.referral_source||"direct")+'</div></td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleString("ro-RO"):"—")+'</td><td><a class="btn secondary" href="'+esc(r.tiktok_url||("https://www.tiktok.com/@"+r.tiktok_username))+'" target="_blank" rel="noopener noreferrer">TikTok ↗</a></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Nu există încă solicitări publice.</div>');
-   panel.querySelector("#vx-applications-refresh")?.addEventListener("click",()=>loadInbox());
-   loaded=true;
-  }catch(error){panel.innerHTML='<div class="section-title">Solicitări publice VORTYX</div><p class="stat-note">Inbox-ul nu a putut fi încărcat: '+esc(error.message||"eroare de acces")+'. Verifică permisiunea admin_full_applications în Supabase.</p><button class="btn secondary" id="vx-applications-refresh">Reîncearcă</button>';panel.querySelector("#vx-applications-refresh")?.addEventListener("click",()=>loadInbox());}
- }
- const observer=new MutationObserver(()=>{if(module.classList.contains("active"))loadInbox();});
- observer.observe(module,{attributes:true,attributeFilter:["class"]});
- document.addEventListener("visibilitychange",()=>{if(!document.hidden&&module.classList.contains("active"))loadInbox();});
-})();
-</script>
-
-<script id="vx-creator-ai-access-admin">
 
 async function vortyxLoadCreatorAiSettings(){
  const status=document.getElementById("vx-ai-settings-status");
@@ -3425,7 +3391,42 @@ async function vortyxSetCreatorAiAccess(username,nextStatus){
  }catch(error){status.textContent="Modificarea a eșuat: "+(error.message||"eroare Supabase");}
 }
 document.getElementById("vx-ai-access-refresh")?.addEventListener("click",vortyxLoadCreatorAiAccess);
+
+vortyxInitializeAuth();
 </script>
+
+<script id="vx-public-applications-inbox">
+(function(){
+ const module=document.getElementById("module-recruitment");if(!module)return;
+ const adminRoles=["admin","administrator","owner"];
+ let loaded=false;
+ const esc=v=>typeof escapeHTML==="function"?escapeHTML(String(v??"")):String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ async function loadInbox(){
+  if(!module.classList.contains("active"))return;
+  let panel=document.getElementById("vx-public-applications-inbox-panel");
+  if(!panel){panel=document.createElement("section");panel.id="vx-public-applications-inbox-panel";panel.className="section";module.appendChild(panel);}
+  const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||document.body.dataset.vortyxRole||"").toLowerCase();
+  if(!adminRoles.includes(role)){panel.innerHTML='<div class="section-title">Solicitări publice VORTYX</div><p class="stat-note">Inbox-ul aplicațiilor publice este disponibil administratorilor. Lead-urile din Recruitment rămân partajate conform permisiunilor existente.</p>';return;}
+  if(!window.vortyxSupabase||!vortyxSession){panel.innerHTML='<div class="section-title">Solicitări publice VORTYX</div><p class="stat-note">Conectează-te pentru a încărca solicitările.</p>';return;}
+  panel.innerHTML='<div class="section-head"><div><div class="section-title">Solicitări publice VORTYX</div><div class="stat-note">Aplicații primite din site · cele mai recente 30</div></div><button class="btn secondary" id="vx-applications-refresh">Actualizează</button></div><div class="stat-note">Se încarcă solicitările…</div>';
+  panel.querySelector("#vx-applications-refresh")?.addEventListener("click",()=>loadInbox());
+  try{
+   const {data,error}=await window.vortyxSupabase.from("applications").select("id,full_name,tiktok_username,tiktok_url,whatsapp,country_code,application_type,status,created_at,referral_code,referral_source,campaign_tag").order("created_at",{ascending:false}).limit(30);
+   if(error)throw error;
+   const rows=Array.isArray(data)?data:[];
+   panel.innerHTML='<div class="section-head"><div><div class="section-title">Solicitări publice VORTYX</div><div class="stat-note">'+rows.length+' solicitări recente · inbox conectat la formularul site-ului</div></div><button class="btn secondary" id="vx-applications-refresh">Actualizează</button></div>'+
+    (rows.length?'<div class="table-wrap"><table><thead><tr><th>CREATOR</th><th>ȚARĂ / TIP</th><th>RECOMANDAT DE</th><th>PRIMIT</th><th>PROFIL</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><strong>'+esc(r.full_name)+'</strong><div class="stat-note">@'+esc(r.tiktok_username)+'</div><div class="stat-note">'+esc(r.whatsapp||"Fără WhatsApp")+'</div></td><td>'+esc(r.country_code)+'<div class="stat-note">'+esc(r.application_type)+'</div></td><td>'+esc(r.referral_code||"—")+'<div class="stat-note">'+esc(r.referral_source||"direct")+'</div></td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleString("ro-RO"):"—")+'</td><td><a class="btn secondary" href="'+esc(r.tiktok_url||("https://www.tiktok.com/@"+r.tiktok_username))+'" target="_blank" rel="noopener noreferrer">TikTok ↗</a></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Nu există încă solicitări publice.</div>');
+   panel.querySelector("#vx-applications-refresh")?.addEventListener("click",()=>loadInbox());
+   loaded=true;
+  }catch(error){panel.innerHTML='<div class="section-title">Solicitări publice VORTYX</div><p class="stat-note">Inbox-ul nu a putut fi încărcat: '+esc(error.message||"eroare de acces")+'. Verifică permisiunea admin_full_applications în Supabase.</p><button class="btn secondary" id="vx-applications-refresh">Reîncearcă</button>';panel.querySelector("#vx-applications-refresh")?.addEventListener("click",()=>loadInbox());}
+ }
+ const observer=new MutationObserver(()=>{if(module.classList.contains("active"))loadInbox();});
+ observer.observe(module,{attributes:true,attributeFilter:["class"]});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&module.classList.contains("active"))loadInbox();});
+})();
+</script>
+
+
 
 </body>
 <script>
