@@ -1524,7 +1524,7 @@ function renderCalendar(){
   if(String(document.body.dataset.vortyxRole||"")==="agent")events=events.filter(e=>!e.creatorId||scoped.some(c=>String(c.id)===String(e.creatorId))||vortyxNormalizeAgentName(e.assignedTo)===vortyxNormalizeAgentName(vortyxProfile?.full_name||vortyxProfile?.name));
   events.sort((a,b)=>String(a.startsAt||"").localeCompare(String(b.startsAt||"")));
   const list=document.getElementById("calendarEventList");if(!list)return;
-  list.innerHTML=events.length?events.map(e=>{const creator=state.creators.find(c=>String(c.id)===String(e.creatorId));const date=new Date(e.startsAt);const dateLabel=Number.isNaN(date.getTime())?"Dată nespecificată":date.toLocaleString("ro-RO",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});return '<div class="calendar-event"><div class="calendar-event-date">'+escapeHTML(dateLabel)+'</div><div class="calendar-event-main"><strong>'+escapeHTML(e.title||"Eveniment")+'</strong><div class="calendar-event-meta">'+escapeHTML(e.type||"Eveniment")+(creator?' · '+escapeHTML(creator.name||creator.username):"")+(e.notes?' · '+escapeHTML(e.notes):"")+'</div></div><button class="btn danger" onclick="vortyxDeleteCalendarEvent(\''+escapeHTML(e.id)+'\')">Șterge</button></div>';}).join(""):'<div class="empty">Nu ai evenimente programate. Adaugă o sesiune LIVE, întâlnire sau follow-up.</div>';
+  list.innerHTML=events.length?events.map(e=>{const creator=state.creators.find(c=>String(c.id)===String(e.creatorId));const date=new Date(e.startsAt);const dateLabel=Number.isNaN(date.getTime())?"Dată nespecificată":date.toLocaleString("ro-RO",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});return '<div class="calendar-event"><div class="calendar-event-date">'+escapeHTML(dateLabel)+'</div><div class="calendar-event-main"><strong>'+escapeHTML(e.title||"Eveniment")+'</strong><div class="calendar-event-meta">'+escapeHTML(e.type||"Eveniment")+(e.status?' · '+escapeHTML(e.status):"")+(creator?' · '+escapeHTML(creator.name||creator.username):"")+(e.notes?' · '+escapeHTML(e.notes):"")+'</div></div><button class="btn secondary" onclick="vortyxEditCalendarEvent(\''+escapeHTML(e.id)+'\')">Editează</button><button class="btn danger" onclick="vortyxCancelCalendarEvent(\''+escapeHTML(e.id)+'\')">Anulează</button></div>';}).join(""):'<div class="empty">Nu ai evenimente programate. Adaugă o sesiune LIVE, întâlnire sau follow-up.</div>';
 }
 function vortyxAddCalendarEvent(){
   const title=document.getElementById("calendarTitle")?.value.trim();const date=document.getElementById("calendarDate")?.value;const time=document.getElementById("calendarTime")?.value||"12:00";
@@ -1533,6 +1533,25 @@ function vortyxAddCalendarEvent(){
   const event={id:crypto.randomUUID(),title,type:document.getElementById("calendarType")?.value||"other",startsAt:new Date(date+"T"+time).toISOString(),creatorId,creatorName:creator?.name||"",notes:document.getElementById("calendarNotes")?.value.trim()||"",assignedTo:document.body.dataset.vortyxRole==="agent"?(vortyxProfile?.full_name||vortyxProfile?.name||""):"",createdBy:vortyxSession?.user?.id||"",updatedAt:new Date().toISOString()};
   if(!Array.isArray(state.calendarEvents))state.calendarEvents=[];state.calendarEvents.push(event);saveState();vortyxAudit("Eveniment adăugat","calendar",event.id,event.title,event.startsAt);
   document.getElementById("calendarTitle").value="";document.getElementById("calendarNotes").value="";renderCalendar();notify("Evenimentul a fost adăugat în calendar.");
+}
+function vortyxEditCalendarEvent(id){
+  const item=(state.calendarEvents||[]).find(e=>String(e.id)===String(id));if(!item)return;
+  openModal('<h2>Editează evenimentul</h2><div class="form-row"><label>Titlu</label><input id="vxEditEventTitle" class="field"></div><div class="form-row"><label>Data și ora</label><input id="vxEditEventDate" type="datetime-local" class="field"></div><div class="form-row"><label>Detalii</label><textarea id="vxEditEventNotes" class="field"></textarea></div><div class="form-row"><label>Rezultat</label><textarea id="vxEditEventResult" class="field"></textarea></div><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Închide</button><button class="btn" id="vxEditEventSave">Salvează</button></div>');
+  document.getElementById("vxEditEventTitle").value=item.title||"";
+  const date=new Date(item.startsAt);
+  document.getElementById("vxEditEventDate").value=Number.isNaN(date.getTime())?"":new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  document.getElementById("vxEditEventNotes").value=item.notes||"";
+  document.getElementById("vxEditEventResult").value=item.result||"";
+  document.getElementById("vxEditEventSave").onclick=()=>{
+    const title=document.getElementById("vxEditEventTitle").value.trim(),date=new Date(document.getElementById("vxEditEventDate").value);
+    if(!title||Number.isNaN(date.getTime())){notify("Completează titlul și data.");return;}
+    Object.assign(item,{title,startsAt:date.toISOString(),notes:document.getElementById("vxEditEventNotes").value.trim(),result:document.getElementById("vxEditEventResult").value.trim(),updatedAt:new Date().toISOString()});
+    saveState();vortyxAudit("Eveniment actualizat","calendar",item.id,item.title,item.startsAt);closeModal();renderCalendar();
+  };
+}
+function vortyxCancelCalendarEvent(id){
+  const item=(state.calendarEvents||[]).find(e=>String(e.id)===String(id));if(!item||!confirm("Anulezi evenimentul? Istoricul va fi păstrat."))return;
+  item.status="Anulat";item.updatedAt=new Date().toISOString();saveState();vortyxAudit("Eveniment anulat","calendar",item.id,item.title,"");renderCalendar();
 }
 function vortyxDeleteCalendarEvent(id){if(!confirm("Ștergi acest eveniment din calendar?"))return;state.calendarEvents=(state.calendarEvents||[]).filter(e=>String(e.id)!==String(id));saveState();renderCalendar();}
 async function vortyxRefreshAgentData(){
@@ -4117,9 +4136,12 @@ window.deleteMatch=deleteMatch;
 
 if(!Array.isArray(state.competitions))state.competitions=[];
 
-function openCompetitionModal(){
+let vortyxEditingCompetitionId=null;
+function openCompetitionModal(id=null){
+  vortyxEditingCompetitionId=id;
+  const existing=(state.competitions||[]).find(c=>String(c.id)===String(id));
   openModal(`
-    <h2>Planifică o campanie</h2>
+    <h2>${existing?"Editează campania":"Planifică o campanie"}</h2>
 
     <div class="form-row">
       <label>Numele competiției</label>
@@ -4145,11 +4167,25 @@ function openCompetitionModal(){
     <div class="form-row"><label>Țintă campanie</label><input id="campaignTarget" class="field" type="number" min="1" placeholder="Ex.: 100000 diamante"></div>
     <div class="form-row"><label>Participanți (poți selecta mai mulți)</label><select id="campaignCreators" class="field" multiple style="width:100%;min-height:110px">${vortyxAgencyCreatorsForDisplay().map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name||c.username)}</option>`).join("")}</select></div>
 
+    <div class="form-row"><label>Rezultat (opțional)</label><textarea id="campaignResult" class="field"></textarea></div>
+    <div class="form-row"><label>Stare</label><select id="campaignStatus" class="field"><option>Activ</option><option>Finalizat</option><option>Anulată</option></select></div>
     <div class="modal-actions">
-      <button class="btn secondary" onclick="closeModal()">Anulează</button>
+      <button class="btn secondary" onclick="closeModal()">Închide</button>
       <button class="btn" onclick="saveCompetition()">Salvează campania</button>
     </div>
   `);
+  if(existing){
+    document.getElementById("competitionName").value=existing.name||"";
+    document.getElementById("competitionStart").value=existing.start||"";
+    document.getElementById("competitionEnd").value=existing.end||"";
+    document.getElementById("competitionRules").value=existing.rules||"";
+    document.getElementById("campaignMetric").value=existing.goalMetric||"diamonds";
+    document.getElementById("campaignTarget").value=existing.goalTarget||"";
+    document.getElementById("campaignResult").value=existing.result||"";
+    document.getElementById("campaignStatus").value=existing.status||"Activ";
+    const ids=new Set((existing.participantIds||[]).map(String));
+    Array.from(document.getElementById("campaignCreators").options).forEach(o=>o.selected=ids.has(o.value));
+  }
 }
 
 function saveCompetition(){
@@ -4160,8 +4196,13 @@ function saveCompetition(){
     return;
   }
 
-  state.competitions.push({
-    id:crypto.randomUUID(),
+  const start=document.getElementById("competitionStart").value;
+  const end=document.getElementById("competitionEnd").value;
+  if(start&&end&&end<start){notify("Data de încheiere trebuie să fie după data începerii.");return;}
+  const existing=(state.competitions||[]).find(c=>String(c.id)===String(vortyxEditingCompetitionId));
+  const next={
+    ...(existing||{}),
+    id:existing?.id||crypto.randomUUID(),
     name,
     start:document.getElementById("competitionStart").value,
     end:document.getElementById("competitionEnd").value,
@@ -4170,14 +4211,17 @@ function saveCompetition(){
     goalTarget:Math.max(0,Number(document.getElementById("campaignTarget").value)||0),
     participantIds:Array.from(document.getElementById("campaignCreators").selectedOptions).map(option=>option.value),
     updatedAt:new Date().toISOString(),
-    status:"Activ"
-  });
+    result:document.getElementById("campaignResult").value.trim(),
+    status:document.getElementById("campaignStatus").value
+  };
+  if(existing)Object.assign(existing,next);else state.competitions.push(next);
+  vortyxEditingCompetitionId=null;
 
   saveState();
   closeModal();
   renderCompetitions();
-  addActivity("Competiție creată: "+name);
-  vortyxAudit("Campanie creată","campanie",state.competitions.at(-1)?.id,name,document.getElementById("competitionRules")?.value||"");
+  addActivity((existing?"Campanie actualizată: ":"Competiție creată: ")+name);
+  vortyxAudit(existing?"Campanie actualizată":"Campanie creată","campanie",next.id,name,next.rules);
 }
 
 function vortyxCompetitionProgress(campaign){
@@ -4219,12 +4263,20 @@ function renderCompetitions(){
           </p>
           <p style="font-size:12px">${escapeHTML(c.rules||"Fără descriere.")}</p>
           ${c.goalTarget?`<p class="stat-note">Țintă: ${Number(c.goalTarget).toLocaleString("ro-RO")} ${escapeHTML(vortyxCompetitionProgress(c).label)} · Progres: ${Number(vortyxCompetitionProgress(c).current).toLocaleString("ro-RO")}</p><div class="progress"><span style="width:${Math.min(100,Math.round(vortyxCompetitionProgress(c).current/Number(c.goalTarget)*100))}%"></span></div><p class="stat-note">Participanți: ${(c.participantIds||[]).length||"toți creatorii"}</p>`:""}
-          <button class="btn danger" onclick="deleteCompetition('${c.id}')">Șterge</button>
+          <button class="btn secondary" onclick="openCompetitionModal('${escapeHTML(c.id)}')">Editează</button>
+          ${String(c.status||"").toLowerCase().includes("anulat")||String(c.status||"").toLowerCase().includes("anulat".slice(0,5))?"":`<button class="btn danger" onclick="vortyxCancelCompetition('${escapeHTML(c.id)}')">Anulează campania</button>`}
         </div>
       `).join("")
       :'<div class="empty">Nu există competiții create.</div>'
     }
   `;
+}
+
+function vortyxCancelCompetition(id){
+  const item=(state.competitions||[]).find(c=>String(c.id)===String(id));
+  if(!item||!confirm("Anulezi campania? Istoricul va fi păstrat."))return;
+  item.status="Anulată";item.updatedAt=new Date().toISOString();
+  saveState();vortyxAudit("Campanie anulată","campanie",item.id,item.name,"");renderCompetitions();
 }
 
 function deleteCompetition(id){
@@ -4248,6 +4300,9 @@ let vortyxCreatorActionsChannel=null;
 let vortyxSharedModulesLoaded=false;
 let vortyxCreatorActionsLoaded=false;
 let vortyxCloudStateWriteTimer=null;
+const vortyxCampaignBaselines=new Map();
+const vortyxCopyCampaignItems=items=>JSON.parse(JSON.stringify(Array.isArray(items)?items:[]));
+function vortyxRememberCampaignBaseline(key,items){vortyxCampaignBaselines.set(key,vortyxCopyCampaignItems(items));}
 let vortyxSuppressCloudStateWrite=false;
 
 async function vortyxLoadAcademyAdminGrant(userId){
@@ -4320,6 +4375,7 @@ async function vortyxLoadSharedModulesFromSupabase(){
       .upsert(initialRows,{onConflict:"module_key"});
     if(seedError)throw seedError;
   }
+  ["competitions","calendarEvents"].forEach(key=>vortyxRememberCampaignBaseline(key,state[key]));
   localStorage.setItem("vortyx_shared_modules_sync_v1","done");
   renderAll();
   if(typeof renderCompetitions==="function")renderCompetitions();
@@ -4333,6 +4389,7 @@ async function vortyxLoadCreatorActionsForAgent(){
   if(error)throw error;
   const rows=new Map((data||[]).map(row=>[row.module_key,row.payload]));
   ["creatorActions","creatorGoals","creatorOnboarding","calendarEvents","recruitmentTargets","recruitmentAssignments","auditLog"].forEach(key=>state[key]=Array.isArray(rows.get(key))?rows.get(key):[]);
+  vortyxRememberCampaignBaseline("calendarEvents",state.calendarEvents);
   vortyxCreatorActionsLoaded=true;
   vortyxBaseSaveState();
   renderAgentHome();
@@ -4348,13 +4405,48 @@ function vortyxSubscribeCreatorActions(){
     }).subscribe();
 }
 
+// Save only changed campaign items and retry if another device changed the module.
+async function vortyxSaveCampaignModule(key){
+  if(!vortyxCampaignBaselines.has(key))throw new Error("Campaniile nu au fost încă încărcate.");
+  const baseline=vortyxCopyCampaignItems(vortyxCampaignBaselines.get(key));
+  const local=vortyxCopyCampaignItems(state[key]);
+  const index=items=>new Map(items.filter(x=>x&&x.id!=null).map(x=>[String(x.id),x]));
+  const before=index(baseline), after=index(local);
+  const canonical=value=>value&&typeof value==="object"&&!Array.isArray(value)?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):Array.isArray(value)?value.map(canonical):value;
+  const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  const changes=new Map();
+  for(const [id,item] of after)if(!equal(item,before.get(id)))changes.set(id,item);
+  for(const [id,item] of before)if(!after.has(id))changes.set(id,{...item,status:"Anulat",updatedAt:new Date().toISOString()});
+  if(!changes.size)return;
+  for(let attempt=0;attempt<3;attempt++){
+    const table=window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE);
+    const current=await table.select("payload,updated_at").eq("module_key",key).maybeSingle();
+    if(current.error)throw current.error;
+    if(!current.data||!Array.isArray(current.data.payload))throw new Error("Modulul online nu este disponibil: "+key);
+    const merged=index(current.data.payload);
+    for(const [id,item] of changes){
+      const remote=merged.get(id);
+      if(!equal(remote,before.get(id))&&!equal(remote,item))throw new Error("Campania sau evenimentul a fost modificat pe alt dispozitiv. Reîncarcă datele înainte de a salva.");
+      merged.set(id,item);
+    }
+    const result=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+      .update({payload:Array.from(merged.values()),updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()})
+      .eq("module_key",key).eq("updated_at",current.data.updated_at).select("module_key");
+    if(result.error)throw result.error;
+    if(result.data?.length){vortyxRememberCampaignBaseline(key,local);return;}
+  }
+  throw new Error("Datele s-au schimbat simultan. Încearcă din nou.");
+}
+
 async function vortyxSaveSharedModulesToSupabase(){
   const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase();
   if((role==="agent"?!vortyxCreatorActionsLoaded:!vortyxSharedModulesLoaded)||!window.vortyxSupabase||!vortyxSession)return;
+  await vortyxSaveCampaignModule("calendarEvents");
+  if(role!=="agent")await vortyxSaveCampaignModule("competitions");
   if(role==="agent"){
     if(!vortyxCreatorActionsLoaded)return;
     const table=window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE);
-    const agentKeys=["creatorActions","creatorOnboarding","calendarEvents","auditLog"];
+    const agentKeys=["creatorActions","creatorOnboarding","auditLog"];
     const current=await table.select("module_key,payload").in("module_key",agentKeys);
     if(current.error)throw current.error;
     const remote=new Map((current.data||[]).map(row=>[row.module_key,row.payload]));
@@ -4378,7 +4470,7 @@ async function vortyxSaveSharedModulesToSupabase(){
   const mergeActions=items=>{(Array.isArray(items)?items:[]).forEach(item=>{const key=String(item?.id||"");if(!key)return;const old=mergedActions.get(key);if(!old||String(item.updatedAt||"")>=String(old.updatedAt||""))mergedActions.set(key,item);});};
   mergeActions(actionResult.data?.payload);mergeActions(state.creatorActions);
   state.creatorActions=Array.from(mergedActions.values());
-  const rows=VORTYX_SHARED_MODULE_KEYS.map(module_key=>({
+  const rows=VORTYX_SHARED_MODULE_KEYS.filter(key=>!["competitions","calendarEvents"].includes(key)).map(module_key=>({
     module_key,payload:Array.isArray(state[module_key])?state[module_key]:[],
     updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()
   }));
