@@ -1221,6 +1221,25 @@ function vortyxConfirmedAgencyForRecruitment(creator){
   const legacy=String(creator?.source||"").trim().toLowerCase();
   return source==="backstage"||legacy==="tiktok backstage"||Boolean(creator?.lastBackstageImport||meta.lastBackstageImport);
 }
+function vortyxIsUnassignedNewLead(lead){
+ return String(lead?.stage||"").trim().toLowerCase()==="nou" &&
+   !String(lead?.managerId??"").trim() &&
+   !lead?.contactedAt && !lead?.contactedById && !lead?.contactedByName;
+}
+function vortyxCurrentRecruitmentManager(){
+ const user=vortyxSession?.user;
+ if(!user?.id)return null;
+ const managers=Array.isArray(state.managers)?state.managers:[];
+ const uid=String(user.id);
+ const linked=managers.filter(m=>String(m.user_id||m.userId||"")===uid);
+ if(linked.length===1)return linked[0];
+ if(linked.length>1)return null;
+ const direct=managers.filter(m=>String(m.id||"")===uid);
+ if(direct.length===1)return direct[0];
+ const email=String(user.email||"").trim().toLowerCase();
+ const byEmail=email?managers.filter(m=>String(m.email||"").trim().toLowerCase()===email):[];
+ return byEmail.length===1?byEmail[0]:null;
+}
 function vortyxRecruitmentLeadsForDisplay(){
  const keyOf=lead=>{
   let s=String(lead?.username||lead?.tiktok_username||"").trim();
@@ -1238,6 +1257,8 @@ function vortyxRecruitmentLeadsForDisplay(){
  for(const lead of all){
   const username=keyOf(lead),key=username?"user:"+username:"id:"+String(lead.id||"");
   if(!username&&!lead.id)continue;
+  // The shared queue is based on Recruitment alone. Backstage remains untouched.
+  if(vortyxIsUnassignedNewLead(lead)){result.push(lead);continue;}
   if(contacted(lead)||backstage.has(username)||contactedKeys.has(username)||seen.has(key))continue;
   seen.add(key);result.push(lead);
  }
@@ -4814,26 +4835,14 @@ async function vortyxDeleteAllRecruitment() {
 /* VORTYX AGENCY — IDENTIFICARE MANAGER AUTENTIFICAT */
 
 function getLoggedRecruitmentManager() {
-  if (!vortyxProfile || !vortyxSession) {
-    return null;
-  }
-
-  const userId = vortyxSession.user.id;
-  const email = String(vortyxSession.user.email || "").toLowerCase();
-
-  const manager = state.managers.find(m =>
-    String(m.id) === String(userId) ||
-    String(m.email || "").toLowerCase() === email
-  );
-
+  const user=vortyxSession?.user;
+  if(!user?.id || !vortyxProfile)return null;
+  const manager=vortyxCurrentRecruitmentManager();
   return {
-    id: userId,
-    name:
-      manager?.name ||
-      vortyxProfile.full_name ||
-      vortyxProfile.name ||
-      vortyxSession.user.email,
-    email
+    id:manager?.id || user.id,
+    userId:user.id,
+    name:manager?.name || vortyxProfile.full_name || vortyxProfile.name || user.email,
+    email:user.email || ""
   };
 }
 
@@ -4844,9 +4853,12 @@ async function contactRecruitmentLead(id) {
   if (!lead) return;
   const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
   if(["manager","agent"].includes(role)){
-    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-    const own=String(lead.managerId||"")===String(vortyxSession?.user?.id||"")||(lead.managerName&&identity.has(vortyxNormalizeAgentName(lead.managerName)))||identity.has(vortyxNormalizeAgentName(managerName(lead.managerId)));
-    if(!own){notify("Poți înregistra contactarea doar pentru prospectele alocate ție.");return;}
+    const manager=vortyxCurrentRecruitmentManager();
+    const ids=new Set([vortyxSession?.user?.id,manager?.id].filter(Boolean).map(String));
+    const own=Boolean(lead.managerId && ids.has(String(lead.managerId).trim()));
+    if(!vortyxIsUnassignedNewLead(lead) && !own){
+      notify("Prospectul nu este disponibil pentru contactare.");return;
+    }
   }
 
   const manager = getLoggedRecruitmentManager();
@@ -4865,7 +4877,7 @@ async function contactRecruitmentLead(id) {
   try{
     const at=new Date().toISOString();
     const {data,error}=await window.vortyxSupabase.from(VORTYX_SUPABASE_CONFIG.recruitmentTable)
-      .update({stage:"Contactat",contacted_by_id:manager.id||null,contacted_by_name:manager.name,contacted_at:at,updated_at:at})
+      .update({stage:"Contactat",contacted_by_id:manager.userId||null,contacted_by_name:manager.name,contacted_at:at,updated_at:at})
       .eq("id",id).is("contacted_at",null).select("id,stage,contacted_by_id,contacted_by_name,contacted_at").maybeSingle();
     if(error)throw error;
     if(!data){
@@ -5008,9 +5020,10 @@ function renderRecruitment() {
   const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
   let leads=vortyxRecruitmentLeadsForDisplay();
   if(["manager","agent"].includes(role)){
-    const identity=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-    const userId=String(vortyxSession?.user?.id||"");
-    leads=leads.filter(x=>(userId&&String(x.managerId||"")===userId)||(x.managerName&&identity.has(vortyxNormalizeAgentName(x.managerName)))||identity.has(vortyxNormalizeAgentName(managerName(x.managerId))));
+    const manager=vortyxCurrentRecruitmentManager();
+    const ownIds=new Set([vortyxSession?.user?.id,manager?.id].filter(Boolean).map(String));
+    leads=leads.filter(x=>vortyxIsUnassignedNewLead(x) ||
+      (String(x.managerId||"").trim()!=="" && ownIds.has(String(x.managerId).trim())));
   }
   const canDeleteRecruitment=["admin","administrator","owner"].includes(role);
 
@@ -5090,7 +5103,7 @@ function renderRecruitment() {
                 <td>
                   ${
                     x.contactedAt
-                    ? `<span class="tag de">Contactat</span>`
+                    ? `<span class="tag de">Contactat</span><div class="stat-note">${escapeHTML(x.contactedByName || "")} ${escapeHTML(x.contactedAt ? new Date(x.contactedAt).toLocaleString("ro-RO") : "")}</div>`
                     : `<button class="btn gold-btn"
                          onclick="contactRecruitmentLead('${x.id}')">
                          Marchează contactat
@@ -5398,6 +5411,18 @@ renderRecruitment = function() {
     });
   }
   renderRecruitmentImportHistory();
+  let history=document.getElementById("vortyxRecruitmentContactHistory");
+  if(!history){
+    history=document.createElement("details");
+    history.id="vortyxRecruitmentContactHistory";
+    history.className="card";
+    area.appendChild(history);
+  }
+  const contacted=(state.recruitment||[]).filter(x=>x.contactedAt||x.contactedById||x.contactedByName||
+    ["contactat","contactata","contacted"].includes(String(x.stage||"").trim().toLowerCase()));
+  history.innerHTML='<summary>Istoric contactări ('+contacted.length+')</summary>'+
+    contacted.map(x=>'<div class="stat-note">'+escapeHTML(x.name||x.username||"Creator")+
+      ' · '+escapeHTML(x.contactedByName||"")+' · '+escapeHTML(x.contactedAt||"")+'</div>').join("");
 };
 
 function renderRecruitmentImportHistory(){
@@ -5797,3 +5822,4 @@ async function vortyxCreateVideo(){
 }
 </script>
 </html>
+
