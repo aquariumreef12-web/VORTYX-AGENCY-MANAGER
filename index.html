@@ -6616,7 +6616,7 @@ async function vxBirthdaySave(creators){
   const cRes=await window.vortyxSupabase.from("brand_partnership_campaigns").select("*").eq("id",campaignId).single();if(cRes.error){alert(cRes.error.message);return;}const c=cRes.data;
   if(Number(c.prize_pool_amount||0)<=0){alert("Configurează un fond fix de premiere mai mare decât zero.");return;}
   const prizes=Array.isArray(c.prize_structure)?c.prize_structure.slice().sort((a,b)=>Number(a.place)-Number(b.place)):[];
-  const prizeTotal=Math.round(prizes.reduce((n,p)=>n+Number(p.amount||0),0)*100)/100;
+  const prizeTotal=Math.round(prizes.reduce((n,p)=>n+Number(p.type==="cash"?(p.amount||0):(p.value||p.amount||0)),0)*100)/100;
   if(!prizes.length||Math.abs(prizeTotal-Number(c.prize_pool_amount))>0.01){alert("Suma premiilor pe locuri trebuie să fie egală cu fondul fix de premiere.");return;}
   const aRes=await window.vortyxSupabase.from("brand_spot_applications").select("*").eq("campaign_id",campaignId).eq("status","completed");if(aRes.error){alert(aRes.error.message);return;}
   const eligible=(aRes.data||[]).filter(a=>Number(a.allocation_points)>0).sort((a,b)=>Number(b.allocation_points)-Number(a.allocation_points)||Number(b.result_points)-Number(a.result_points)||Number(b.deliverable_points)-Number(a.deliverable_points)||Number(b.activity_points)-Number(a.activity_points)||new Date(a.created_at)-new Date(b.created_at));
@@ -6626,14 +6626,17 @@ async function vxBirthdaySave(creators){
   try{
    const awarded=[];
    for(let i=0;i<eligible.length;i++){
-    const a=eligible[i],prize=prizes.find(p=>Number(p.place)===i+1),amount=prize?Number(prize.amount):0;
+    const a=eligible[i],prize=prizes.find(p=>Number(p.place)===i+1);
     if(!prize)continue;
-    const row={campaign_id:campaignId,creator_id:a.creator_id,tiktok_username:a.tiktok_username,allocation_points:a.allocation_points,amount,currency:c.currency||"EUR",status:"calculated",calculation_snapshot:{prize_pool_amount:c.prize_pool_amount,prize_place:i+1,prize_structure:prizes,activity_points:a.activity_points,deliverable_points:a.deliverable_points,result_points:a.result_points,total_points:a.allocation_points},updated_at:new Date().toISOString()};
+    const rewardType=["cash","product","voucher","experience"].includes(prize.type)?prize.type:"cash";
+    const rewardValue=Number(rewardType==="cash"?(prize.amount||0):(prize.value||prize.amount||0));
+    const amount=rewardType==="cash"?rewardValue:0;
+    const row={campaign_id:campaignId,creator_id:a.creator_id,tiktok_username:a.tiktok_username,allocation_points:a.allocation_points,amount,currency:c.currency||"EUR",reward_type:rewardType,reward_title:String(prize.title|| (rewardType==="cash"?"Premiu în bani":"Premiu VORTYX")),reward_description:String(prize.description||""),reward_value:rewardValue,reward_status:"pending",status:"calculated",calculation_snapshot:{prize_pool_amount:c.prize_pool_amount,prize_place:i+1,prize_structure:prizes,activity_points:a.activity_points,deliverable_points:a.deliverable_points,result_points:a.result_points,total_points:a.allocation_points},updated_at:new Date().toISOString()};
     const {error}=await window.vortyxSupabase.from("brand_spot_earnings").upsert(row,{onConflict:"campaign_id,creator_id"});if(error)throw error;
     const upd=await window.vortyxSupabase.from("brand_spot_applications").update({allocated_amount:amount,updated_at:new Date().toISOString()}).eq("id",a.id);if(upd.error)throw upd.error;
-    awarded.push({username:a.tiktok_username,place:i+1,amount});
+    awarded.push({username:a.tiktok_username,place:i+1,amount,rewardType,title:row.reward_title,value:rewardValue});
    }
-   notify("Clasament calculat după punctaj. Premii alocate: "+awarded.length+". Total fond: "+money(c.prize_pool_amount,c.currency)+". Plățile nu au fost executate.");
+   notify("Clasament calculat după punctaj. Premii alocate: "+awarded.length+". Valoare totală premii: "+money(c.prize_pool_amount,c.currency)+". Recompensele în produse se livrează separat; plățile nu au fost executate.");
   }catch(e){alert("Calculul nu a putut fi finalizat: "+e.message);}finally{button.disabled=false;load();}
  }
  const createForm=document.getElementById("vx-brand-spot-create");
