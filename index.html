@@ -2322,17 +2322,30 @@ async function importBackstageFromCreators(){
     const availabilityColumn=rows[headerIndex].findIndex(h=>["availability","creatoravailability","creatorstatus","backstagestatus","status"].includes(backstageNormalize(h)));
     const creatorByName=new Map(), creatorByTikTokId=new Map();
     const ambiguousNames=new Set(), ambiguousIds=new Set();
+    const importStamp=c=>Date.parse(c?.lastBackstageImport||c?.import_metadata?.lastBackstageImport||"")||0;
     for(const c of state.creators){
       const key=backstageImportIdentity(c.username||c.handle||c.tiktok_username);
+      const rawId=String(c.tiktokCreatorId||c.import_metadata?.tiktokCreatorId||"").trim();
+      const id=/^\d{8,}$/.test(rawId)?rawId:"";
       if(key&&c.country===country){
-        if(creatorByName.has(key)&&creatorByName.get(key)!==c)ambiguousNames.add(key);
-        else creatorByName.set(key,c);
+        const previous=creatorByName.get(key);
+        if(previous&&previous!==c){
+          const previousId=String(previous.tiktokCreatorId||previous.import_metadata?.tiktokCreatorId||"").trim();
+          if(id&&previousId===id){
+            if(importStamp(c)>importStamp(previous))creatorByName.set(key,c);
+          }else ambiguousNames.add(key);
+        }else creatorByName.set(key,c);
       }
-      if(c.tiktokCreatorId){
-        const id=String(c.tiktokCreatorId).trim();
-        if(creatorByTikTokId.has(id)&&creatorByTikTokId.get(id)!==c)ambiguousIds.add(id);
-        else creatorByTikTokId.set(id,c);
+      if(id){
+        const previous=creatorByTikTokId.get(id);
+        if(!previous||importStamp(c)>importStamp(previous))creatorByTikTokId.set(id,c);
       }
+    }
+    // Pentru un ID TikTok stabil, rândul cu importul cel mai recent devine
+    // identitatea canonică, inclusiv când username-ul s-a schimbat.
+    for(const [key,creator] of creatorByName){
+      const id=String(creator.tiktokCreatorId||creator.import_metadata?.tiktokCreatorId||"").trim();
+      if(/^\d{8,}$/.test(id)&&creatorByTikTokId.has(id))creatorByName.set(key,creatorByTikTokId.get(id));
     }
     let added=0,updated=0,skipped=0,managerCreated=0;
     const warnings=[],seenImportUsernames=new Set();
@@ -3327,6 +3340,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
         updatedAt:item.updatedAt||null,source:item.source||"TikTok Backstage"
       }]))};
       winner.import_metadata=winnerMeta;
+      metadataBackfills.push({id:winner.supabaseId||winner.id,metadata:winnerMeta});
       const loserMeta={...(loser.import_metadata||{}),backstage_present:false,backstage_duplicate_of:winner.supabaseId||winner.id,
         backstage_duplicate_archived_at:new Date().toISOString()};
       duplicateArchives.push({id:loser.supabaseId||loser.id,metadata:loserMeta});
