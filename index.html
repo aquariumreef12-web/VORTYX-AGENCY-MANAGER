@@ -6522,7 +6522,7 @@ async function vxBirthdaySave(creators){
  async function load(){
   if(!module.classList.contains("active"))return;
   if(!admin()){panel.innerHTML='<p class="stat-note">Modulul Parteneriate este disponibil administratorilor. Solicitările sunt administrate central de VORTYX.</p>';return;}
-  if(!window.vortyxSupabase||!window.vortyxSession){panel.textContent="Conectează-te pentru a vedea solicitările.";return;}
+  if(!window.vortyxSupabase||(typeof vortyxSession==="undefined"||!vortyxSession)){panel.textContent="Conectează-te pentru a vedea solicitările.";return;}
   panel.innerHTML='<p class="stat-note">Se încarcă…</p>';
   try{
    const [req,camp]=await Promise.all([
