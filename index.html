@@ -1764,12 +1764,13 @@ function vortyxToggleCreatorAction(actionId){
   state.creatorActions=list;saveState();vortyxAudit(action.completed?"Acțiune finalizată":"Acțiune redeschisă","acțiune",actionId,actionId);renderAgentHome();if(document.getElementById("module-dashboard")?.classList.contains("active"))renderDashboard();
 }
 function renderAgentHome(){
-  const list=vortyxCreatorsForAgent();
+  const role=String(document.body.dataset.vortyxRole||"").toLowerCase();
+  const isAdminPreview=["admin","administrator","owner","superadmin","super_admin"].includes(role);
+  const list=isAdminPreview?vortyxAgencyCreatorsForDisplay():vortyxCreatorsForAgent();
   const monthKey=new Date().toISOString().slice(0,7);
   const monthLabel=new Intl.DateTimeFormat("ro-RO",{month:"long",year:"numeric"}).format(new Date());
   const monthStats=c=>{const h=(c.monthlyHistory||[]).find(x=>String(x.monthKey)===monthKey);return h||c;};
   const totals=list.reduce((a,c)=>{const m=monthStats(c);a.diamonds+=Number(m.diamonds)||0;a.days+=Number(m.liveDays)||0;a.minutes+=Number(m.liveMinutes)||0;return a;},{diamonds:0,days:0,minutes:0});
-  const isAdminPreview=["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase());
   const name=vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email?.split("@")[0]||"Agent";
   document.getElementById("agentGreeting").textContent=isAdminPreview?"Previzualizare panou agent":"Bun venit, "+name;
   document.getElementById("agentToday").textContent=new Intl.DateTimeFormat("ro-RO",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
