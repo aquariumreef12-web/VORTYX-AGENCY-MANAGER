@@ -2991,7 +2991,8 @@ function vortyxSetRole(role){
       isAdmin || normalized==="manager" ? "" : "none";
   });
   document.querySelectorAll(".nav-btn").forEach(button=>{
-    if(button.hasAttribute("data-agent-only"))button.style.display=["agent","manager"].includes(normalized)||isAdmin?"":"none";
+    if(button.hasAttribute("data-admin-only"))button.style.display=isAdmin?"":"none";
+    else if(button.hasAttribute("data-agent-only"))button.style.display=["agent","manager"].includes(normalized)||isAdmin?"":"none";
     else if(normalized==="agent")button.style.display=["academy","matches","recruitment"].includes(button.dataset.module)?"":"none";
     else button.style.display="";
   });
