@@ -3010,6 +3010,11 @@ function vortyxAuthConfigured() {
     );
 }
 
+function vortyxCreatorSessionActive(){
+  try{return Boolean(sessionStorage.getItem("vxCreatorAiToken"));}
+  catch(error){return false;}
+}
+
 async function vortyxInitializeAuth(){
 
   vortyxShowLogin();
@@ -3044,6 +3049,15 @@ async function vortyxInitializeAuth(){
       }
     }
   );
+
+  // Separare strictă: dacă aceeași filă are sesiune de creator, nu restaurăm sesiunea Manager.
+  if(vortyxCreatorSessionActive()){
+    const {error:signOutError}=await window.vortyxSupabase.auth.signOut();
+    if(signOutError)console.error("VORTYX Manager session isolation:",signOutError);
+    vortyxShowLogin();
+    vortyxSetAuthError("Este activ un cont de creator în această filă. Ieși din contul creatorului pe site-ul agenției, apoi autentifică-te aici cu un cont de administrator sau manager.");
+    return;
+  }
 
   const {data,error}=await window.vortyxSupabase.auth.getSession();
 
@@ -3082,6 +3096,11 @@ async function vortyxInitializeAuth(){
 }
 
 async function vortyxLogin(){
+  if(vortyxCreatorSessionActive()){
+    vortyxSetAuthError("Acces blocat: sesiunea creatorului este încă activă. Ieși din contul creatorului pe site-ul agenției înainte de a intra în Manager.");
+    return;
+  }
+
   if(!window.vortyxSupabase){
     vortyxSetAuthError(
       "Supabase nu este configurat. Completează URL-ul și cheia publică."
