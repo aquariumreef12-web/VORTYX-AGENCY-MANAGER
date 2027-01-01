@@ -2194,7 +2194,9 @@ function backstageSaveHistory(creator,month,values,country){
 function backstageManagerId(agentName,country){
   const raw=String(agentName??"").trim();
   if(!raw)return "";
-  let manager=state.managers.find(m=>String(m.name||"").trim()===raw);
+  const key=backstageNormalize(raw);
+  let manager=state.managers.find(m=>[m.name,m.full_name,m.email,m.user_email]
+    .some(value=>value&&backstageNormalize(value)===key));
   if(!manager){
     manager={id:crypto.randomUUID(),name:raw,country:country||"ALL",source:"TikTok Backstage"};
     state.managers.push(manager);
@@ -2247,12 +2249,14 @@ async function vortyxSyncBackstageCreatorToSupabase(creator){
     lastBackstageImport:creator.lastBackstageImport||new Date().toISOString(),
     backstage_monthly_history:monthlyHistory
   };
+  const managerRow=(state.managers||[]).find(m=>String(m.id)===String(creator.managerId||"")&&(m.user_id||m.userId));
   const payload={
     full_name:String(creator.name||creator.full_name||username).trim(),
     tiktok_username:username,
     country:String(creator.country||"RO").trim(),
     import_metadata:backstageMetadata
   };
+  if(managerRow)payload.manager_id=managerRow.id;
   const lookup=window.vortyxSupabase.from("creators").select("id,tiktok_username,import_metadata");
   const found=creator.supabaseId
     ? await lookup.eq("id",creator.supabaseId).limit(2)
@@ -2407,7 +2411,9 @@ async function importBackstageFromCreators(){
       creator.liveDays=backstageParseImportNumber(get("days"));
       creator.backstageAgent=agent;
       if(agent){
-        const existed=state.managers.some(m=>backstageNormalize(m.name)===backstageNormalize(agent));
+        const agentKey=backstageNormalize(agent);
+        const existed=state.managers.some(m=>[m.name,m.full_name,m.email,m.user_email]
+          .some(value=>value&&backstageNormalize(value)===agentKey));
         creator.managerId=backstageManagerId(agent,country);
         if(!existed)managerCreated++;
       }else creator.managerId="";
