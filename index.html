@@ -395,6 +395,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
   <button class="nav-btn" data-module="recruitment">
     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m3-12v8m-4-4h8"/></svg></span> Recruitment
   </button>
+  <button class="nav-btn" data-module="partnerships"><span class="nav-icon">🤝</span> VORTYX Partnerships</button>
   <button class="nav-btn" data-module="matches">
     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 4h3"/></svg></span> Calendar & Events
   </button>
@@ -975,6 +976,16 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
     </section>
 
   </div>
+
+<section class="module" id="module-partnerships">
+ <div class="section-head"><div><div class="section-title">VORTYX PARTNERSHIPS</div><div class="stat-note">Solicitări comerciale primite de pe site · acces administrator</div></div><button class="btn secondary" id="vx-partnerships-refresh">Actualizează</button></div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0">
+  <div class="card"><div class="stat-label">Solicitări noi</div><div class="stat-value" id="vxp-new">—</div></div>
+  <div class="card"><div class="stat-label">În analiză</div><div class="stat-value" id="vxp-review">—</div></div>
+  <div class="card"><div class="stat-label">Campanii active</div><div class="stat-value" id="vxp-active">—</div></div>
+ </div>
+ <div id="vx-partnerships-content" class="section"><div class="stat-note">Se încarcă solicitările comerciale…</div></div>
+</section>
 </main>
 </div>
 
@@ -1156,6 +1167,7 @@ const titles = {
   team:["Team","Manageri și responsabilități"],
   rankings:["Rankings","Clasamentele agenției"],
   recruitment:["Recruitment","Dezvoltarea rețelei VORTYX"],
+  partnerships:["VORTYX Partnerships","Companii, solicitări și campanii comerciale"],
   matches:["Calendar & Events","Sesiuni LIVE, întâlniri și evenimente"],
   rising:["Rising Stars","Evoluție și progres"],
   datacenter:["Data Center","Import și administrare date"],
@@ -6499,3 +6511,41 @@ async function vxBirthdaySave(creators){
 }
 </script>
 </html>
+
+
+<script id="vx-partnerships-manager">
+(()=> {
+ const module=document.getElementById("module-partnerships");if(!module)return;
+ const panel=document.getElementById("vx-partnerships-content");
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const admin=()=>["admin","administrator","owner"].includes(String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||document.body.dataset.vortyxRole||"").toLowerCase());
+ async function load(){
+  if(!module.classList.contains("active"))return;
+  if(!admin()){panel.innerHTML='<p class="stat-note">Modulul Parteneriate este disponibil administratorilor. Solicitările sunt administrate central de VORTYX.</p>';return;}
+  if(!window.vortyxSupabase||!window.vortyxSession){panel.textContent="Conectează-te pentru a vedea solicitările.";return;}
+  panel.innerHTML='<p class="stat-note">Se încarcă…</p>';
+  try{
+   const [req,camp]=await Promise.all([
+    window.vortyxSupabase.from("brand_partnership_requests").select("*").order("created_at",{ascending:false}).limit(100),
+    window.vortyxSupabase.from("brand_partnership_campaigns").select("id,status").limit(500)
+   ]);
+   if(req.error)throw req.error;if(camp.error)throw camp.error;
+   const rows=req.data||[], campaigns=camp.data||[];
+   document.getElementById("vxp-new").textContent=rows.filter(x=>x.status==="new").length;
+   document.getElementById("vxp-review").textContent=rows.filter(x=>["reviewing","qualified","proposal_sent"].includes(x.status)).length;
+   document.getElementById("vxp-active").textContent=campaigns.filter(x=>x.status==="active").length;
+   const labels={new:"Nouă",reviewing:"În analiză",qualified:"Calificată",proposal_sent:"Ofertă trimisă",active:"Activă",closed:"Închisă",rejected:"Respinsă"};
+   panel.innerHTML='<div class="section-title">Solicitări de la companii ('+rows.length+')</div><div class="stat-note" style="margin:6px 0 16px">Datele de contact sunt vizibile doar administratorilor autorizați.</div>'+
+    (rows.length?'<div class="table-wrap"><table><thead><tr><th>COMPANIE / CONTACT</th><th>CAMPANIE</th><th>BUGET / ȚARĂ</th><th>PRIMITĂ</th><th>STATUS</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td><strong>'+esc(r.company_name)+'</strong><div class="stat-note">'+esc(r.contact_name)+' · '+esc(r.contact_email)+'</div><div class="stat-note">'+esc(r.contact_phone||"")+' · '+(r.website?'<a href="'+esc(r.website)+'" target="_blank" rel="noopener">Website ↗</a>':"")+'</div></td><td>'+esc(r.campaign_type)+'<div class="stat-note">'+esc(r.product_service)+'</div><div class="stat-note">'+esc(r.industry||"")+'</div></td><td>'+esc(r.budget_range||"Nespecificat")+'<div class="stat-note">'+esc(r.country_code)+'</div></td><td>'+esc(new Date(r.created_at).toLocaleString("ro-RO"))+'</td><td><select data-vxp-status="'+esc(r.id)+'">'+Object.keys(labels).map(k=>'<option value="'+k+'" '+(r.status===k?'selected':'')+'>'+labels[k]+'</option>').join("")+'</select><div class="stat-note">'+esc(r.preferred_period||"")+'</div></td></tr><tr><td colspan="5"><details><summary>Brief și public țintă</summary><p>'+esc(r.brief||"Fără brief")+'</p><p>'+esc(r.target_audience||"Public nespecificat")+'</p><label>Notițe interne <textarea data-vxp-notes="'+esc(r.id)+'" rows="2">'+esc(r.admin_notes||"")+'</textarea></label><button class="btn secondary" data-vxp-save="'+esc(r.id)+'">Salvează notițele</button></details></td></tr>').join("")+
+    '</tbody></table></div>':'<div class="empty">Nu există încă solicitări de la companii. Formularul public este activ pe pagina VORTYX FOR BRANDS.</div>');
+   panel.querySelectorAll("[data-vxp-status]").forEach(el=>el.addEventListener("change",async()=>{const {error}=await window.vortyxSupabase.from("brand_partnership_requests").update({status:el.value,updated_at:new Date().toISOString()}).eq("id",el.dataset.vxpStatus);if(error){alert("Statusul nu a putut fi salvat: "+error.message);return;}load();}));
+   panel.querySelectorAll("[data-vxp-save]").forEach(el=>el.addEventListener("click",async()=>{const id=el.dataset.vxpSave;const notes=panel.querySelector('[data-vxp-notes="'+id+'"]').value;const {error}=await window.vortyxSupabase.from("brand_partnership_requests").update({admin_notes:notes,updated_at:new Date().toISOString()}).eq("id",id);if(error){alert(error.message);return;}el.textContent="Salvat";}));
+  }catch(e){panel.innerHTML='<p class="stat-note">Eroare la încărcarea parteneriatelor: '+esc(e.message||e)+'</p>';}
+ }
+ document.getElementById("vx-partnerships-refresh")?.addEventListener("click",load);
+ const observer=new MutationObserver(()=>{if(module.classList.contains("active"))load();});
+ observer.observe(module,{attributes:true,attributeFilter:["class"]});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&module.classList.contains("active"))load();});
+})();
+</script>
