@@ -4790,7 +4790,8 @@ function renderCompetitions(){
           <p style="font-size:12px">${escapeHTML(c.rules||"Fără descriere.")}</p>
           ${c.goalTarget?`<p class="stat-note">Țintă: ${Number(c.goalTarget).toLocaleString("ro-RO")} ${escapeHTML(vortyxCompetitionProgress(c).label)} · Progres: ${Number(vortyxCompetitionProgress(c).current).toLocaleString("ro-RO")}</p><div class="progress"><span style="width:${Math.min(100,Math.round(vortyxCompetitionProgress(c).current/Number(c.goalTarget)*100))}%"></span></div><p class="stat-note">Participanți: ${(c.participantIds||[]).length||"toți creatorii"}</p>`:""}
           <button class="btn secondary" onclick="openCompetitionModal('${escapeHTML(c.id)}')">Editează</button>
-          ${String(c.status||"").toLowerCase().includes("anulat")||String(c.status||"").toLowerCase().includes("anulat".slice(0,5))?"":`<button class="btn danger" onclick="vortyxCancelCompetition('${escapeHTML(c.id)}')">Anulează campania</button>`}
+          ${String(c.status||"").toLowerCase().includes("anulat")?"":`<button class="btn danger" onclick="vortyxCancelCompetition('${escapeHTML(c.id)}')">Anulează campania</button>`}
+          <button class="btn danger" onclick="deleteCompetition('${escapeHTML(c.id)}')">Șterge definitiv</button>
         </div>
       `).join("")
       :'<div class="empty">Nu există competiții create.</div>'
@@ -4805,12 +4806,28 @@ function vortyxCancelCompetition(id){
   saveState();vortyxAudit("Campanie anulată","campanie",item.id,item.name,"");renderCompetitions();
 }
 
-function deleteCompetition(id){
-  if(!confirm("Ștergi competiția?"))return;
-
-  state.competitions=state.competitions.filter(c=>c.id!==id);
-  saveState();
-  renderCompetitions();
+async function deleteCompetition(id){
+  const item=(state.competitions||[]).find(c=>String(c.id)===String(id));
+  if(!item)return;
+  if(!confirm("Ștergi definitiv campania „"+item.name+"”? Acțiunea o elimină din lista comună a agenției. Regulamentul separat nu va fi șters."))return;
+  const previous=vortyxCopyCampaignItems(state.competitions);
+  state.competitions=state.competitions.filter(c=>String(c.id)!==String(id));
+  try{
+    if(window.vortyxSupabase&&vortyxSession&&vortyxSharedModulesLoaded){
+      await vortyxSaveCampaignModule("competitions");
+    }else{
+      throw new Error("Conectează-te ca administrator și așteaptă încărcarea datelor online înainte de ștergere.");
+    }
+    vortyxBaseSaveState();
+    vortyxAudit("Campanie ștearsă","campanie",item.id,item.name,"Ștergere solicitată din Manager.");
+    renderCompetitions();
+    notify("Campania a fost ștearsă din lista comună.");
+  }catch(error){
+    state.competitions=previous;
+    vortyxBaseSaveState();
+    renderCompetitions();
+    notify("Campania nu a fost ștearsă: "+(error.message||"eroare de sincronizare"));
+  }
 }
 
 
