@@ -1334,37 +1334,29 @@ function vortyxIsRecruitmentOnlyCreator(creator){
   return tags.some(value=>["recruitment","recruitment_lead","prospect","lead","creator de recrutat"].includes(value));
 }
 function vortyxIsBackstageAgencyCreator(creator){
-  return String(creator?.vortyx_source||creator?.import_metadata?.vortyx_source||"").toLowerCase()==="backstage" ||
-    Boolean(creator?.lastBackstageImport||creator?.tiktokCreatorId||creator?.tiktok_creator_id) ||
-    String(creator?.source||"").toLowerCase()==="tiktok backstage";
+  const meta=creator?.import_metadata||{};
+  return String(meta.vortyx_source||"").trim().toLowerCase()==="backstage" &&
+    Boolean(meta.lastBackstageImport) &&
+    (creator?.backstagePresent??meta.backstage_present)!==false;
 }
+
 function vortyxCreatorUsernameKey(creator){
   return String(creator?.username||creator?.tiktok_username||"").trim().replace(/^@/,"").toLowerCase();
 }
 function vortyxAgencyCreatorsForDisplay(){
-  // Afișăm doar înregistrările marcate explicit ca importate din Backstage.
-  return (state.creators||[]).filter(c=>{
-    const meta=c?.import_metadata||{};
-    if((c.backstagePresent??meta.backstage_present)===false)return false;
-    const source=String(c?.vortyx_source||meta.vortyx_source||"").trim().toLowerCase();
-    const legacySource=String(c?.source||"").trim().toLowerCase();
-    return source==="backstage"||legacySource==="tiktok backstage"||
-      Boolean(c?.lastBackstageImport||meta.lastBackstageImport);
-  });
+  // Sursa unică: înregistrări confirmate prin import TikTok Backstage.
+  return (state.creators||[]).filter(vortyxIsBackstageAgencyCreator);
 }
+
 function filteredCreators(){
   const country=currentCountry();
   return vortyxAgencyCreatorsForDisplay().filter(c=>country==="ALL"||c.country===country);
 }
 // Un ID TikTok singur nu confirmă afilierea la agenție.
 function vortyxConfirmedAgencyForRecruitment(creator){
-  if((creator?.backstagePresent??creator?.import_metadata?.backstage_present)===false)return false;
-  if(vortyxIsRecruitmentOnlyCreator(creator))return false;
-  const meta=creator?.import_metadata||{};
-  const source=String(creator?.vortyx_source||meta.vortyx_source||"").trim().toLowerCase();
-  const legacy=String(creator?.source||"").trim().toLowerCase();
-  return source==="backstage"||legacy==="tiktok backstage"||Boolean(creator?.lastBackstageImport||meta.lastBackstageImport);
+  return vortyxIsBackstageAgencyCreator(creator);
 }
+
 function vortyxIsUnassignedNewLead(lead){
  return String(lead?.stage||"").trim().toLowerCase()==="nou" &&
    !String(lead?.managerId??"").trim() &&
@@ -1649,14 +1641,14 @@ function vortyxAgentIdentityValues(){
   return [...new Set(values.map(v=>String(v||"").trim()).filter(Boolean))];
 }
 function vortyxCreatorsForAgent(){
-  if(["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase()))return vortyxAgencyCreatorsForDisplay();
   const identities=new Set(vortyxAgentIdentityValues().map(vortyxNormalizeAgentName));
   const userId=String(vortyxSession?.user?.id||"");
-  return (state.creators||[]).filter(c=>{
+  return vortyxAgencyCreatorsForDisplay().filter(c=>{
     const assignedName=c.backstageAgent||c.import_metadata?.backstageAgent||"";
     return (userId&&String(c.managerId||c.manager_id||"")===userId)||(assignedName&&identities.has(vortyxNormalizeAgentName(assignedName)));
   });
 }
+
 function renderCalendar(){
   const creatorSelect=document.getElementById("calendarCreator");
   const scoped=String(document.body.dataset.vortyxRole||"")==="agent"?vortyxCreatorsForAgent():vortyxAgencyCreatorsForDisplay();
@@ -1825,38 +1817,15 @@ function closeModal(){
   document.getElementById("modalBackdrop").classList.remove("show");
 }
 function openCreatorModal(){
-  openModal(`
-    <h2>Adaugă creator</h2>
-    <div class="form-row"><label>Nume creator</label><input id="newCreatorName" class="field" placeholder="Nume"></div>
-    <div class="form-row"><label>Username TikTok</label><input id="newCreatorUser" class="field" placeholder="@username"></div>
-    <div class="form-row"><label>Țară</label><select id="newCreatorCountry" class="field"><option value="RO">România</option><option value="DE">Germania</option></select></div>
-    <div class="form-row"><label>Manager responsabil</label><select id="newCreatorManager" class="field"><option value="">Nealocat</option>${state.managers.map(m=>`<option value="${m.id}">${escapeHTML(m.name)}</option>`).join("")}</select></div>
-    <div class="form-row"><label>Status</label><select id="newCreatorStatus" class="field"><option>Activ</option><option>Inactiv</option><option>Contactat</option></select></div>
-    <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Anulează</button><button class="btn" onclick="saveCreator()">Salvează</button></div>
-  `);
+  notify("Lista Creators este alimentată exclusiv din TikTok Backstage. Pentru persoane noi, folosește modulul Recruitment.");
+  showModule("recruitment");
 }
-async function saveCreator(){
-  const name=document.getElementById("newCreatorName").value.trim();
-  if(!name){notify("Introdu numele creatorului.");return}
-  const username=document.getElementById("newCreatorUser").value.trim().replace(/^@/,"");
-  if(!username){notify("Introdu username-ul TikTok pentru salvarea online.");return}
-  const country=document.getElementById("newCreatorCountry").value;
-  const managerId=document.getElementById("newCreatorManager").value;
-  const status=document.getElementById("newCreatorStatus").value;
-  const exists=state.creators.some(c=>
-    c.country===country&&username&&c.username.toLowerCase()===username.toLowerCase()
-  );
-  if(exists){notify("Acest creator există deja pentru țara selectată.");return}
-  if(!window.vortyxSupabase||!vortyxSession){notify("Autentifică-te pentru a salva creatorul online.");return}
-  try{
-    const creator={id:crypto.randomUUID(),name,username,country,managerId,status,diamonds:0};
-    creator.supabaseId=await vortyxSyncAgencyCreatorToSupabase(creator);
-    creator.id=creator.supabaseId;
-    state.creators.push(creator);
-    vortyxEnsureCreatorOnboarding(creator);
-    saveState();addActivity("Creator adăugat: "+name);closeModal();renderAll();
-  }catch(error){console.error("Creator online save:",error);notify("Creatorul nu s-a putut salva online: "+error.message);}
+
+function saveCreator(){
+  notify("Nu se pot adăuga manual persoane în Creators. Creatorii afiliați intră în această listă numai prin importul TikTok Backstage. Adaugă persoana în Recruitment.");
+  showModule("recruitment");
 }
+
 function openManagerModal(){
   openModal(`
     <h2>Adaugă manager</h2>
@@ -2158,23 +2127,10 @@ function backstageManagerId(agentName,country){
   }else if(manager.country==="ALL"&&country) manager.country=country;
   return manager.id;
 }
-async function vortyxSyncAgencyCreatorToSupabase(creator){
-  if(!window.vortyxSupabase||!vortyxSession)throw new Error("Autentifică-te în aplicație și încearcă din nou.");
-  const username=String(creator.username||"").trim().replace(/^@/,"");
-  const {data:existing,error:lookupError}=await window.vortyxSupabase.from("creators")
-    .select("id,tiktok_username").ilike("tiktok_username",username).limit(2);
-  if(lookupError)throw lookupError;
-  if((existing||[]).length)throw new Error("Acest username există deja în public.creators.");
-  const {data,error}=await window.vortyxSupabase.from("creators").insert({
-    full_name:String(creator.name||username).trim(),
-    tiktok_username:username,
-    country:String(creator.country||"RO"),
-    status:String(creator.status||"Activ"),
-    import_metadata:{vortyx_source:"agency",managerId:creator.managerId||null}
-  }).select("id").single();
-  if(error)throw error;
-  return data.id;
+async function vortyxSyncAgencyCreatorToSupabase(){
+  throw new Error("Inserarea directă în creators este dezactivată. Numai importul TikTok Backstage poate crea sau actualiza creatorii afiliați.");
 }
+
 
 async function vortyxSyncBackstageCreatorToSupabase(creator){
   if(!window.vortyxSupabase) throw new Error("Supabase nu este conectat. Autentifică-te și încearcă din nou.");
@@ -3143,16 +3099,18 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
   }
 
   try {
-    let query=supabase.from("creators")
-      .select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata");
+    const backstageQuery=()=>supabase.from("creators")
+      .select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata")
+      .eq("import_metadata->>vortyx_source","backstage")
+      .not("import_metadata->>lastBackstageImport","is",null);
     let data;
     if(options.agentScoped){
       const identities=vortyxAgentIdentityValues();
       const userId=String(vortyxSession?.user?.id||"");
       if(!identities.length&&!userId)throw new Error("Profilul agentului nu are un nume sau o identitate disponibilă pentru asociere.");
       const requests=[];
-      if(identities.length)requests.push(query.in("import_metadata->>backstageAgent",identities));
-      if(userId)requests.push(supabase.from("creators").select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata").eq("manager_id",userId));
+      if(identities.length)requests.push(backstageQuery().in("import_metadata->>backstageAgent",identities));
+      if(userId)requests.push(backstageQuery().eq("manager_id",userId));
       const results=await Promise.all(requests);
       const failed=results.find(result=>result.error);
       if(failed)throw failed.error;
@@ -3161,9 +3119,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
     }else{
       data=[];
       for(let offset=0;;offset+=500){
-        const result=await supabase.from("creators")
-          .select("id,full_name,tiktok_username,tiktok_url,country,manager_id,status,import_metadata")
-          .order("id").range(offset,offset+499);
+        const result=await backstageQuery().order("id").range(offset,offset+499);
         if(result.error)throw result.error;
         const batch=result.data||[];
         data.push(...batch);
@@ -3171,6 +3127,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
       }
     }
 
+    
     const previous = new Map(
       (state.creators || []).map(c => [
         String(c.username || c.tiktok_username || "").trim().replace(/^@/,"").toLowerCase(),
