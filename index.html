@@ -7040,4 +7040,80 @@ async function vxBirthdaySave(creators){
  const observer=new MutationObserver(()=>{if($("module-creative")?.classList.contains("active"))init();});const mod=$("module-creative");if(mod)observer.observe(mod,{attributes:true,attributeFilter:["class"]});document.addEventListener("DOMContentLoaded",init);setTimeout(init,0);
 })();
 
+
+/* VORTYX_CHALLENGE_MANAGER_V1: per-campaign regulation editor */
+(function(){
+ const T="vortyx_creator_challenges",D=[
+  {label:"Creator nou înscris și acceptat",points:20,cap:1},
+  {label:"Creatorul începe activitatea LIVE",points:20,cap:1},
+  {label:"Creatorul rămâne activ până la final",points:20,cap:1},
+  {label:"Fiecare oră LIVE proprie",points:1,cap:15},
+  {label:"Fiecare zi distinctă cu LIVE",points:2,cap:5},
+  {label:"Clip propriu de promovare verificat",points:5,cap:1}
+ ],P=[{place:1,amount:80,currency:"EUR"},{place:2,amount:45,currency:"EUR"},{place:3,amount:25,currency:"EUR"}];
+ let rows=[],editing=null;
+ const db=()=>window.vortyxSupabase;
+ const isAdmin=()=>["admin","administrator","owner","superadmin","super_admin"].includes(String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||document.body.dataset.vortyxRole||"").toLowerCase());
+ const esc=v=>typeof escapeHTML==="function"?escapeHTML(String(v??"")):String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function text(c){
+  const sc=(c.scoring_rules?.items||D),pr=c.prize_structure||P;
+  return [c.title,"Organizator: VORTYX AGENCY","Perioadă: "+(c.starts_at||"De stabilit")+" – "+(c.ends_at||"De stabilit"),"","OBIECTIV",c.objective||"Dezvoltarea agenției și creșterea activității LIVE.","","ELIGIBILITATE",c.eligibility||"Creatorii VORTYX înscriși și validați.","","PUNCTAJ",...sc.map(x=>x.label+": "+x.points+" puncte; maximum "+x.cap+" aplicări"),"","PREMII",...pr.map(x=>"Locul "+x.place+": "+x.amount+" "+x.currency),"","VERIFICARE","Înscrierile, activitatea LIVE și dovezile sunt verificate de VORTYX. Nu se punctează invitații fără înscriere acceptată, conturi duplicate, false sau activitate artificială.","","DEPARTAJARE",c.tie_break||"La egalitate: mai mulți creatori noi acceptați, apoi mai multe ore LIVE verificate.","","CONTESTAȚII",c.disputes||"Neconcordanțele se transmit organizatorului înainte de validarea clasamentului.","","PLATA PREMIILOR",c.payment_terms||"Metoda și termenul de plată se comunică înainte de începerea campaniei.","","Regulamentul publicat este versiunea aplicabilă. Modificările se publică transparent, cu număr de versiune și dată."].join("\n");
+ }
+ async function load(){
+  if(!db()||!vortyxSession||!isAdmin())return;
+  const r=await db().from(T).select("*").order("created_at",{ascending:false});if(r.error)throw r.error;rows=r.data||[];render();
+ }
+ function render(){
+  const root=document.getElementById("competitionList");if(!root||!isAdmin())return;
+  let p=document.getElementById("vx-challenge-regulations");
+  if(!p){p=document.createElement("section");p.id="vx-challenge-regulations";p.className="card";p.style.cssText="margin-top:18px;padding:16px;border:1px solid #6944a5";root.appendChild(p);}
+  p.innerHTML="<div style='display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap'><div><strong>VORTYX · REGULAMENTELE CAMPANIILOR</strong><div class='stat-note'>Regulament configurabil individual pentru fiecare campanie, cu istoric de versiuni.</div></div><button class='btn' id='vxcr-new'>+ Regulament nou</button></div><div id='vxcr-list' style='margin-top:12px'>"+(rows.length?rows.map(x=>"<div style='padding:10px;border:1px solid #393044;border-radius:9px;margin:8px 0;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap'><div><strong>"+esc(x.title)+"</strong><div class='stat-note'>"+esc(x.status)+" · "+Number(x.prize_pool_amount||0)+" "+esc(x.currency)+" · v"+(x.regulation_version||1)+"</div></div><button class='btn secondary' data-vxcr-edit='"+esc(x.id)+"'>Editează</button></div>").join(""):"<div class='empty'>Nu există regulamente. Creează unul pentru o campanie.</div>")+"</div><div id='vxcr-editor'></div>";
+  p.querySelector("#vxcr-new").onclick=()=>editor(null);
+  p.querySelectorAll("[data-vxcr-edit]").forEach(b=>b.onclick=()=>editor(b.dataset.vxcrEdit));
+ }
+ function field(id,label,value,type){
+  return "<label style='display:block;margin:9px 0 4px;font-size:12px'>"+label+"</label><input id='"+id+"' class='field' type='"+(type||"text")+"' value='"+esc(value)+"' style='width:100%'>";
+ }
+ function area(id,label,value){
+  return "<label style='display:block;margin:9px 0 4px;font-size:12px'>"+label+"</label><textarea id='"+id+"' class='field' style='width:100%;min-height:65px'>"+esc(value)+"</textarea>";
+ }
+ function editor(id){
+  editing=id;const c=rows.find(x=>x.id===id)||{},sc=c.scoring_rules?.items||D,pr=c.prize_structure||P,comps=Array.isArray(state.competitions)?state.competitions:[];
+  const root=document.getElementById("vxcr-editor");
+  root.innerHTML="<div style='border-top:1px solid #514064;margin-top:14px;padding-top:12px'><h3>"+(id?"Editează regulamentul":"Regulament nou")+"</h3>"+field("vxcr-title","Titlu campanie",c.title||"VORTYX CREATOR CHALLENGE")+
+   "<label style='display:block;margin:9px 0 4px;font-size:12px'>Campanie din Manager</label><select id='vxcr-comp' class='field' style='width:100%'><option value=''>Regulament independent</option>"+comps.map(x=>"<option value='"+esc(x.id)+"' "+(String(c.competition_id||"")===String(x.id)?"selected":"")+">"+esc(x.name)+"</option>").join("")+"</select>"+
+   field("vxcr-start","Început",c.starts_at?String(c.starts_at).slice(0,16):"","datetime-local")+field("vxcr-end","Final",c.ends_at?String(c.ends_at).slice(0,16):"","datetime-local")+
+   area("vxcr-objective","Obiectiv",c.objective||"Dezvoltarea agenției și creșterea activității LIVE.")+area("vxcr-eligibility","Cine poate participa",c.eligibility||"Creatorii VORTYX înscriși și validați.")+
+   "<h4>Punctaj (criteriu / puncte / număr maxim)</h4><div id='vxcr-scores'>"+sc.map(x=>"<div style='display:grid;grid-template-columns:2fr 75px 75px;gap:6px;margin:6px 0'><input class='field vxcr-label' value='"+esc(x.label)+"'><input class='field vxcr-points' type='number' min='0' value='"+Number(x.points)+"'><input class='field vxcr-cap' type='number' min='1' value='"+Number(x.cap)+"'></div>").join("")+"</div><button class='btn secondary' id='vxcr-addscore' type='button'>+ Criteriu</button>"+
+   "<h4>Premii (loc / sumă / monedă)</h4><div id='vxcr-prizes'>"+pr.map(x=>"<div style='display:grid;grid-template-columns:65px 1fr 85px;gap:6px;margin:6px 0'><input class='field vxcr-place' type='number' min='1' value='"+x.place+"'><input class='field vxcr-amount' type='number' min='0' step='0.01' value='"+x.amount+"'><select class='field vxcr-currency'><option "+(x.currency==="EUR"?"selected":"")+">EUR</option><option "+(x.currency==="RON"?"selected":"")+">RON</option></select></div>").join("")+"</div><button class='btn secondary' id='vxcr-addprize' type='button'>+ Premiu</button>"+
+   area("vxcr-tie","Departajare",c.tie_break||"La egalitate: mai mulți creatori noi acceptați, apoi mai multe ore LIVE verificate.")+area("vxcr-disputes","Contestații",c.disputes||"Neconcordanțele se transmit organizatorului înainte de validarea clasamentului.")+area("vxcr-payment","Condiții de plată",c.payment_terms||"Metoda și termenul de plată se comunică înainte de începerea campaniei.")+
+   field("vxcr-pool","Buget total premii",c.prize_pool_amount??150,"number")+"<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px'><button class='btn' id='vxcr-save'>Salvează regulamentul</button><button class='btn secondary' id='vxcr-preview'>Previzualizează</button><button class='btn secondary' id='vxcr-close'>Închide</button></div><pre id='vxcr-previewbox' style='display:none;white-space:pre-wrap;max-height:350px;overflow:auto'></pre><p class='stat-note'>Telegram: conectarea botului nu este încă verificată. Regulamentul nu va fi marcat publicat fără confirmarea livrării.</p></div>";
+  root.querySelector("#vxcr-close").onclick=()=>root.innerHTML="";
+  root.querySelector("#vxcr-addscore").onclick=()=>{const d=document.createElement("div");d.style.cssText="display:grid;grid-template-columns:2fr 75px 75px;gap:6px;margin:6px 0";d.innerHTML="<input class='field vxcr-label' placeholder='Criteriu'><input class='field vxcr-points' type='number' min='0' value='0'><input class='field vxcr-cap' type='number' min='1' value='1'>";root.querySelector("#vxcr-scores").appendChild(d);};
+  root.querySelector("#vxcr-addprize").onclick=()=>{const d=document.createElement("div");d.style.cssText="display:grid;grid-template-columns:65px 1fr 85px;gap:6px;margin:6px 0";d.innerHTML="<input class='field vxcr-place' type='number' min='1' value='4'><input class='field vxcr-amount' type='number' min='0' value='0'><select class='field vxcr-currency'><option>EUR</option><option>RON</option></select>";root.querySelector("#vxcr-prizes").appendChild(d);};
+  root.querySelector("#vxcr-preview").onclick=()=>{root.querySelector("#vxcr-previewbox").textContent=build(collect());root.querySelector("#vxcr-previewbox").style.display="block";};
+  root.querySelector("#vxcr-save").onclick=save;
+ }
+ function collect(){
+  const e=document.getElementById("vxcr-editor");
+  return {title:e.querySelector("#vxcr-title").value.trim(),competition_id:e.querySelector("#vxcr-comp").value||null,starts_at:e.querySelector("#vxcr-start").value?new Date(e.querySelector("#vxcr-start").value).toISOString():null,ends_at:e.querySelector("#vxcr-end").value?new Date(e.querySelector("#vxcr-end").value).toISOString():null,objective:e.querySelector("#vxcr-objective").value,eligibility:e.querySelector("#vxcr-eligibility").value,tie_break:e.querySelector("#vxcr-tie").value,disputes:e.querySelector("#vxcr-disputes").value,payment_terms:e.querySelector("#vxcr-payment").value,scoring_rules:{items:Array.from(e.querySelectorAll(".vxcr-label")).map((x,i)=>({label:x.value.trim(),points:Number(e.querySelectorAll(".vxcr-points")[i].value),cap:Number(e.querySelectorAll(".vxcr-cap")[i].value)}))},prize_structure:Array.from(e.querySelectorAll(".vxcr-place")).map((x,i)=>({place:Number(x.value),amount:Number(e.querySelectorAll(".vxcr-amount")[i].value),currency:e.querySelectorAll(".vxcr-currency")[i].value})),prize_pool_amount:Number(e.querySelector("#vxcr-pool").value)};
+ }
+ async function save(){
+  if(!db()||!vortyxSession||!isAdmin()){notify("Salvarea necesită administrator autentificat.");return;}
+  const d=collect();if(d.title.length<4||d.prize_pool_amount<0||d.scoring_rules.items.some(x=>!x.label||x.points<0||!Number.isInteger(x.cap)||x.cap<1)||d.prize_structure.some(x=>x.place<1||x.amount<0)){notify("Verifică titlul, punctajul și premiile.");return;}
+  if(d.starts_at&&d.ends_at&&d.ends_at<=d.starts_at){notify("Data finală trebuie să fie după început.");return;}
+  const old=rows.find(x=>x.id===editing),linked=(state.competitions||[]).find(x=>String(x.id)===String(d.competition_id));
+  const payload={...d,slug:old?.slug||("challenge-"+crypto.randomUUID()),campaign_name:linked?.name||d.title,rules_text:"",regulation_version:Number(old?.regulation_version||0)+(old?1:0),updated_at:new Date().toISOString()};
+  payload.rules_text=build(payload);
+  if(old)payload.id=old.id;else Object.assign(payload,{status:"draft",duration_days:14,telegram_topic_id:858,telegram_status:"not_configured",created_by:vortyxSession.user.id});
+  const b=document.getElementById("vxcr-save");b.disabled=true;b.textContent="Se salvează…";
+  try{const r=await db().from(T).upsert(payload).select("*").single();if(r.error)throw r.error;if(old)rows[rows.findIndex(x=>x.id===old.id)]=r.data;else rows.unshift(r.data);render();editor(r.data.id);notify("Regulamentul a fost salvat. Versiunea "+r.data.regulation_version+".");}
+  catch(err){notify("Eroare la salvare: "+(err.message||"necunoscută"));b.disabled=false;b.textContent="Salvează regulamentul";}
+ }
+ function build(c){const sc=c.scoring_rules?.items||D,pr=c.prize_structure||P;return [c.title,"Organizator: VORTYX AGENCY","Perioadă: "+(c.starts_at||"De stabilit")+" – "+(c.ends_at||"De stabilit"),"OBIECTIV",c.objective,"ELIGIBILITATE",c.eligibility,"PUNCTAJ",...sc.map(x=>x.label+": "+x.points+" puncte (max. "+x.cap+")"),"PREMII",...pr.map(x=>"Locul "+x.place+": "+x.amount+" "+x.currency),"VERIFICARE","Datele sunt verificate de VORTYX. Nu se punctează înscrieri false, duplicate sau activitate artificială.","DEPARTAJARE",c.tie_break,"CONTESTAȚII",c.disputes,"PLATĂ",c.payment_terms,"Regulamentul publicat este versiunea aplicabilă; modificările sunt publicate cu versiune și dată."].join("\n");}
+ const original=window.renderCompetitions;
+ if(typeof original==="function")window.renderCompetitions=function(){original.apply(this,arguments);if(isAdmin())load().catch(e=>console.error("VORTYX regulations:",e));};
+ document.addEventListener("DOMContentLoaded",()=>{if(isAdmin())setTimeout(()=>load().catch(e=>console.error("VORTYX regulations:",e)),1400);});
+})();
+
 </script>
