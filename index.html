@@ -404,6 +404,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m3-12v8m-4-4h8"/></svg></span> Recruitment
   </button>
   <button class="nav-btn" data-module="partnerships"><span class="nav-icon">🤝</span> VORTYX Partnerships</button>
+  <button class="nav-btn" data-module="creative" data-admin-only><span class="nav-icon">✦</span> VORTYX Creative Studio</button>
   <button class="nav-btn" data-module="matches">
     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 4h3"/></svg></span> Calendar & Events
   </button>
@@ -990,6 +991,43 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
 
   </div>
 
+
+<section class="module" id="module-creative" data-admin-only>
+ <div class="section" style="background:radial-gradient(ellipse at 85% 0%,#50347a55,transparent 45%),linear-gradient(145deg,#1b1a29,#13131c)">
+  <div class="section-head" style="flex-wrap:wrap"><div><div class="vx-kicker"><span></span> VORTYX · CREATIVE WORKSPACE</div><div class="section-title" style="font-size:24px;margin-top:8px">CREATIVE STUDIO</div><div class="stat-note">Creează postere și materiale pentru recrutare, parteneriate, Brand Spots și promovarea agenției.</div></div><div class="toolbar"><button class="btn secondary" type="button" onclick="vxCreativeNew()">Proiect nou</button><button class="btn secondary" type="button" onclick="vxCreativeSave()">Salvează proiect</button><button class="btn" type="button" onclick="vxCreativeExport()">Descarcă PNG</button></div></div>
+  <div class="vxcs-layout">
+   <div class="vxcs-controls">
+    <div class="vxcs-card"><div class="section-title">1. Format și șablon</div>
+     <label class="vxcs-label">Format<select id="vxcs-format" class="field"><option value="portrait">Postare · 1080 × 1350</option><option value="story">Story / TikTok · 1080 × 1920</option><option value="square">Pătrat · 1080 × 1080</option><option value="landscape">Banner · 1920 × 1080</option></select></label>
+     <label class="vxcs-label">Șablon<select id="vxcs-template" class="field"><option value="recruit">Recrutare creatori</option><option value="brand">Brand Spots · reclame</option><option value="partner">Parteneriate comerciale</option><option value="agency">Promovare agenție</option><option value="minimal">Minimal premium</option></select></label>
+     <button class="btn secondary" type="button" onclick="vxCreativeApplyTemplate()">Aplică șablonul</button>
+    </div>
+    <div class="vxcs-card"><div class="section-title">2. Textul materialului</div>
+     <label class="vxcs-label">Titlu<input id="vxcs-title" class="field" maxlength="90" value="DEVINO CREATOR VORTYX"></label>
+     <label class="vxcs-label">Descriere<textarea id="vxcs-body" class="field" rows="3" maxlength="240" style="width:100%">Crește alături de o agenție care investește în dezvoltarea creatorilor.</textarea></label>
+     <label class="vxcs-label">Îndemn / CTA<input id="vxcs-cta" class="field" maxlength="55" value="ÎNSCRIE-TE ACUM"></label>
+     <label class="vxcs-label">Text brand<input id="vxcs-brand" class="field" maxlength="45" value="VORTYX AGENCY"></label>
+     <div class="toolbar"><button class="btn secondary" type="button" onclick="vxCreativeUpdateText()">Actualizează textul</button><button class="btn secondary" type="button" onclick="vxCreativeAddText()">Adaugă text</button></div>
+    </div>
+    <div class="vxcs-card"><div class="section-title">3. Stil și fundal</div>
+     <label class="vxcs-label">Culoare accent<input id="vxcs-accent" type="color" value="#a77cff"></label>
+     <label class="vxcs-label">Culoare fundal<input id="vxcs-bg" type="color" value="#11101b"></label>
+     <label class="vxcs-label">Imagine de fundal<input id="vxcs-image" class="field" type="file" accept="image/png,image/jpeg,image/webp"></label>
+     <label class="vxcs-label">Element selectat<select id="vxcs-layer" class="field"><option value="title">Titlu</option><option value="body">Descriere</option><option value="cta">CTA</option><option value="brand">Brand</option><option value="extra">Text suplimentar</option></select></label>
+     <div class="stat-note">Poți muta textul direct pe planșă. Alege elementul din listă pentru a-l repoziționa.</div>
+    </div>
+    <div class="vxcs-card"><div class="section-title">4. Proiecte salvate</div><div class="toolbar"><input id="vxcs-project-name" class="field" placeholder="Numele proiectului" value="Campanie VORTYX"></div><div id="vxcs-project-list" class="vxcs-project-list"></div></div>
+   </div>
+   <div class="vxcs-stage-wrap">
+    <div class="vxcs-stage-head"><div><strong>Previzualizare live</strong><div class="stat-note">Trage elementele text pentru repoziționare.</div></div><span class="tag">VORTYX BRAND KIT</span></div>
+    <div class="vxcs-stage"><canvas id="vxcs-canvas" width="1080" height="1350" aria-label="Previzualizare material promoțional"></canvas></div>
+    <div class="vxcs-stage-actions"><button class="btn secondary" type="button" onclick="vxCreativeExport()">Export PNG</button><button class="btn gold-btn" type="button" onclick="vxCreativeSendToGallery()">Trimite în galeria creatorilor</button></div>
+    <div id="vxcs-status" class="stat-note" role="status" aria-live="polite">Editor pregătit. Proiectele se salvează local în acest browser; exportul PNG poate fi publicat apoi în galeria Brand Spots.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
 <section class="module" id="module-partnerships">
  <div class="section-head"><div><div class="section-title">VORTYX PARTNERSHIPS</div><div class="stat-note">Solicitări comerciale primite de pe site · acces administrator</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" id="vx-partnerships-enable-alerts">Activează alertele pe acest telefon</button><button class="btn secondary" id="vx-partnerships-refresh">Actualizează</button></div></div>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0">
@@ -1224,6 +1262,7 @@ const titles = {
   rankings:["Rankings","Clasamentele agenției"],
   recruitment:["Recruitment","Dezvoltarea rețelei VORTYX"],
   partnerships:["VORTYX Partnerships","Companii, solicitări și campanii comerciale"],
+  creative:["VORTYX Creative Studio","Editor grafic pentru materiale promoționale VORTYX"],
   matches:["Calendar & Events","Sesiuni LIVE, întâlniri și evenimente"],
   rising:["Rising Stars","Evoluție și progres"],
   datacenter:["Data Center","Import și administrare date"],
@@ -3533,6 +3572,10 @@ vortyxInitializeAuth();
 
 
 
+
+<style id="vx-creative-studio-style">
+.vxcs-layout{display:grid;grid-template-columns:minmax(260px,350px) minmax(0,1fr);gap:15px;margin-top:18px}.vxcs-controls{display:grid;gap:12px;align-content:start}.vxcs-card{padding:15px;border:1px solid #383244;border-radius:14px;background:#171620}.vxcs-label{display:grid;gap:6px;margin:12px 0;color:#b9b1c8;font-size:11px}.vxcs-label .field{width:100%;min-width:0}.vxcs-label input[type=color]{width:100%;height:38px;border:1px solid #453a52;border-radius:9px;background:#211c2c}.vxcs-stage-wrap{min-width:0;padding:15px;border:1px solid #383244;border-radius:14px;background:#12121a}.vxcs-stage-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.vxcs-stage{min-height:320px;max-height:76vh;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:12px;border-radius:12px;background:repeating-linear-gradient(45deg,#24212b 0 10px,#1c1a23 10px 20px)}#vxcs-canvas{display:block;width:auto;height:auto;max-width:100%;max-height:72vh;object-fit:contain;box-shadow:0 12px 36px #0008;touch-action:none}.vxcs-stage-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.vxcs-project-list{display:grid;gap:7px}.vxcs-project{display:flex;gap:6px;align-items:center}.vxcs-project-load{flex:1;min-width:0;text-align:left;background:#211c2c;color:#eee;border:1px solid #40374d;border-radius:8px;padding:9px;overflow:hidden;text-overflow:ellipsis}.vxcs-project-delete{background:#40202b;color:#f5a4ae;border:0;border-radius:8px;padding:8px 11px}.vxcs-card .toolbar .field{flex:1;min-width:0}@media(max-width:900px){.vxcs-layout{grid-template-columns:1fr}.vxcs-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.vxcs-stage{max-height:none}#vxcs-canvas{max-height:70vh}}@media(max-width:580px){.vxcs-controls{grid-template-columns:1fr}.vxcs-stage-wrap{padding:9px}.vxcs-stage{padding:6px}.vxcs-stage-actions .btn{flex:1}.vxcs-stage-head{align-items:flex-start;flex-direction:column}}
+</style>
 </body>
 <script>
 /* =========================================================
@@ -6707,4 +6750,60 @@ async function vxBirthdaySave(creators){
  const stop=()=>{if(channel&&window.vortyxSupabase){window.vortyxSupabase.removeChannel(channel);channel=null;}};
  window.addEventListener("beforeunload",stop);
 })();
+
+/* VORTYX CREATIVE STUDIO · native canvas editor */
+(function(){
+ const $=id=>document.getElementById(id);
+ const storeKey="vortyx_creative_projects_v1";
+ const templates={
+  recruit:{title:"DEVINO CREATOR VORTYX",body:"Crește alături de o agenție care investește în dezvoltarea creatorilor.",cta:"ÎNSCRIE-TE ACUM",brand:"VORTYX AGENCY",bg:"#11101b",accent:"#a77cff"},
+  brand:{title:"BRAND SPOTS",body:"Conectăm brandurile cu creatori care pot transforma ideile în conținut.",cta:"PROPUNE O CAMPANIE",brand:"VORTYX AGENCY",bg:"#10131d",accent:"#dfbc76"},
+  partner:{title:"CREȘTEM ÎMPREUNĂ",body:"Colaborări comerciale, campanii creative și promovare prin creatorii VORTYX.",cta:"DEVINO PARTENER",brand:"VORTYX PARTNERS",bg:"#11101b",accent:"#a77cff"},
+  agency:{title:"VORTYX INTERNATIONAL",body:"O platformă dedicată creatorilor, brandurilor și colaborărilor.",cta:"DESCOPERĂ AGENȚIA",brand:"VORTYX AGENCY",bg:"#10121b",accent:"#dfbc76"},
+  minimal:{title:"IDEILE TALE. AUDIENȚA NOASTRĂ.",body:"Strategie, creativitate și oportunități de colaborare.",cta:"INTRĂ ÎN UNIVERSUL VORTYX",brand:"VORTYX AGENCY",bg:"#0d0d13",accent:"#b59aff"}
+ };
+ let project={format:"portrait",template:"recruit",title:templates.recruit.title,body:templates.recruit.body,cta:templates.recruit.cta,brand:templates.recruit.brand,bg:templates.recruit.bg,accent:templates.recruit.accent,extra:"",positions:{title:.34,body:.53,cta:.78,brand:.12,extra:.66},imageData:""};
+ let bgImage=null,dragging=false,dragOffset=0,ready=false;
+ const canvas=()=>$("vxcs-canvas");
+ const ctx=()=>canvas()?.getContext("2d");
+ function status(t){if($("vxcs-status"))$("vxcs-status").textContent=t;}
+ function sizeFor(format){return format==="story"?[1080,1920]:format==="square"?[1080,1080]:format==="landscape"?[1920,1080]:[1080,1350];}
+ function syncCanvasSize(){const [w,h]=sizeFor(project.format);const c=canvas();if(!c)return;c.width=w;c.height=h;draw();}
+ function fitText(text,maxWidth,fontSize,weight="700"){const c=ctx();let size=fontSize;c.font=weight+" "+size+"px Arial";while(c.measureText(text).width>maxWidth&&size>24){size-=2;c.font=weight+" "+size+"px Arial";}return size;}
+ function wrap(text,maxWidth,fontSize,weight="500"){const c=ctx();c.font=weight+" "+fontSize+"px Arial";const words=String(text||"").split(/\s+/);const lines=[];let line="";for(const word of words){const test=line?line+" "+word:word;if(c.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;}
+ function draw(){
+  const c=canvas(),g=ctx();if(!c||!g)return;const w=c.width,h=c.height;
+  g.clearRect(0,0,w,h);g.fillStyle=project.bg;g.fillRect(0,0,w,h);
+  if(bgImage){const scale=Math.max(w/bgImage.width,h/bgImage.height),iw=bgImage.width*scale,ih=bgImage.height*scale;g.save();g.globalAlpha=.48;g.drawImage(bgImage,(w-iw)/2,(h-ih)/2,iw,ih);g.restore();}
+  const grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,project.accent+"55");grad.addColorStop(.52,"#21172f22");grad.addColorStop(1,"#07070d");g.fillStyle=grad;g.fillRect(0,0,w,h);
+  g.strokeStyle=project.accent+"88";g.lineWidth=Math.max(2,w*.002);g.strokeRect(w*.055,h*.045,w*.89,h*.91);
+  g.fillStyle=project.accent;g.fillRect(w*.09,h*(project.positions.brand||.12),w*.11,Math.max(5,w*.006));
+  g.textAlign="left";g.textBaseline="middle";
+  const brandSize=Math.max(20,w*.026);g.font="700 "+brandSize+"px Arial";g.fillStyle="#f1eafa";g.fillText(project.brand||"VORTYX AGENCY",w*.09,h*(project.positions.brand||.12)+brandSize*2,w*.8);
+  const titleY=h*(project.positions.title||.34),titleSize=fitText(project.title||"VORTYX",w*.8,w*.09,"800");g.font="800 "+titleSize+"px Arial";g.fillStyle="#fff";const titleLines=wrap(project.title||"VORTYX",w*.8,titleSize,"800");titleLines.slice(0,3).forEach((line,i)=>g.fillText(line,w*.09,titleY+i*titleSize*1.12,w*.82));
+  const bodyY=h*(project.positions.body||.53),bodySize=Math.max(25,w*.033);g.font="500 "+bodySize+"px Arial";g.fillStyle="#d8d1e4";wrap(project.body||"",w*.78,bodySize,"500").slice(0,5).forEach((line,i)=>g.fillText(line,w*.09,bodyY+i*bodySize*1.42,w*.8));
+  if(project.extra){const exSize=Math.max(22,w*.026);g.font="600 "+exSize+"px Arial";g.fillStyle=project.accent;g.fillText(project.extra,w*.09,h*(project.positions.extra||.66),w*.8);}
+  const ctaY=h*(project.positions.cta||.78),ctaText=project.cta||"DESCOPERĂ";g.font="800 "+Math.max(22,w*.027)+"px Arial";const pad=w*.035,bw=Math.min(w*.82,g.measureText(ctaText).width+pad*2),bh=Math.max(65,w*.075);g.fillStyle=project.accent;g.beginPath();g.roundRect(w*.09,ctaY-bh/2,bw,bh,Math.max(12,w*.012));g.fill();g.fillStyle="#17121f";g.textAlign="center";g.fillText(ctaText,w*.09+bw/2,ctaY,w*.78);
+  g.textAlign="right";g.font="600 "+Math.max(17,w*.018)+"px Arial";g.fillStyle="#ffffff99";g.fillText("VORTYX INTERNATIONAL",w*.91,h*.925);
+ }
+ function setInputs(){["title","body","cta","brand","bg","accent"].forEach(k=>{const el=$("vxcs-"+k);if(el)el.value=project[k]||"";});if($("vxcs-format"))$("vxcs-format").value=project.format;if($("vxcs-template"))$("vxcs-template").value=project.template;}
+ function updateFromInputs(){["title","body","cta","brand","bg","accent"].forEach(k=>{const el=$("vxcs-"+k);if(el)project[k]=el.value;});draw();}
+ window.vxCreativeApplyTemplate=function(){const key=$("vxcs-template")?.value||"recruit";project={...project,...templates[key],template:key};setInputs();draw();status("Șablon aplicat. Editează textele pentru campania ta.");};
+ window.vxCreativeUpdateText=function(){updateFromInputs();status("Textul materialului a fost actualizat.");};
+ window.vxCreativeAddText=function(){const v=prompt("Text suplimentar pentru material:");if(v===null)return;project.extra=v.slice(0,90);project.positions.extra=.66;draw();status("Text suplimentar adăugat. Îl poți muta pe planșă.");};
+ window.vxCreativeNew=function(){project={...project,...templates.recruit,format:"portrait",template:"recruit",extra:"",positions:{title:.34,body:.53,cta:.78,brand:.12,extra:.66},imageData:""};bgImage=null;setInputs();syncCanvasSize();status("Proiect nou pregătit.");};
+ window.vxCreativeExport=function(){updateFromInputs();const c=canvas();if(!c)return;const a=document.createElement("a");a.download="VORTYX-"+(project.title||"material").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".png";a.href=c.toDataURL("image/png");a.click();status("Material PNG exportat.");};
+ function projects(){try{return JSON.parse(localStorage.getItem(storeKey)||"[]");}catch(e){return [];}}
+ function renderProjects(){const host=$("vxcs-project-list");if(!host)return;const list=projects();host.innerHTML=list.length?list.map((p,i)=>'<div class="vxcs-project"><button type="button" class="vxcs-project-load" data-index="'+i+'">'+esc(p.name||"Proiect fără nume")+'</button><button type="button" class="vxcs-project-delete" data-index="'+i+'" aria-label="Șterge proiect">×</button></div>').join(""):'<div class="stat-note">Nu ai încă proiecte salvate.</div>';host.querySelectorAll(".vxcs-project-load").forEach(b=>b.addEventListener("click",()=>{const p=projects()[Number(b.dataset.index)];if(!p)return;project=p.data;bgImage=null;if(project.imageData){const im=new Image();im.onload=()=>{bgImage=im;draw();};im.src=project.imageData;}setInputs();syncCanvasSize();status("Proiect încărcat: "+p.name);}));host.querySelectorAll(".vxcs-project-delete").forEach(b=>b.addEventListener("click",()=>{const l=projects();l.splice(Number(b.dataset.index),1);localStorage.setItem(storeKey,JSON.stringify(l));renderProjects();status("Proiect șters din acest browser.");}));}
+ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+ window.vxCreativeSave=function(){updateFromInputs();const name=($("vxcs-project-name")?.value||"Proiect VORTYX").trim().slice(0,70);const list=projects();const data={...project};if(list.length>=40)list.shift();list.unshift({name,updatedAt:new Date().toISOString(),data});try{localStorage.setItem(storeKey,JSON.stringify(list));renderProjects();status("Proiect salvat în acest browser.");}catch(e){status("Spațiul local este plin. Exportă PNG și șterge proiecte vechi.");}};
+ window.vxCreativeSendToGallery=function(){updateFromInputs();const c=canvas();if(!c)return;const form=$("vx-brand-spot-asset-form");if(!form){status("Nu am găsit formularul galeriei Brand Spots.");return;}const input=form.querySelector('input[name="asset_file"]');const title=form.querySelector('input[name="title"]');const type=form.querySelector('select[name="asset_type"]');const platform=form.querySelector('select[name="platform"]');if(!input){status("Formularul de încărcare nu este disponibil.");return;}c.toBlob(blob=>{if(!blob){status("Nu am putut pregăti imaginea PNG.");return;}const file=new File([blob],"vortyx-creative-"+Date.now()+".png",{type:"image/png"});const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;if(title)title.value=(project.title||"Material VORTYX").slice(0,160);if(type)type.value="image";if(platform)platform.value="all";showModule("partnerships");status("Materialul a fost atașat formularului Brand Spots. Selectează campania și apasă «Adaugă material» pentru publicare.");const statusEl=$("vx-brand-spot-assets-status");if(statusEl)statusEl.textContent="Material creat în Creative Studio și atașat. Alege campania și confirmă încărcarea.";}, "image/png");};
+ function layerY(layer){return project.positions[layer]??.5;}
+ function pointerDown(e){const c=canvas(),r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*c.height;const layer=$("vxcs-layer")?.value||"title";dragOffset=y-c.height*layerY(layer);dragging=true;c.setPointerCapture?.(e.pointerId);}
+ function pointerMove(e){if(!dragging)return;const c=canvas(),r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*c.height;const layer=$("vxcs-layer")?.value||"title";project.positions[layer]=Math.max(.07,Math.min(.9,(y-dragOffset)/c.height));draw();}
+ function pointerUp(){dragging=false;}
+ function init(){if(ready||!canvas())return;ready=true;setInputs();syncCanvasSize();["title","body","cta","brand","bg","accent"].forEach(k=>$("vxcs-"+k)?.addEventListener("input",()=>{project[k]=$("vxcs-"+k).value;draw();}));$("vxcs-format")?.addEventListener("change",e=>{project.format=e.target.value;syncCanvasSize();});$("vxcs-template")?.addEventListener("change",e=>{project.template=e.target.value;});$("vxcs-image")?.addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){status("Alege o imagine PNG, JPG sau WebP.");return;}if(f.size>12*1024*1024){status("Imaginea trebuie să aibă maximum 12 MB.");return;}const reader=new FileReader();reader.onload=()=>{project.imageData=reader.result;const im=new Image();im.onload=()=>{bgImage=im;draw();};im.src=reader.result;};reader.readAsDataURL(f);});canvas().addEventListener("pointerdown",pointerDown);canvas().addEventListener("pointermove",pointerMove);canvas().addEventListener("pointerup",pointerUp);canvas().addEventListener("pointercancel",pointerUp);renderProjects();}
+ const observer=new MutationObserver(()=>{if($("module-creative")?.classList.contains("active"))init();});const mod=$("module-creative");if(mod)observer.observe(mod,{attributes:true,attributeFilter:["class"]});document.addEventListener("DOMContentLoaded",init);setTimeout(init,0);
+})();
+
 </script>
