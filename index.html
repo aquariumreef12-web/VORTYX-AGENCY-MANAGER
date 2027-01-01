@@ -694,11 +694,9 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
           <table>
             <thead>
               <tr>
-                <th>MANAGER</th>
-                <th>ȚARĂ</th>
-                <th>CREATORI ALOCAȚI</th>
-                <th>CONTACTE ÎNREGISTRATE</th>
-                <th>ACȚIUNI</th>
+                <th>MANAGER</th><th>EMAIL</th><th>ȚARĂ</th>
+                <th>CREATORI ALOCAȚI</th><th>CONTACTE ÎNREGISTRATE</th>
+                <th>STATUS</th><th>ACȚIUNI</th>
               </tr>
             </thead>
             <tbody id="teamTable"></tbody>
@@ -1541,26 +1539,22 @@ const VORTYX_DEFAULT_MESSAGE_TEMPLATES=[
   {id:"live-plan",title:"Plan LIVE",category:"Plan LIVE",body:"Salut, {nume}! Pentru săptămâna aceasta propunem să alegem împreună zilele și intervalele LIVE care ți se potrivesc. Ce program preferi?"}
 ];
 function renderTeam(){
-  document.getElementById("teamTable").innerHTML=state.managers.length?state.managers.map(m=>{
-    const assigned=vortyxAgencyCreatorsForDisplay().filter(c=>c.managerId===m.id).length;
-    const contacts=state.contacts.filter(c=>c.managerId===m.id).length;
-    return `<tr>
-      <td><strong>${escapeHTML(m.name)}</strong></td>
-      <td>${m.country==="ALL"?"Toate":m.country}</td>
-      <td>${assigned}</td><td>${contacts}</td>
-      <td><button class="btn secondary" onclick="deleteManager('${m.id}')">Șterge</button></td>
-    </tr>`;
-  }).join(""):`<tr><td colspan="5" class="empty">Nu există manageri adăugați.</td></tr>`;
-
+  const body=document.getElementById("teamTable");if(!body)return;
+  const isAdmin=["admin","administrator","owner","superadmin","super_admin"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase());
+  body.innerHTML=state.managers.length?state.managers.map(m=>{
+    const assigned=vortyxAgencyCreatorsForDisplay().filter(c=>String(c.managerId||"")===String(m.id)).length;
+    const contacts=state.contacts.filter(c=>String(c.managerId)===String(m.id)).length;
+    const active=m.active!==false&&m.is_active!==false;
+    const country=m.country==="ALL"?"RO · DE":(m.country||"—");
+    const action=active?(isAdmin?`<button class="btn secondary" onclick="deleteManager('${m.id}')">Elimină din agenție</button>`:"—"):(isAdmin?`<button class="btn" onclick="restoreManager('${m.id}')">Reactivează</button>`:"Inactiv");
+    return `<tr><td><strong>${escapeHTML(m.name)}</strong></td><td>${escapeHTML(m.email||"—")}</td><td>${escapeHTML(country)}</td><td>${assigned}</td><td>${contacts}</td><td><span class="tag ${active?"de":"warning"}">${active?"Activ":"Eliminat"}</span></td><td>${action}</td></tr>`;
+  }).join(""):`<tr><td colspan="7" class="empty">Nu există manageri înregistrați.</td></tr>`;
   document.getElementById("contactHistory").innerHTML=state.contacts.length
-    ?state.contacts.slice().reverse().map(x=>`
-      <tr><td>${escapeHTML(x.creatorName)}</td>
-      <td>${escapeHTML(x.managerName || managerName(x.managerId))}</td>
-      <td>${escapeHTML(x.date)}</td>
-      <td>${escapeHTML(x.note||"—")}${x.nextFollowUp?`<div class="stat-note">Revenire: ${escapeHTML(x.nextFollowUp)}</div>`:""}</td></tr>`).join("")
+    ?state.contacts.slice().reverse().map(x=>`<tr><td>${escapeHTML(x.creatorName)}</td><td>${escapeHTML(x.managerName || managerName(x.managerId))}</td><td>${escapeHTML(x.date)}</td><td>${escapeHTML(x.note||"—")}${x.nextFollowUp?`<div class="stat-note">Revenire: ${escapeHTML(x.nextFollowUp)}</div>`:""}</td></tr>`).join("")
     :`<tr><td colspan="4" class="empty">Nu există contacte înregistrate.</td></tr>`;
   renderTeamGoals();renderMessageTemplates();renderAuditLog();
 }
+
 function vortyxAudit(action,entityType,entityId,entityName,details=""){
   if(!Array.isArray(state.auditLog))state.auditLog=[];
   const entry={id:crypto.randomUUID(),createdAt:new Date().toISOString(),userId:vortyxSession?.user?.id||"",userName:vortyxProfile?.full_name||vortyxProfile?.name||vortyxSession?.user?.email||"Utilizator",role:document.body.dataset.vortyxRole||"",action,entityType,entityId:String(entityId||""),entityName:String(entityName||""),details:String(details||"")};
@@ -1826,25 +1820,84 @@ function saveCreator(){
   showModule("recruitment");
 }
 
+async function vortyxManagerAdminAction(action,payload={}){
+  if(!window.vortyxSupabase||!vortyxSession?.access_token)throw new Error("Sesiunea administratorului nu este disponibilă.");
+  const response=await fetch(VORTYX_SUPABASE_CONFIG.url+"/functions/v1/vortyx-manager-admin",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+vortyxSession.access_token,"apikey":VORTYX_SUPABASE_CONFIG.anonKey},
+    body:JSON.stringify({action,...payload})
+  });
+  const result=await response.json().catch(()=>({error:"Răspuns invalid de la serviciul de manageri."}));
+  if(!response.ok||!result.success)throw new Error(result.error||"Operația asupra managerului a eșuat.");
+  return result;
+}
+
+async function vortyxLoadManagersFromSupabase(){
+  if(!["admin","administrator","owner","superadmin","super_admin"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase()))return false;
+  const result=await vortyxManagerAdminAction("list");
+  state.managers=(result.managers||[]).map(manager=>{
+    const access=Array.isArray(manager.country_access)?manager.country_access:[];
+    return {id:String(manager.id),userId:manager.user_id||"",user_id:manager.user_id||"",
+      name:manager.full_name||"Manager",email:manager.email||"",
+      country:access.length>1?"ALL":(access[0]||"ALL"),country_access:access,
+      active:manager.active!==false&&manager.is_active!==false,is_active:manager.is_active!==false};
+  });
+  saveState();renderTeam();return true;
+}
+
 function openManagerModal(){
   openModal(`
-    <h2>Adaugă manager</h2>
-    <div class="form-row"><label>Nume manager</label><input id="newManagerName" class="field" placeholder="Nume și prenume"></div>
-    <div class="form-row"><label>Țară</label><select id="newManagerCountry" class="field"><option value="ALL">Toate țările</option><option value="RO">România</option><option value="DE">Germania</option></select></div>
-    <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Anulează</button><button class="btn" onclick="saveManager()">Salvează</button></div>
+    <h2>Adaugă manager nou în VORTYX</h2>
+    <p class="stat-note">Va fi creat un cont real de manager și va primi invitația de activare pe email.</p>
+    <div class="form-row"><label>Nume și prenume</label><input id="newManagerName" class="field" autocomplete="name" placeholder="Nume și prenume"></div>
+    <div class="form-row"><label>Email de autentificare</label><input id="newManagerEmail" class="field" type="email" autocomplete="email" placeholder="manager@exemplu.ro"></div>
+    <div class="form-row"><label>Acces la țări</label><select id="newManagerCountry" class="field"><option value="ALL">România și Germania</option><option value="RO">Doar România</option><option value="DE">Doar Germania</option></select></div>
+    <div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Anulează</button><button class="btn" id="saveManagerButton" onclick="saveManager()">Trimite invitația</button></div>
   `);
 }
-function saveManager(){
-  const name=document.getElementById("newManagerName").value.trim();
-  if(!name){notify("Introdu numele managerului.");return}
-  state.managers.push({id:crypto.randomUUID(),name,country:document.getElementById("newManagerCountry").value});
-  saveState();addActivity("Manager adăugat: "+name);closeModal();renderAll();
+
+async function saveManager(){
+  const name=document.getElementById("newManagerName")?.value.trim()||"";
+  const email=document.getElementById("newManagerEmail")?.value.trim()||"";
+  const country=document.getElementById("newManagerCountry")?.value||"ALL";
+  if(name.length<2){notify("Introdu numele complet al managerului.");return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){notify("Introdu o adresă de email validă.");return;}
+  const button=document.getElementById("saveManagerButton");
+  if(button){button.disabled=true;button.textContent="Se trimite invitația...";}
+  try{
+    const result=await vortyxManagerAdminAction("invite",{full_name:name,email,country});
+    await vortyxLoadManagersFromSupabase();
+    vortyxAudit("Manager invitat","manager",result.user_id,name,"Invitație trimisă către "+email);
+    closeModal();notify("Invitația pentru "+name+" a fost trimisă la "+email+".");
+  }catch(error){
+    console.error("VORTYX manager invite:",error);
+    if(button){button.disabled=false;button.textContent="Trimite invitația";}
+    notify("Managerul nu a fost adăugat: "+error.message);
+  }
 }
-function deleteManager(id){
-  if(!confirm("Ștergi acest manager? Creatorii alocați vor rămâne în baza de date."))return;
-  state.managers=state.managers.filter(m=>m.id!==id);
-  saveState();renderAll();
+
+async function deleteManager(id){
+  const manager=state.managers.find(m=>String(m.id)===String(id));if(!manager)return;
+  if(!confirm("Elimini managerul "+manager.name+" din echipa activă? Accesul în aplicație va fi revocat. Contul și istoricul vor fi păstrate, iar creatorii nu vor fi șterși."))return;
+  try{
+    await vortyxManagerAdminAction("set_status",{id,active:false});
+    await vortyxLoadManagersFromSupabase();
+    vortyxAudit("Manager eliminat din agenție","manager",id,manager.name,"Acces revocat; contul și istoricul păstrate.");
+    notify(manager.name+" a fost eliminat din echipa activă.");
+  }catch(error){console.error("VORTYX manager removal:",error);notify("Managerul nu a putut fi eliminat: "+error.message);}
 }
+
+async function restoreManager(id){
+  const manager=state.managers.find(m=>String(m.id)===String(id));if(!manager)return;
+  if(!confirm("Reactivezi accesul managerului "+manager.name+" în VORTYX?"))return;
+  try{
+    await vortyxManagerAdminAction("set_status",{id,active:true});
+    await vortyxLoadManagersFromSupabase();
+    vortyxAudit("Manager reactivat","manager",id,manager.name,"Accesul în aplicație a fost reactivat.");
+    notify(manager.name+" a fost reactivat.");
+  }catch(error){console.error("VORTYX manager restore:",error);notify("Managerul nu a putut fi reactivat: "+error.message);}
+}
+
 function contactCreator(id){
   const creator=state.creators.find(c=>c.id===id);
   if(!creator)return;
@@ -3306,6 +3359,10 @@ async function vortyxLoadProfile(session){
   const sidebarUser=document.getElementById("vx-sidebar-account-user");
   if(sidebarUser)sidebarUser.textContent=data.full_name||data.name||session.user.email;
   vortyxSetRole(role);
+  if(["admin","administrator","owner","superadmin","super_admin"].includes(String(role).toLowerCase())){
+    try{await vortyxLoadManagersFromSupabase();}
+    catch(managerLoadError){console.error("VORTYX managers load:",managerLoadError);notify("Lista managerilor nu s-a putut sincroniza: "+managerLoadError.message);}
+  }
   // Recheck Partnerships after the authenticated profile and role are loaded.
   // Prevents an early module-open check from leaving an administrator on the denial message.
   setTimeout(()=>{if(document.getElementById("module-partnerships")?.classList.contains("active"))window.vortyxRefreshPartnerships?.();},0);
