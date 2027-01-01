@@ -1406,12 +1406,23 @@ function managerName(id){
 }
 function vortyxDashboardCreators(){
   const all=vortyxAgencyCreatorsForDisplay(),role=String(document.body.dataset.vortyxRole||"").toLowerCase();
-  if(["admin","administrator","owner"].includes(role))return all;
-  if(role!=="manager")return all;
-  const userId=String(vortyxSession?.user?.id||"");
-  const identities=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]].filter(Boolean).map(vortyxNormalizeAgentName));
-  const managerIds=new Set((state.managers||[]).filter(m=>identities.has(vortyxNormalizeAgentName(m.name))).map(m=>String(m.id)));
-  return all.filter(c=>(userId&&String(c.managerId||"")===userId)||managerIds.has(String(c.managerId||""))||(c.backstageAgent&&identities.has(vortyxNormalizeAgentName(c.backstageAgent))));
+  if(["admin","administrator","owner","superadmin","super_admin"].includes(role))return all;
+  if(!["manager","agent"].includes(role))return all;
+  const user=vortyxSession?.user||{},userId=String(user.id||"");
+  const identities=new Set([vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,
+    user.user_metadata?.full_name,user.email,user.email?.split("@")[0]]
+    .filter(Boolean).map(vortyxNormalizeAgentName));
+  const currentManager=(state.managers||[]).find(m=>String(m.user_id||m.userId||"")===userId);
+  const managerIds=new Set([window.vortyxCurrentManagerRowId,currentManager?.id,
+    ...(state.managers||[]).filter(m=>identities.has(vortyxNormalizeAgentName(m.full_name||m.name||""))).map(m=>m.id)]
+    .filter(Boolean).map(String));
+  return all.filter(c=>{
+    const meta=c.import_metadata||{};
+    const assignedId=String(c.managerId||c.manager_id||meta.managerId||"");
+    const assignedName=c.backstageAgent||meta.backstageAgent||"";
+    return (userId&&assignedId===userId)||managerIds.has(assignedId)||
+      (assignedName&&identities.has(vortyxNormalizeAgentName(assignedName)));
+  });
 }
 function vortyxCreatorHealthScore(creator){
   const signals=vortyxCreatorRiskSignals(creator);let score=100;
@@ -1631,15 +1642,22 @@ function vortyxNormalizeAgentName(value){
   return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/^@/,"").replace(/\s+/g," ").toLowerCase();
 }
 function vortyxAgentIdentityValues(){
-  const values=[vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,vortyxSession?.user?.user_metadata?.full_name,vortyxSession?.user?.email?.split("@")[0]];
+  const user=vortyxSession?.user||{};
+  const values=[vortyxProfile?.full_name,vortyxProfile?.name,vortyxProfile?.username,
+    user.user_metadata?.full_name,user.email,user.email?.split("@")[0]];
   return [...new Set(values.map(v=>String(v||"").trim()).filter(Boolean))];
 }
 function vortyxCreatorsForAgent(){
   const identities=new Set(vortyxAgentIdentityValues().map(vortyxNormalizeAgentName));
   const userId=String(vortyxSession?.user?.id||"");
+  const managerIds=new Set([window.vortyxCurrentManagerRowId,...(state.managers||[])
+    .filter(m=>String(m.user_id||m.userId||"")===userId).map(m=>m.id)].filter(Boolean).map(String));
   return vortyxAgencyCreatorsForDisplay().filter(c=>{
-    const assignedName=c.backstageAgent||c.import_metadata?.backstageAgent||"";
-    return (userId&&String(c.managerId||c.manager_id||"")===userId)||(assignedName&&identities.has(vortyxNormalizeAgentName(assignedName)));
+    const meta=c.import_metadata||{};
+    const assignedName=c.backstageAgent||meta.backstageAgent||"";
+    const assignedManagerId=String(c.managerId||c.manager_id||meta.managerId||"");
+    return (userId&&assignedManagerId===userId)||managerIds.has(assignedManagerId)||
+      (assignedName&&identities.has(vortyxNormalizeAgentName(assignedName)));
   });
 }
 
@@ -2333,18 +2351,21 @@ async function importBackstageFromCreators(){
         warnings.push("Username duplicat în fișier: @"+username+" (rând duplicat omis)." );skipped++;continue;
       }
       seenImportUsernames.add(identity);
-      const creatorId=String(get("id")??"").trim();
+      const rawCreatorId=String(get("id")??"").trim();
+      const creatorId=/^\d{8,}$/.test(rawCreatorId)?rawCreatorId:"";
+      if(rawCreatorId&&!creatorId)warnings.push("ID TikTok nevalid pentru @"+username+" («"+rawCreatorId+"»); asocierea se face după username.");
       const byName=creatorByName.get(identity);
       const byId=creatorId?creatorByTikTokId.get(creatorId):null;
       const storedId=String(byName?.tiktokCreatorId||"").trim();
-      const idName=byId?backstageImportIdentity(byId.username||byId.handle||byId.tiktok_username):"";
-      if(ambiguousNames.has(identity)||(creatorId&&ambiguousIds.has(creatorId))||
-         (byName&&byId&&byName!==byId)||(storedId&&creatorId&&storedId!==creatorId)){
+      const sameTikTokIdentity=Boolean(byName&&byId&&byName!==byId&&storedId===creatorId&&String(byId.tiktokCreatorId||"")===creatorId);
+      if(ambiguousNames.has(identity)||
+         (byName&&byId&&byName!==byId&&!sameTikTokIdentity)||
+         (storedId&&creatorId&&storedId!==creatorId&&!byId)){
         warnings.push("Identități contradictorii pentru @"+username+
-          (creatorId?" · ID "+creatorId:"")+" (rând omis; verifică username-ul și ID-ul în export).");
+          (creatorId?" · ID "+creatorId:"")+" (rând omis; verifică identitatea sursei).");
         skipped++;continue;
       }
-      let creator=byName||byId;
+      let creator=byId||byName;
 
       if(!creator){
         creator={id:crypto.randomUUID(),name:String(get("name")||username).trim(),username,country,status:"Activ",diamonds:0,liveMinutes:0,liveDays:0,managerId:""};
@@ -2424,6 +2445,16 @@ async function importBackstageFromCreators(){
         creator.backstagePresent=false;creator.import_metadata=metadata;archived++;
       }
     }else if(fullReport)warnings.push("Lista activă a rămas neschimbată pentru absenți deoarece raportul este gol sau conține rânduri omise.");
+    try{
+      const logResult=await window.vortyxSupabase.from("backstage_sync_logs").insert({
+        country,trigger_type:"manual",source:"authorized-upload",
+        status:(skipped||warnings.length)?"partial":"success",
+        rows_received:rows.slice(headerIndex+1).length,rows_inserted:added,rows_updated:updated,
+        rows_skipped:skipped,error_message:null,
+        metadata:{month,file_name:file.name,manager_created:managerCreated,archived,warning_count:warnings.length}
+      });
+      if(logResult.error)warnings.push("Raportul importului nu a putut fi salvat în jurnal: "+logResult.error.message);
+    }catch(logError){warnings.push("Raportul importului nu a putut fi salvat în jurnal: "+logError.message);}
     const reportRows=importedCreators.map(c=>{const before=importBefore.get(String(c.username||"").replace(/^@/,"").toLowerCase())||{diamonds:0,liveDays:0,liveMinutes:0};return {username:c.username,name:c.name,beforeDiamonds:before.diamonds,diamonds:Number(c.diamonds)||0,deltaDiamonds:(Number(c.diamonds)||0)-before.diamonds,beforeLiveDays:before.liveDays,liveDays:Number(c.liveDays)||0,deltaLiveDays:(Number(c.liveDays)||0)-before.liveDays};});
     const report={id:crypto.randomUUID(),createdAt:importedAt,monthKey:month,country,newCount:added,updatedCount:updated,rows:reportRows,warnings};
     if(!Array.isArray(state.importSnapshots))state.importSnapshots=[];state.importSnapshots.push(report);state.importSnapshots=state.importSnapshots.slice(-24);
@@ -3164,9 +3195,19 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
       const identities=vortyxAgentIdentityValues();
       const userId=String(vortyxSession?.user?.id||"");
       if(!identities.length&&!userId)throw new Error("Profilul agentului nu are un nume sau o identitate disponibilă pentru asociere.");
+      let managerRowId="";
+      if(userId){
+        const managerLookup=await supabase.from("managers").select("id").eq("user_id",userId).limit(2);
+        if(!managerLookup.error&&managerLookup.data?.length===1)managerRowId=String(managerLookup.data[0].id);
+      }
+      window.vortyxCurrentManagerRowId=managerRowId;
       const requests=[];
       if(identities.length)requests.push(backstageQuery().in("import_metadata->>backstageAgent",identities));
       if(userId)requests.push(backstageQuery().eq("manager_id",userId));
+      if(managerRowId){
+        requests.push(backstageQuery().eq("manager_id",managerRowId));
+        requests.push(backstageQuery().eq("import_metadata->>managerId",managerRowId));
+      }
       const results=await Promise.all(requests);
       const failed=results.find(result=>result.error);
       if(failed)throw failed.error;
@@ -3193,7 +3234,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
 
     const cloudHistory=[];
     const metadataBackfills=[];
-    const creators = (data || []).map(row => {
+    let creators = (data || []).map(row => {
       const meta = row.import_metadata&&typeof row.import_metadata==="object"&&!Array.isArray(row.import_metadata)?row.import_metadata:{};
       const username = String(row.tiktok_username || "").trim().replace(/^@/,"").toLowerCase();
       const old = previous.get(username) || {};
@@ -3240,6 +3281,7 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
       return {
         ...old,
         ...meta,
+        import_metadata:meta,
         id: row.id,
         supabaseId: row.id,
         name: row.full_name || old.name || username,
@@ -3260,6 +3302,45 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
         monthlyHistory:Object.entries(mergedMonthly).map(([monthKey,item])=>({monthKey,...item}))
       };
     });
+
+    // Dedupează numai ID-uri TikTok numerice identice. Păstrează înregistrarea cloud
+    // cu importul cel mai recent, unește istoricul și arhivează soft duplicatele.
+    const canonicalByTikTokId=new Map(),dedupedCreators=[],duplicateArchives=[];
+    for(const creator of creators){
+      const tiktokId=String(creator.tiktokCreatorId||"").trim();
+      if(!/^\d{8,}$/.test(tiktokId)){dedupedCreators.push(creator);continue;}
+      const existing=canonicalByTikTokId.get(tiktokId);
+      if(!existing){canonicalByTikTokId.set(tiktokId,creator);dedupedCreators.push(creator);continue;}
+      const currentStamp=Date.parse(creator.lastBackstageImport||"")||0;
+      const existingStamp=Date.parse(existing.lastBackstageImport||"")||0;
+      const winner=currentStamp>existingStamp?creator:existing;
+      const loser=winner===creator?existing:creator;
+      const monthly=new Map();
+      [...(winner.monthlyHistory||[]),...(loser.monthlyHistory||[])].forEach(item=>{
+        if(!item?.monthKey)return;
+        const old=monthly.get(String(item.monthKey));
+        if(!old||String(item.updatedAt||"")>=String(old.updatedAt||""))monthly.set(String(item.monthKey),item);
+      });
+      winner.monthlyHistory=Array.from(monthly.values());
+      const winnerMeta={...(winner.import_metadata||{}),backstage_monthly_history:Object.fromEntries(winner.monthlyHistory.map(item=>[String(item.monthKey),{
+        diamonds:Number(item.diamonds)||0,liveMinutes:Number(item.liveMinutes)||0,liveDays:Number(item.liveDays)||0,
+        updatedAt:item.updatedAt||null,source:item.source||"TikTok Backstage"
+      }]))};
+      winner.import_metadata=winnerMeta;
+      const loserMeta={...(loser.import_metadata||{}),backstage_present:false,backstage_duplicate_of:winner.supabaseId||winner.id,
+        backstage_duplicate_archived_at:new Date().toISOString()};
+      duplicateArchives.push({id:loser.supabaseId||loser.id,metadata:loserMeta});
+      if(winner===creator){
+        const index=dedupedCreators.indexOf(existing);
+        if(index>=0)dedupedCreators[index]=creator;
+        canonicalByTikTokId.set(tiktokId,creator);
+      }
+    }
+    creators=dedupedCreators;
+    for(const item of duplicateArchives){
+      const {error}=await supabase.from("creators").update({import_metadata:item.metadata}).eq("id",item.id);
+      if(error)console.warn("Backstage duplicate soft archive failed:",item.id,error.message);
+    }
 
     // Mutăm numai chei JSON absente din cloud; metadatele deja existente au prioritate.
     const backfillErrors=[];
