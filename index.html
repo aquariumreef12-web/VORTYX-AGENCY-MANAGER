@@ -3295,7 +3295,7 @@ async function vortyxLoadProfile(session){
   const role=data.role||data.user_role||"";
   const normalizedRole=String(role).toLowerCase();
 
-  if(!["admin","administrator","owner","manager","agent"].includes(normalizedRole)){
+  if(!["admin","administrator","owner","manager"].includes(normalizedRole)){
     vortyxSetAuthError("Rolul acestui cont nu permite accesul.");
     await window.vortyxSupabase.auth.signOut();
     return;
