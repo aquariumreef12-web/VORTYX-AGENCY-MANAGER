@@ -4784,7 +4784,7 @@ async function vortyxLoadSharedModulesFromSupabase(){
     for(const key of VORTYX_SHARED_MODULE_KEYS){
       if(rows.has(key)){
         const remotePayload=(Array.isArray(rows.get(key).payload)?rows.get(key).payload:[]).filter(item=>item?._vortyxDeleted!==true);
-        const localPayload=Array.isArray(state[key])?state[key]:[];
+        const localPayload=(Array.isArray(state[key])?state[key]:[]).filter(item=>item?._vortyxDeleted!==true);
         if(firstDeviceSync){
           const remoteIds=new Set(remotePayload.map(item=>String(item?.id||"")));
           const merged=[...remotePayload,...localPayload.filter(item=>!remoteIds.has(String(item?.id||"")))];
