@@ -289,6 +289,14 @@ body[data-vortyx-role="agent"] #globalCountry{display:none}
 .video-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
 .video-actions .btn:disabled{opacity:.55;cursor:wait}
 @media(max-width:850px){.video-layout{grid-template-columns:1fr}.video-preview{min-height:220px}}
+
+/* Persistent account/logout controls for every authenticated role. */
+.vx-sidebar-account{margin:18px 12px 12px;padding:14px;border:1px solid rgba(151,105,214,.32);border-radius:14px;background:rgba(31,22,47,.72);display:none;flex-shrink:0}
+body.vortyx-authenticated .vx-sidebar-account{display:block}
+.vx-sidebar-account-label{font-size:10px;letter-spacing:1.4px;color:#a98bd4;font-weight:800;margin-bottom:5px}
+.vx-sidebar-account-user{font-size:13px;font-weight:700;color:#f4efff;overflow-wrap:anywhere;margin-bottom:10px}
+.vx-sidebar-logout{width:100%;display:flex;justify-content:center;align-items:center;gap:8px}
+#sidebar{overflow-y:auto}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style id="vortyx-layout-refresh">
@@ -423,6 +431,11 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
   <div style="margin-top:28px;padding:12px;border-top:1px solid var(--border)">
     <div style="font-size:10px;color:var(--muted)">VORTYX AGENCY</div>
     <div style="font-size:11px;color:var(--gold);margin-top:5px">Romania · Germany</div>
+  </div>
+  <div class="vx-sidebar-account" id="vx-sidebar-account" aria-label="Cont și sesiune">
+    <div class="vx-sidebar-account-label">SESIUNE ACTIVĂ</div>
+    <div class="vx-sidebar-account-user" id="vx-sidebar-account-user">VORTYX</div>
+    <button type="button" class="btn secondary vx-sidebar-logout" onclick="vortyxLogout()"><span aria-hidden="true">↪</span> Ieșire din cont</button>
   </div>
 </aside>
 
@@ -2912,7 +2925,7 @@ function vortyxHideLogin() {
 
 
 function vortyxSetRole(role){
-  const normalized=String(role||"").toLowerCase();
+  const normalized=String(role||"").trim().toLowerCase();
 
   document.body.dataset.vortyxRole=normalized;
 
@@ -3248,6 +3261,8 @@ async function vortyxLoadProfile(session){
 
   document.getElementById("userName").textContent=
     data.full_name||data.name||session.user.email;
+  const sidebarUser=document.getElementById("vx-sidebar-account-user");
+  if(sidebarUser)sidebarUser.textContent=data.full_name||data.name||session.user.email;
   vortyxSetRole(role);
   // Recheck Partnerships after the authenticated profile and role are loaded.
   // Prevents an early module-open check from leaving an administrator on the denial message.
@@ -3345,6 +3360,10 @@ async function vortyxLogout(){
   }
 
   vortyxSession=null;
+  vortyxProfile=null;
+  document.body.dataset.vortyxRole="";
+  const sidebarUser=document.getElementById("vx-sidebar-account-user");
+  if(sidebarUser)sidebarUser.textContent="VORTYX";
   vortyxProfile=null;
   vortyxAcademyExplicitAdmin=false;
   vortyxSharedModulesLoaded=false;
