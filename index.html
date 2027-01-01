@@ -3464,6 +3464,17 @@ async function vortyxLoadProfile(session){
   const sidebarUser=document.getElementById("vx-sidebar-account-user");
   if(sidebarUser)sidebarUser.textContent=data.full_name||data.name||session.user.email;
   vortyxSetRole(role);
+  if(String(role).toLowerCase()==="manager"){
+    try{
+      const {data:managerRow,error:managerRowError}=await window.vortyxSupabase
+        .from("managers").select("id").eq("user_id",session.user.id).maybeSingle();
+      if(managerRowError)throw managerRowError;
+      window.vortyxCurrentManagerRowId=managerRow?.id?String(managerRow.id):"";
+    }catch(managerRowLookupError){
+      window.vortyxCurrentManagerRowId="";
+      console.error("VORTYX current manager lookup:",managerRowLookupError);
+    }
+  }
   if(["admin","administrator","owner","superadmin","super_admin"].includes(String(role).toLowerCase())){
     try{await vortyxLoadManagersFromSupabase();}
     catch(managerLoadError){console.error("VORTYX managers load:",managerLoadError);notify("Lista managerilor nu s-a putut sincroniza: "+managerLoadError.message);}
@@ -3477,7 +3488,7 @@ async function vortyxLoadProfile(session){
 
   // Academy data is loaded when the module is opened.
 
-  if(normalizedRole==="agent"){
+  if(String(role).toLowerCase()==="agent"){
     try{
       const creatorsLoaded=await vortyxLoadCreatorsFromSupabase({agentScoped:true});
       if(!creatorsLoaded)notify("Panoul agent s-a deschis, dar datele creatorilor nu s-au putut încărca. Verifică accesul contului.");
