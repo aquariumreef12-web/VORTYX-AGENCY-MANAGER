@@ -3277,31 +3277,47 @@ async function vortyxLoadProfile(session){
     .maybeSingle();
 
   if(error){
-    vortyxSetAuthError(
-      "Nu s-a putut verifica profilul și rolul utilizatorului."
-    );
+    vortyxSetAuthError("Nu s-a putut verifica profilul și rolul utilizatorului.");
     console.error(error);
+    await window.vortyxSupabase.auth.signOut();
     return;
   }
 
   if(!data){
-    vortyxSetAuthError(
-      "Contul nu are un profil de acces configurat."
-    );
+    vortyxSetAuthError("Contul nu are un profil de acces configurat.");
     await window.vortyxSupabase.auth.signOut();
     return;
   }
 
-  const role=data.role||data.user_role||"";
-  const normalizedRole=String(role).toLowerCase();
+  // Dublă verificare: profilul și registrul oficial de roluri trebuie să confirme accesul.
+  const {data:roleRecord,error:roleError}=await window.vortyxSupabase
+    .from("user_roles")
+    .select("role")
+    .eq("id",session.user.id)
+    .maybeSingle();
 
-  if(!["admin","administrator","owner","manager"].includes(normalizedRole)){
-    vortyxSetAuthError("Rolul acestui cont nu permite accesul.");
+  if(roleError||!roleRecord){
+    vortyxSetAuthError("Acces refuzat: contul nu are un rol Manager autorizat.");
+    console.error("VORTYX access role check:",roleError||"Missing user_roles row");
     await window.vortyxSupabase.auth.signOut();
     return;
   }
 
-  vortyxProfile=data;
+  const profileRole=String(data.role||data.user_role||"").trim().toLowerCase();
+  const accessRole=String(roleRecord.role||"").trim().toLowerCase();
+  const canonicalRole=value=>["admin","administrator","owner","superadmin","super_admin"].includes(value)?"administrator":value;
+
+  if(
+    !["administrator","manager"].includes(canonicalRole(profileRole)) ||
+    canonicalRole(profileRole)!==canonicalRole(accessRole)
+  ){
+    vortyxSetAuthError("Acces refuzat. Aplicația Manager este disponibilă exclusiv administratorilor și managerilor VORTYX.");
+    await window.vortyxSupabase.auth.signOut();
+    return;
+  }
+
+  const role=profileRole;
+  vortyxProfile={...data,role};
   setTimeout(()=>window.vortyxStartPartnershipRealtime?.(),0);
 
   // Academy-only admin grants are kept separately from the account's global
@@ -6864,7 +6880,9 @@ async function vxBirthdaySave(creators){
    if(button){button.disabled=false;button.textContent="Trimite în galeria creatorilor";}
   }
  }
- function renderImageLibrary(){const host=$("vxcs-image-library");if(!host)return;host.innerHTML=imageLibrary.map((item,i)=>'<button type="button" class="vxcs-image-thumb '+(project.imageData===item.data?"active":"") +'" data-index="'+i+'" title="'+esc(item.name)+'"><img src="'+item.data+'" alt="'+esc(item.name)+'"><span>'+esc(item.name)+'</span></button>').join("");host.querySelectorAll(".vxcs-image-thumb").forEach(b=>b.addEventListener("click",()=>selectLibraryImage(Number(b.dataset.index))));}\n function selectLibraryImage(index){const item=imageLibrary[index];if(!item)return;project.imageData=item.data;const im=new Image();im.onload=()=>{bgImage=im;draw();renderImageLibrary();};im.src=item.data;}\n function layerY(layer){return project.positions[layer]??.5;}
+ function renderImageLibrary(){const host=$("vxcs-image-library");if(!host)return;host.innerHTML=imageLibrary.map((item,i)=>'<button type="button" class="vxcs-image-thumb '+(project.imageData===item.data?"active":"") +'" data-index="'+i+'" title="'+esc(item.name)+'"><img src="'+item.data+'" alt="'+esc(item.name)+'"><span>'+esc(item.name)+'</span></button>').join("");host.querySelectorAll(".vxcs-image-thumb").forEach(b=>b.addEventListener("click",()=>selectLibraryImage(Number(b.dataset.index))));}
+ function selectLibraryImage(index){const item=imageLibrary[index];if(!item)return;project.imageData=item.data;const im=new Image();im.onload=()=>{bgImage=im;draw();renderImageLibrary();};im.src=item.data;}
+ function layerY(layer){return project.positions[layer]??.5;}
  function pointerDown(e){const c=canvas(),r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*c.height;const layer=$("vxcs-layer")?.value||"title";dragOffset=y-c.height*layerY(layer);dragging=true;c.setPointerCapture?.(e.pointerId);}
  function pointerMove(e){if(!dragging)return;const c=canvas(),r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*c.height;const layer=$("vxcs-layer")?.value||"title";project.positions[layer]=Math.max(.07,Math.min(.9,(y-dragOffset)/c.height));draw();}
  function pointerUp(){dragging=false;}
