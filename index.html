@@ -3252,7 +3252,8 @@ async function vortyxLoadProfile(session){
     return;
   }
 
-  vortyxProfile=data;\n  setTimeout(()=>window.vortyxStartPartnershipRealtime?.(),0);
+  vortyxProfile=data;
+  setTimeout(()=>window.vortyxStartPartnershipRealtime?.(),0);
 
   // Academy-only admin grants are kept separately from the account's global
   // role, so a manager can publish training material without becoming an
@@ -6681,7 +6682,8 @@ async function vxBirthdaySave(creators){
  const observer=new MutationObserver(()=>{if(module.classList.contains("active"))load();});observer.observe(module,{attributes:true,attributeFilter:["class"]});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&module.classList.contains("active"))load();});
 })();
-</script>\n
+</script>
+
 <script id="vx-partnership-realtime-alerts">
 (()=>{
  let channel=null;
