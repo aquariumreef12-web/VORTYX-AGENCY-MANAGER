@@ -3354,16 +3354,18 @@ async function vortyxLoadCreatorAiAccess(){
  status.textContent="Se încarcă solicitările…";list.replaceChildren();
  try{
   const {data,error}=await window.vortyxSupabase.from("creator_ai_access")
-   .select("tiktok_username,status,verification_code,requested_at,verified_at")
-   .in("status",["pending_verification","pending_admin"])
+   .select("tiktok_username,status,verification_code,requested_at,verified_at,token_expires_at")
+   .in("status",["pending_verification","pending_admin","approved"])
    .order("requested_at",{ascending:false}).limit(100);
   if(error)throw error;
-  if(!data?.length){status.textContent="Nu există solicitări în așteptare.";return;}
-  status.textContent=data.length+" solicitări în așteptare.";
+  if(!data?.length){status.textContent="Nu există solicitări sau profiluri aprobate.";return;}
+  status.textContent=data.length+" profiluri / solicitări.";
   for(const item of data){
    const card=document.createElement("div");card.className="card";card.style.marginTop="10px";
    const title=document.createElement("strong");title.textContent="@"+item.tiktok_username+" · "+item.status;card.appendChild(title);
-   const code=document.createElement("p");code.className="stat-note";code.textContent="Cod de verificat în bio: "+(item.verification_code||"—");card.appendChild(code);
+   if(item.status==="pending_verification"||item.status==="pending_admin"){
+    const code=document.createElement("p");code.className="stat-note";code.textContent="Cod de verificat în bio: "+(item.verification_code||"—");card.appendChild(code);
+   }
    const link=document.createElement("a");link.href="https://www.tiktok.com/@"+encodeURIComponent(item.tiktok_username);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Deschide profilul TikTok";card.appendChild(link);
    const date=document.createElement("p");date.className="stat-note";date.textContent="Solicitat: "+new Date(item.requested_at).toLocaleString("ro-RO");card.appendChild(date);
    if(item.status==="pending_admin"){
@@ -3374,9 +3376,44 @@ async function vortyxLoadCreatorAiAccess(){
     reject.addEventListener("click",()=>vortyxSetCreatorAiAccess(item.tiktok_username,"rejected"));
     actions.append(approve,reject);card.appendChild(actions);
    }
+   if(item.status==="approved"){
+    const expiry=document.createElement("p");expiry.className="stat-note";expiry.textContent=item.token_expires_at?"Token activ până la: "+new Date(item.token_expires_at).toLocaleString("ro-RO"):"Nu există token activ.";card.appendChild(expiry);
+    const reset=document.createElement("button");reset.className="btn secondary";reset.type="button";reset.textContent="Resetează PIN și token";
+    reset.addEventListener("click",()=>vortyxResetCreatorAiPin(item.tiktok_username,card,reset));
+    card.appendChild(reset);
+   }
    list.appendChild(card);
   }
  }catch(error){status.textContent="Nu am putut încărca solicitările: "+(error.message||"eroare Supabase");}
+}
+async function vortyxResetCreatorAiPin(username,card,button){
+ const status=document.getElementById("vx-ai-access-admin-status");
+ if(!window.vortyxSupabase||!["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase())){status.textContent="Doar administratorul poate reseta accesul.";return;}
+ if(!window.crypto?.getRandomValues||!window.crypto?.subtle){status.textContent="Browserul nu oferă generare criptografică sigură.";return;}
+ if(!window.confirm("Resetezi PIN-ul pentru @"+username+"? Tokenul existent va fi invalidat imediat."))return;
+ button.disabled=true;status.textContent="Se generează PIN nou pentru @"+username+"…";
+ try{
+  const bytes=new Uint8Array(8);window.crypto.getRandomValues(bytes);
+  const pin=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+  const digest=await window.crypto.subtle.digest("SHA-256",new TextEncoder().encode(pin));
+  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const expires=new Date(Date.now()+7*86400000).toISOString();
+  const {data,error}=await window.vortyxSupabase.from("creator_ai_access").update({
+   activation_secret_hash:hash,verification_expires_at:expires,
+   token_hash:null,token_expires_at:null,updated_at:new Date().toISOString()
+  }).eq("tiktok_username",username).eq("status","approved").select("tiktok_username");
+  if(error)throw error;
+  if(!data?.length)throw new Error("Profilul nu mai este aprobat sau politica de acces a blocat resetarea.");
+  const output=document.createElement("div");output.style.marginTop="12px";output.style.padding="12px";output.style.border="1px solid #b99a50";output.style.borderRadius="10px";
+  const label=document.createElement("strong");label.textContent="PIN NOU — afișat o singură dată";output.appendChild(label);
+  const value=document.createElement("code");value.style.display="block";value.style.fontSize="18px";value.style.margin="8px 0";value.textContent=pin;output.appendChild(value);
+  const warning=document.createElement("p");warning.className="stat-note";warning.textContent="Trimite PIN-ul privat creatorului. Este valabil 7 zile. Tokenul vechi a fost invalidat.";output.appendChild(warning);
+  const copy=document.createElement("button");copy.className="btn secondary";copy.type="button";copy.textContent="Copiază PIN";
+  copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(pin);copy.textContent="Copiat";}catch{copy.textContent="Copiază manual PIN-ul";}});
+  output.appendChild(copy);card.appendChild(output);
+  status.textContent="PIN resetat pentru @"+username+". Aprobarea profilului a fost păstrată.";
+ }catch(error){status.textContent="Resetarea PIN-ului a eșuat: "+(error.message||"eroare Supabase");}
+ finally{button.disabled=false;}
 }
 async function vortyxSetCreatorAiAccess(username,nextStatus){
  const status=document.getElementById("vx-ai-access-admin-status");
