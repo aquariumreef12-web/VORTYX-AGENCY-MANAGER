@@ -6782,7 +6782,7 @@ async function vxBirthdaySave(creators){
   minimal:{title:"IDEILE TALE. AUDIENȚA NOASTRĂ.",body:"Strategie, creativitate și oportunități de colaborare.",cta:"INTRĂ ÎN UNIVERSUL VORTYX",brand:"VORTYX AGENCY",bg:"#0d0d13",accent:"#b59aff"}
  };
  let project={format:"portrait",template:"recruit",title:templates.recruit.title,body:templates.recruit.body,cta:templates.recruit.cta,brand:templates.recruit.brand,bg:templates.recruit.bg,accent:templates.recruit.accent,extra:"",positions:{title:.34,body:.53,cta:.78,brand:.12,extra:.66},imageData:""};
- let bgImage=null,dragging=false,dragOffset=0,ready=false,imageLibrary=[];
+ let bgImage=null,dragging=false,dragOffset=0,ready=false,imageLibrary=[],selectedOriginalFiles=[];
  const canvas=()=>$("vxcs-canvas");
  const ctx=()=>canvas()?.getContext("2d");
  function status(t){if($("vxcs-status"))$("vxcs-status").textContent=t;}
@@ -6816,12 +6816,56 @@ async function vxBirthdaySave(creators){
  function renderProjects(){const host=$("vxcs-project-list");if(!host)return;const list=projects();host.innerHTML=list.length?list.map((p,i)=>'<div class="vxcs-project"><button type="button" class="vxcs-project-load" data-index="'+i+'">'+esc(p.name||"Proiect fără nume")+'</button><button type="button" class="vxcs-project-delete" data-index="'+i+'" aria-label="Șterge proiect">×</button></div>').join(""):'<div class="stat-note">Nu ai încă proiecte salvate.</div>';host.querySelectorAll(".vxcs-project-load").forEach(b=>b.addEventListener("click",()=>{const p=projects()[Number(b.dataset.index)];if(!p)return;project=p.data;bgImage=null;if(project.imageData){const im=new Image();im.onload=()=>{bgImage=im;draw();};im.src=project.imageData;}setInputs();syncCanvasSize();status("Proiect încărcat: "+p.name);}));host.querySelectorAll(".vxcs-project-delete").forEach(b=>b.addEventListener("click",()=>{const l=projects();l.splice(Number(b.dataset.index),1);localStorage.setItem(storeKey,JSON.stringify(l));renderProjects();status("Proiect șters din acest browser.");}));}
  function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
  window.vxCreativeSave=function(){updateFromInputs();const name=($("vxcs-project-name")?.value||"Proiect VORTYX").trim().slice(0,70);const list=projects();const data={...project};if(list.length>=40)list.shift();list.unshift({name,updatedAt:new Date().toISOString(),data});try{localStorage.setItem(storeKey,JSON.stringify(list));renderProjects();status("Proiect salvat în acest browser.");}catch(e){status("Spațiul local este plin. Exportă PNG și șterge proiecte vechi.");}};
- window.vxCreativeSendToGallery=async function(){updateFromInputs();const originals=imageLibrary.filter(x=>x.file instanceof File).map(x=>x.file);if(!originals.length){status("Selectează mai întâi fotografiile pe care vrei să le trimiți în galerie.");return;}if(originals.length>20){status("Galeria acceptă maximum 20 de fotografii într-o singură încărcare.");return;}if(!window.vortyxSupabase||!vortyxSession){status("Autentifică-te în Manager înainte să publici fotografiile.");return;}const button=document.querySelector("#module-creative .vxcs-stage-actions .gold-btn");if(button){button.disabled=true;button.textContent="Se salvează fotografiile…";}const statusEl=$("vx-brand-spot-assets-status");const titleBase=(project.title||"Galerie foto VORTYX").trim().slice(0,160)||"Galerie foto VORTYX";const uploaded=[];try{const rows=[];for(let i=0;i<originals.length;i++){const file=originals[i];if(file.size>20*1024*1024)throw new Error(file.name+" depășește limita de 20 MB.");const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path="general/"+Date.now()+"-"+i+"-"+safeName;if(statusEl)statusEl.textContent="Se salvează fotografia "+(i+1)+" din "+originals.length+"…";const up=await window.vortyxSupabase.storage.from("brand-spot-assets").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(up.error)throw up.error;uploaded.push(path);const assetUrl=window.vortyxSupabase.storage.from("brand-spot-assets").getPublicUrl(path).data.publicUrl;rows.push({campaign_id:null,title:originals.length>1?(titleBase+" · "+file.name):titleBase,asset_type:"image",platform:"all",asset_url:assetUrl,is_published:true});}const result=await window.vortyxSupabase.from("brand_spot_assets").insert(rows);if(result.error)throw result.error;showModule("partnerships");status(originals.length+" fotografii au fost salvate în galeria generală VORTYX și sunt disponibile în galeriile campaniilor.");if(statusEl)statusEl.textContent=originals.length+" fotografii salvate cu succes în galeria generală VORTYX. Materialele sunt disponibile creatorilor în galeriile campaniilor.";document.getElementById("vx-partnerships-refresh")?.click();}catch(error){if(uploaded.length)await window.vortyxSupabase.storage.from("brand-spot-assets").remove(uploaded).catch(()=>{});const message=String(error?.message||error);status("Fotografiile nu au putut fi salvate: "+message);if(statusEl)statusEl.textContent="Eroare la salvare: "+message;}finally{if(button){button.disabled=false;button.textContent="Trimite în galeria creatorilor";}}};
+ window.vxCreativeSendToGallery=async function(){
+  const button=document.querySelector("#module-creative .vxcs-stage-actions .gold-btn");
+  const originals=selectedOriginalFiles.length?selectedOriginalFiles.slice():imageLibrary.map(x=>x.file).filter(Boolean);
+  if(!originals.length){status("Selectează fotografiile în câmpul «Încarcă fotografii» și așteaptă să apară miniaturile.");return;}
+  if(originals.length>20){status("Galeria acceptă maximum 20 de fotografii într-o singură încărcare.");return;}
+  if(!window.vortyxSupabase||!vortyxSession){status("Sesiunea Manager nu este activă. Ieși și autentifică-te din nou în Manager.");return;}
+  updateFromInputs();
+  if(button){button.disabled=true;button.textContent="Se publică fotografiile…";}
+  const statusEl=$("vx-brand-spot-assets-status");
+  const titleBase=(project.title||"Galerie foto VORTYX").trim().slice(0,160)||"Galerie foto VORTYX";
+  const uploaded=[];
+  let rowsInserted=false;
+  try{
+   const rows=[];
+   for(let i=0;i<originals.length;i++){
+    const file=originals[i];
+    if(!/^image\\/(png|jpeg|webp)$/.test(file.type))throw new Error(file.name+" nu este PNG, JPG sau WebP.");
+    if(file.size>20*1024*1024)throw new Error(file.name+" depășește limita de 20 MB.");
+    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const path="general/"+Date.now()+"-"+i+"-"+safeName;
+    const message="Se publică fotografia "+(i+1)+" din "+originals.length+"…";
+    status(message);if(statusEl)statusEl.textContent=message;
+    const up=await window.vortyxSupabase.storage.from("brand-spot-assets").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(up.error)throw up.error;
+    uploaded.push(path);
+    const assetUrl=window.vortyxSupabase.storage.from("brand-spot-assets").getPublicUrl(path).data.publicUrl;
+    rows.push({campaign_id:null,title:originals.length>1?(titleBase+" · "+file.name):titleBase,asset_type:"image",platform:"all",asset_url:assetUrl,is_published:true});
+   }
+   const result=await window.vortyxSupabase.from("brand_spot_assets").insert(rows);
+   if(result.error)throw result.error;
+   rowsInserted=true;
+   selectedOriginalFiles=[];imageLibrary=[];renderImageLibrary();
+   if(statusEl)statusEl.textContent=originals.length+" fotografii publicate în galeria generală VORTYX.";
+   status(originals.length+" fotografii publicate cu succes. Le găsești în VORTYX Partnerships → Materiale publicate.");
+   try{showModule("partnerships");document.getElementById("vx-partnerships-refresh")?.click();}catch(navError){console.warn("Navigare după publicare:",navError);}
+  }catch(error){
+   if(!rowsInserted&&uploaded.length){try{await window.vortyxSupabase.storage.from("brand-spot-assets").remove(uploaded);}catch(cleanupError){console.warn("Curățare fișiere incomplete:",cleanupError);}}
+   const message=String(error?.message||error);
+   status("Publicarea a eșuat: "+message);
+   if(statusEl)statusEl.textContent="Eroare la publicare: "+message;
+   console.error("VORTYX Creative Gallery publish:",error);
+  }finally{
+   if(button){button.disabled=false;button.textContent="Trimite în galeria creatorilor";}
+  }
+ }
  function renderImageLibrary(){const host=$("vxcs-image-library");if(!host)return;host.innerHTML=imageLibrary.map((item,i)=>'<button type="button" class="vxcs-image-thumb '+(project.imageData===item.data?"active":"") +'" data-index="'+i+'" title="'+esc(item.name)+'"><img src="'+item.data+'" alt="'+esc(item.name)+'"><span>'+esc(item.name)+'</span></button>').join("");host.querySelectorAll(".vxcs-image-thumb").forEach(b=>b.addEventListener("click",()=>selectLibraryImage(Number(b.dataset.index))));}\n function selectLibraryImage(index){const item=imageLibrary[index];if(!item)return;project.imageData=item.data;const im=new Image();im.onload=()=>{bgImage=im;draw();renderImageLibrary();};im.src=item.data;}\n function layerY(layer){return project.positions[layer]??.5;}
  function pointerDown(e){const c=canvas(),r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*c.height;const layer=$("vxcs-layer")?.value||"title";dragOffset=y-c.height*layerY(layer);dragging=true;c.setPointerCapture?.(e.pointerId);}
  function pointerMove(e){if(!dragging)return;const c=canvas(),r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*c.height;const layer=$("vxcs-layer")?.value||"title";project.positions[layer]=Math.max(.07,Math.min(.9,(y-dragOffset)/c.height));draw();}
  function pointerUp(){dragging=false;}
- function init(){if(ready||!canvas())return;ready=true;setInputs();syncCanvasSize();["title","body","cta","brand","bg","accent"].forEach(k=>$("vxcs-"+k)?.addEventListener("input",()=>{project[k]=$("vxcs-"+k).value;draw();}));$("vxcs-format")?.addEventListener("change",e=>{project.format=e.target.value;syncCanvasSize();});$("vxcs-template")?.addEventListener("change",e=>{project.template=e.target.value;});$("vxcs-image")?.addEventListener("change",e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;const valid=files.filter(f=>/^image\/(png|jpeg|webp)$/.test(f.type)&&f.size<=12*1024*1024);const rejected=files.length-valid.length;if(!valid.length){status("Alege fotografii PNG, JPG sau WebP de maximum 12 MB fiecare.");e.target.value="";return;}imageLibrary=[];let pending=valid.length;valid.forEach(file=>{const reader=new FileReader();reader.onload=()=>{imageLibrary.push({name:file.name,data:reader.result,file});if(--pending===0){renderImageLibrary();selectLibraryImage(0);status("Au fost încărcate "+imageLibrary.length+" fotografii. Alege miniatura pe care vrei să o folosești.");if(rejected)status(imageLibrary.length+" fotografii încărcate; "+rejected+" fișiere respinse (format sau peste 12 MB).");}};reader.onerror=()=>{if(--pending===0){renderImageLibrary();if(imageLibrary.length)selectLibraryImage(0);status("Unele fotografii nu au putut fi citite.");}};reader.readAsDataURL(file);});e.target.value="";});canvas().addEventListener("pointerdown",pointerDown);canvas().addEventListener("pointermove",pointerMove);canvas().addEventListener("pointerup",pointerUp);canvas().addEventListener("pointercancel",pointerUp);renderProjects();}
+ function init(){if(ready||!canvas())return;ready=true;setInputs();syncCanvasSize();["title","body","cta","brand","bg","accent"].forEach(k=>$("vxcs-"+k)?.addEventListener("input",()=>{project[k]=$("vxcs-"+k).value;draw();}));$("vxcs-format")?.addEventListener("change",e=>{project.format=e.target.value;syncCanvasSize();});$("vxcs-template")?.addEventListener("change",e=>{project.template=e.target.value;});$("vxcs-image")?.addEventListener("change",e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;const valid=files.filter(f=>/^image\/(png|jpeg|webp)$/.test(f.type)&&f.size<=12*1024*1024);const rejected=files.length-valid.length;if(!valid.length){status("Alege fotografii PNG, JPG sau WebP de maximum 12 MB fiecare.");e.target.value="";return;}selectedOriginalFiles=valid.slice();imageLibrary=[];let pending=valid.length;valid.forEach(file=>{const reader=new FileReader();reader.onload=()=>{imageLibrary.push({name:file.name,data:reader.result,file});if(--pending===0){renderImageLibrary();selectLibraryImage(0);status("Au fost încărcate "+imageLibrary.length+" fotografii. Alege miniatura pe care vrei să o folosești.");if(rejected)status(imageLibrary.length+" fotografii încărcate; "+rejected+" fișiere respinse (format sau peste 12 MB).");}};reader.onerror=()=>{if(--pending===0){renderImageLibrary();if(imageLibrary.length)selectLibraryImage(0);status("Unele fotografii nu au putut fi citite.");}};reader.readAsDataURL(file);});e.target.value="";});canvas().addEventListener("pointerdown",pointerDown);canvas().addEventListener("pointermove",pointerMove);canvas().addEventListener("pointerup",pointerUp);canvas().addEventListener("pointercancel",pointerUp);renderProjects();}
  const observer=new MutationObserver(()=>{if($("module-creative")?.classList.contains("active"))init();});const mod=$("module-creative");if(mod)observer.observe(mod,{attributes:true,attributeFilter:["class"]});document.addEventListener("DOMContentLoaded",init);setTimeout(init,0);
 })();
 
