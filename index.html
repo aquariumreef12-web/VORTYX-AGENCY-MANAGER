@@ -688,7 +688,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
             <div class="section-title">Team Management</div>
             <div class="page-sub">Manageri și responsabilități</div>
           </div>
-          <button class="btn" onclick="openManagerModal()">+ Adaugă manager</button>
+          <button class="btn" data-admin-only onclick="openManagerModal()">+ Adaugă manager nou</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -1846,6 +1846,7 @@ async function vortyxLoadManagersFromSupabase(){
 }
 
 function openManagerModal(){
+  if(!["admin","administrator","owner","superadmin","super_admin"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase())){notify("Doar administratorul poate adăuga manageri.");return;}
   openModal(`
     <h2>Adaugă manager nou în VORTYX</h2>
     <p class="stat-note">Va fi creat un cont real de manager și va primi invitația de activare pe email.</p>
@@ -1877,6 +1878,7 @@ async function saveManager(){
 }
 
 async function deleteManager(id){
+  if(!["admin","administrator","owner","superadmin","super_admin"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase())){notify("Doar administratorul poate elimina manageri.");return;}
   const manager=state.managers.find(m=>String(m.id)===String(id));if(!manager)return;
   if(!confirm("Elimini managerul "+manager.name+" din echipa activă? Accesul în aplicație va fi revocat. Contul și istoricul vor fi păstrate, iar creatorii nu vor fi șterși."))return;
   try{
@@ -1888,6 +1890,7 @@ async function deleteManager(id){
 }
 
 async function restoreManager(id){
+  if(!["admin","administrator","owner","superadmin","super_admin"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase())){notify("Doar administratorul poate reactiva manageri.");return;}
   const manager=state.managers.find(m=>String(m.id)===String(id));if(!manager)return;
   if(!confirm("Reactivezi accesul managerului "+manager.name+" în VORTYX?"))return;
   try{
