@@ -984,6 +984,28 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
   <div class="card"><div class="stat-label">În analiză</div><div class="stat-value" id="vxp-review">—</div></div>
   <div class="card"><div class="stat-label">Campanii active</div><div class="stat-value" id="vxp-active">—</div></div>
  </div>
+ <div class="section" style="margin:18px 0;padding:16px;border:1px solid rgba(255,255,255,.12);border-radius:16px">
+  <div class="section-title">Creează VORTYX BRAND SPOT</div>
+  <div class="stat-note" style="margin-bottom:12px">Campania pornește ca draft. Publicarea este permisă după contract, verificarea încasării și aprobarea administratorului. Fondul creatorilor este setat implicit la 50%.</div>
+  <form id="vx-brand-spot-create" class="form-grid">
+   <label>Brand / companie *<input name="company_name" required maxlength="140"></label>
+   <label>Titlul campaniei *<input name="title" required maxlength="180"></label>
+   <label>Țară<select name="country_code"><option value="RO">România</option><option value="DE">Germania</option></select></label>
+   <label>Tip campanie<select name="campaign_type"><option value="creator_campaign">Campanie creatori</option><option value="live_promotion">Promovare LIVE</option><option value="ugc">UGC</option><option value="sponsorship">Sponsorizare</option><option value="product_launch">Lansare produs</option></select></label>
+   <label>Valoare contract<input name="budget" type="number" min="0" step="0.01" required></label>
+   <label>Monedă<select name="currency"><option value="EUR">EUR</option><option value="RON">RON</option></select></label>
+   <label>Încasare eligibilă confirmată<input name="eligible_received_amount" type="number" min="0" step="0.01" value="0" required></label>
+   <label>Număr maxim creatori<input name="max_creators" type="number" min="1" max="500" placeholder="Fără limită fixă"></label>
+   <label>Începe<input name="starts_at" type="date"></label><label>Se încheie<input name="ends_at" type="date"></label>
+   <label>Deadline înscrieri<input name="application_deadline" type="date"></label>
+   <label class="vxb-full">Descriere publică<textarea name="public_brief" maxlength="1500" rows="2"></textarea></label>
+   <label class="vxb-full">Cerințe și livrabile<textarea name="requirements" maxlength="2500" rows="3"></textarea></label>
+   <div><button class="btn gold-btn" type="submit">Creează campania ca draft</button></div>
+  </form>
+  <div id="vx-brand-spot-create-status" class="stat-note" role="status"></div>
+ </div>
+ <div id="vx-brand-spot-campaigns" class="section"></div>
+ <div id="vx-brand-spot-applications" class="section"></div>
  <div id="vx-partnerships-content" class="section"><div class="stat-note">Se încarcă solicitările comerciale…</div></div>
 </section>
 </main>
@@ -6517,35 +6539,64 @@ async function vxBirthdaySave(creators){
 (()=> {
  const module=document.getElementById("module-partnerships");if(!module)return;
  const panel=document.getElementById("vx-partnerships-content");
+ const campaignsPanel=document.getElementById("vx-brand-spot-campaigns");
+ const appsPanel=document.getElementById("vx-brand-spot-applications");
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const admin=()=>["admin","administrator","owner"].includes(String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||document.body.dataset.vortyxRole||"").toLowerCase());
+ const admin=()=>["admin","administrator","owner","superadmin","super_admin"].includes(String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||document.body.dataset.vortyxRole||"").toLowerCase());
+ const money=(n,c)=>new Intl.NumberFormat("ro-RO",{style:"currency",currency:c||"EUR",maximumFractionDigits:2}).format(Number(n||0));
  async function load(){
   if(!module.classList.contains("active"))return;
-  if(!admin()){panel.innerHTML='<p class="stat-note">Modulul Parteneriate este disponibil administratorilor. Solicitările sunt administrate central de VORTYX.</p>';return;}
+  if(!admin()){panel.innerHTML='<p class="stat-note">Modulul Parteneriate este disponibil administratorilor. Solicitările sunt administrate central de VORTYX.</p>';campaignsPanel.innerHTML="";appsPanel.innerHTML="";return;}
   if(!window.vortyxSupabase||(typeof vortyxSession==="undefined"||!vortyxSession)){panel.textContent="Conectează-te pentru a vedea solicitările.";return;}
-  panel.innerHTML='<p class="stat-note">Se încarcă…</p>';
+  panel.innerHTML='<p class="stat-note">Se încarcă solicitările…</p>';
   try{
-   const [req,camp]=await Promise.all([
+   const [req,camp,apps]=await Promise.all([
     window.vortyxSupabase.from("brand_partnership_requests").select("*").order("created_at",{ascending:false}).limit(100),
-    window.vortyxSupabase.from("brand_partnership_campaigns").select("id,status").limit(500)
+    window.vortyxSupabase.from("brand_partnership_campaigns").select("*").order("created_at",{ascending:false}).limit(100),
+    window.vortyxSupabase.from("brand_spot_applications").select("*").order("created_at",{ascending:false}).limit(500)
    ]);
-   if(req.error)throw req.error;if(camp.error)throw camp.error;
-   const rows=req.data||[], campaigns=camp.data||[];
+   if(req.error)throw req.error;if(camp.error)throw camp.error;if(apps.error)throw apps.error;
+   const rows=req.data||[], campaigns=camp.data||[], applications=apps.data||[];
    document.getElementById("vxp-new").textContent=rows.filter(x=>x.status==="new").length;
    document.getElementById("vxp-review").textContent=rows.filter(x=>["reviewing","qualified","proposal_sent"].includes(x.status)).length;
-   document.getElementById("vxp-active").textContent=campaigns.filter(x=>x.status==="active").length;
+   document.getElementById("vxp-active").textContent=campaigns.filter(x=>x.status==="active"&&x.public_listing).length;
+   campaignsPanel.innerHTML='<div class="section-title">BRAND SPOTS · CAMPANII</div><div class="stat-note">Activează publicarea numai după ce contractul și încasarea eligibilă au fost verificate.</div>'+
+    (campaigns.length?'<div class="table-wrap"><table><thead><tr><th>BRAND / CAMPANIE</th><th>CONTRACT</th><th>ÎNCASAT ELIGIBIL</th><th>FOND CREATORI 50%</th><th>STATUS / PUBLICARE</th><th>ACȚIUNI</th></tr></thead><tbody>'+
+    campaigns.map(c=>'<tr><td><strong>'+esc(c.company_name)+'</strong><div class="stat-note">'+esc(c.title)+'</div><div class="stat-note">'+esc(c.country_code)+' · '+esc(c.campaign_type)+'</div></td><td>'+money(c.budget,c.currency)+'</td><td><input type="number" min="0" step="0.01" data-camp-received="'+esc(c.id)+'" value="'+esc(c.eligible_received_amount||0)+'" style="max-width:130px"></td><td>'+money(Number(c.eligible_received_amount||0)*Number(c.creator_share_percent||50)/100,c.currency)+'<div class="stat-note">'+esc(c.creator_share_percent||50)+'% din încasarea eligibilă</div></td><td><select data-camp-status="'+esc(c.id)+'"><option value="draft" '+(c.status==="draft"?"selected":"")+'>Draft</option><option value="matching" '+(c.status==="matching"?"selected":"")+'>Matching</option><option value="awaiting_creator" '+(c.status==="awaiting_creator"?"selected":"")+'>Așteaptă creatorii</option><option value="active" '+(c.status==="active"?"selected":"")+'>Activă</option><option value="completed" '+(c.status==="completed"?"selected":"")+'>Finalizată</option><option value="cancelled" '+(c.status==="cancelled"?"selected":"")+'>Anulată</option></select><label class="stat-note"><input type="checkbox" data-camp-public="'+esc(c.id)+'" '+(c.public_listing?"checked":"")+'> Publică</label><div class="stat-note">Telegram: '+(c.telegram_published_at?"Publicat":"În așteptare")+'</div></td><td><button class="btn secondary" data-camp-save="'+esc(c.id)+'">Salvează</button><button class="btn secondary" data-camp-calc="'+esc(c.id)+'">Calculează fond</button></td></tr>').join("")+
+    '</tbody></table></div>':'<div class="empty">Nu există campanii create.</div>');
+   campaignsPanel.querySelectorAll("[data-camp-save]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.campSave;const received=Number(campaignsPanel.querySelector('[data-camp-received="'+id+'"]').value||0);const status=campaignsPanel.querySelector('[data-camp-status="'+id+'"]').value;const listing=campaignsPanel.querySelector('[data-camp-public="'+id+'"]').checked;if(listing&&(status!=="active"||received<=0)){alert("Pentru publicare: campania trebuie să fie Activă și să aibă o încasare eligibilă confirmată mai mare decât zero.");return;}b.disabled=true;const {error}=await window.vortyxSupabase.from("brand_partnership_campaigns").update({eligible_received_amount:received,status,public_listing:listing,updated_at:new Date().toISOString()}).eq("id",id);b.disabled=false;if(error){alert("Nu s-a putut salva: "+error.message);return;}notify("Campania a fost actualizată. Publicarea Telegram se procesează automat.");load();}));
+   campaignsPanel.querySelectorAll("[data-camp-calc]").forEach(b=>b.addEventListener("click",()=>calculate(b.dataset.campCalc,b)));
+   appsPanel.innerHTML='<div class="section-title">ÎNSCRIERI CREATORI · PUNCTAJ ȘI SELECȚIE</div><div class="stat-note">Punctele se acordă pentru activitate, livrabile aprobate și rezultate. Doar creatorii marcați „Finalizat” intră în calculul fondului.</div>'+
+    (applications.length?'<div class="table-wrap"><table><thead><tr><th>CAMPANIE / CREATOR</th><th>STATUS</th><th>ACTIVITATE</th><th>LIVRABILE</th><th>REZULTATE</th><th>TOTAL</th><th>ALOCAT</th><th></th></tr></thead><tbody>'+
+    applications.map(a=>{const c=campaigns.find(x=>x.id===a.campaign_id)||{};return '<tr><td><strong>'+esc(c.title||"Campanie")+'</strong><div class="stat-note">@'+esc(a.tiktok_username)+'</div></td><td><select data-app-status="'+esc(a.id)+'">'+["applied","selected","declined","withdrawn","completed"].map(k=>'<option value="'+k+'" '+(a.status===k?"selected":"")+'>'+k+'</option>').join("")+'</select></td><td><input type="number" min="0" step="0.5" data-app-activity="'+esc(a.id)+'" value="'+esc(a.activity_points)+'" style="width:72px"></td><td><input type="number" min="0" step="0.5" data-app-deliverable="'+esc(a.id)+'" value="'+esc(a.deliverable_points)+'" style="width:72px"></td><td><input type="number" min="0" step="0.5" data-app-result="'+esc(a.id)+'" value="'+esc(a.result_points)+'" style="width:72px"></td><td>'+esc(a.allocation_points)+'</td><td>'+money(a.allocated_amount,c.currency)+'</td><td><button class="btn secondary" data-app-save="'+esc(a.id)+'">Salvează</button></td></tr>';}).join("")+
+    '</tbody></table></div>':'<div class="empty">Nu există încă înscrieri la campanii.</div>');
+   appsPanel.querySelectorAll("[data-app-save]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.appSave;const get=attr=>appsPanel.querySelector('['+attr+'="'+id+'"]');const patch={status:get("data-app-status").value,activity_points:Number(get("data-app-activity").value||0),deliverable_points:Number(get("data-app-deliverable").value||0),result_points:Number(get("data-app-result").value||0),updated_at:new Date().toISOString()};const {error}=await window.vortyxSupabase.from("brand_spot_applications").update(patch).eq("id",id);if(error){alert(error.message);return;}notify("Punctajul și statusul creatorului au fost salvate.");load();}));
    const labels={new:"Nouă",reviewing:"În analiză",qualified:"Calificată",proposal_sent:"Ofertă trimisă",active:"Activă",closed:"Închisă",rejected:"Respinsă"};
    panel.innerHTML='<div class="section-title">Solicitări de la companii ('+rows.length+')</div><div class="stat-note" style="margin:6px 0 16px">Datele de contact sunt vizibile doar administratorilor autorizați.</div>'+
     (rows.length?'<div class="table-wrap"><table><thead><tr><th>COMPANIE / CONTACT</th><th>CAMPANIE</th><th>BUGET / ȚARĂ</th><th>PRIMITĂ</th><th>STATUS</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><td><strong>'+esc(r.company_name)+'</strong><div class="stat-note">'+esc(r.contact_name)+' · '+esc(r.contact_email)+'</div><div class="stat-note">'+esc(r.contact_phone||"")+' · '+(r.website?'<a href="'+esc(r.website)+'" target="_blank" rel="noopener">Website ↗</a>':"")+'</div></td><td>'+esc(r.campaign_type)+'<div class="stat-note">'+esc(r.product_service)+'</div><div class="stat-note">'+esc(r.industry||"")+'</div></td><td>'+esc(r.budget_range||"Nespecificat")+'<div class="stat-note">'+esc(r.country_code)+'</div></td><td>'+esc(new Date(r.created_at).toLocaleString("ro-RO"))+'</td><td><select data-vxp-status="'+esc(r.id)+'">'+Object.keys(labels).map(k=>'<option value="'+k+'" '+(r.status===k?'selected':'')+'>'+labels[k]+'</option>').join("")+'</select><div class="stat-note">'+esc(r.preferred_period||"")+'</div></td></tr><tr><td colspan="5"><details><summary>Brief și public țintă</summary><p>'+esc(r.brief||"Fără brief")+'</p><p>'+esc(r.target_audience||"Public nespecificat")+'</p><label>Notițe interne <textarea data-vxp-notes="'+esc(r.id)+'" rows="2">'+esc(r.admin_notes||"")+'</textarea></label><button class="btn secondary" data-vxp-save="'+esc(r.id)+'">Salvează notițele</button></details></td></tr>').join("")+
-    '</tbody></table></div>':'<div class="empty">Nu există încă solicitări de la companii. Formularul public este activ pe pagina VORTYX FOR BRANDS.</div>');
+    '</tbody></table></div>':'<div class="empty">Nu există încă solicitări de la companii.</div>');
    panel.querySelectorAll("[data-vxp-status]").forEach(el=>el.addEventListener("change",async()=>{const {error}=await window.vortyxSupabase.from("brand_partnership_requests").update({status:el.value,updated_at:new Date().toISOString()}).eq("id",el.dataset.vxpStatus);if(error){alert("Statusul nu a putut fi salvat: "+error.message);return;}load();}));
    panel.querySelectorAll("[data-vxp-save]").forEach(el=>el.addEventListener("click",async()=>{const id=el.dataset.vxpSave;const notes=panel.querySelector('[data-vxp-notes="'+id+'"]').value;const {error}=await window.vortyxSupabase.from("brand_partnership_requests").update({admin_notes:notes,updated_at:new Date().toISOString()}).eq("id",id);if(error){alert(error.message);return;}el.textContent="Salvat";}));
   }catch(e){panel.innerHTML='<p class="stat-note">Eroare la încărcarea parteneriatelor: '+esc(e.message||e)+'</p>';}
  }
+ async function calculate(campaignId,button){
+  const cRes=await window.vortyxSupabase.from("brand_partnership_campaigns").select("*").eq("id",campaignId).single();if(cRes.error){alert(cRes.error.message);return;}const c=cRes.data;
+  if(Number(c.eligible_received_amount||0)<=0){alert("Nu există încă încasare eligibilă confirmată.");return;}
+  const aRes=await window.vortyxSupabase.from("brand_spot_applications").select("*").eq("campaign_id",campaignId).eq("status","completed");if(aRes.error){alert(aRes.error.message);return;}
+  const eligible=(aRes.data||[]).filter(a=>Number(a.allocation_points)>0);const total=eligible.reduce((n,a)=>n+Number(a.allocation_points),0);if(!total){alert("Nu există creatori finalizați cu punctaj valid.");return;}
+  const pool=Number(c.eligible_received_amount)*Number(c.creator_share_percent||50)/100;let allocated=0;
+  button.disabled=true;
+  try{for(let i=0;i<eligible.length;i++){const a=eligible[i];const amount=i===eligible.length-1?Math.round((pool-allocated)*100)/100:Math.round((pool*Number(a.allocation_points)/total)*100)/100;allocated+=amount;
+    const row={campaign_id:campaignId,creator_id:a.creator_id,tiktok_username:a.tiktok_username,allocation_points:a.allocation_points,amount,currency:c.currency||"EUR",status:"calculated",calculation_snapshot:{pool,eligible_received_amount:c.eligible_received_amount,creator_share_percent:c.creator_share_percent,activity_points:a.activity_points,deliverable_points:a.deliverable_points,result_points:a.result_points,total_points:a.allocation_points,all_creators_points:total},updated_at:new Date().toISOString()};
+    const {error}=await window.vortyxSupabase.from("brand_spot_earnings").upsert(row,{onConflict:"campaign_id,creator_id"});if(error)throw error;
+    const upd=await window.vortyxSupabase.from("brand_spot_applications").update({allocated_amount:amount,updated_at:new Date().toISOString()}).eq("id",a.id);if(upd.error)throw upd.error;
+  }notify("Distribuția a fost calculată. Total fond creatori: "+money(pool,c.currency)+". Plățile nu au fost executate.");}catch(e){alert("Calculul nu a putut fi finalizat: "+e.message);}finally{button.disabled=false;load();}
+ }
+ const createForm=document.getElementById("vx-brand-spot-create");
+ createForm?.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(createForm);const status=document.getElementById("vx-brand-spot-create-status");const row={company_name:String(fd.get("company_name")).trim(),title:String(fd.get("title")).trim(),country_code:String(fd.get("country_code")),campaign_type:String(fd.get("campaign_type")),budget:Number(fd.get("budget")||0),currency:String(fd.get("currency")),eligible_received_amount:Number(fd.get("eligible_received_amount")||0),creator_share_percent:50,max_creators:fd.get("max_creators")?Number(fd.get("max_creators"):null,starts_at:fd.get("starts_at")||null,ends_at:fd.get("ends_at")||null,application_deadline:fd.get("application_deadline")||null,public_brief:String(fd.get("public_brief")||"").trim()||null,requirements:String(fd.get("requirements")||"").trim()||null,status:"draft",public_listing:false,selection_method:"performance"};status.textContent="Se creează draftul…";const {error}=await window.vortyxSupabase.from("brand_partnership_campaigns").insert(row);if(error){status.textContent="Eroare: "+error.message;return;}createForm.reset();createForm.querySelector('[name="eligible_received_amount"]').value="0";status.textContent="Campania a fost creată ca draft. Verifică încasarea și condițiile înainte de publicare.";load();});
  document.getElementById("vx-partnerships-refresh")?.addEventListener("click",load);
- const observer=new MutationObserver(()=>{if(module.classList.contains("active"))load();});
- observer.observe(module,{attributes:true,attributeFilter:["class"]});
+ const observer=new MutationObserver(()=>{if(module.classList.contains("active"))load();});observer.observe(module,{attributes:true,attributeFilter:["class"]});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&module.classList.contains("active"))load();});
 })();
 </script>\n
