@@ -2254,6 +2254,7 @@ async function vortyxSyncBackstageCreatorToSupabase(creator){
     full_name:String(creator.name||creator.full_name||username).trim(),
     tiktok_username:username,
     country:String(creator.country||"RO").trim(),
+    country_code:String(creator.country||"RO").trim().toUpperCase(),
     import_metadata:backstageMetadata
   };
   if(managerRow)payload.manager_id=managerRow.id;
