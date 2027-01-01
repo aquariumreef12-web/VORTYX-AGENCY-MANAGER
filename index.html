@@ -6571,10 +6571,11 @@ async function vxBirthdaySave(creators){
     window.vortyxSupabase.from("brand_spot_earnings").select("*").order("created_at",{ascending:false}).limit(500),
     window.vortyxSupabase.from("brand_spot_assets").select("*").order("created_at",{ascending:false}).limit(200),
     window.vortyxSupabase.from("brand_spot_submissions").select("*").order("submitted_at",{ascending:false}).limit(300),
-    window.vortyxSupabase.from("brand_spot_tracking").select("*").order("created_at",{ascending:false}).limit(500)
+    window.vortyxSupabase.from("brand_spot_tracking").select("*").order("created_at",{ascending:false}).limit(500),
+    window.vortyxSupabase.from("brand_spot_asset_selections").select("*").order("selected_at",{ascending:false}).limit(1000)
    ]);
-   if(req.error)throw req.error;if(camp.error)throw camp.error;if(apps.error)throw apps.error;if(assets.error)throw assets.error;if(submissions.error)throw submissions.error;if(tracking.error)throw tracking.error;if(earnings.error)throw earnings.error;
-   const rows=req.data||[], campaigns=camp.data||[], applications=apps.data||[], earningRows=earnings.data||[], assetRows=assets.data||[], submissionRows=submissions.data||[], trackingRows=tracking.data||[];
+   if(req.error)throw req.error;if(camp.error)throw camp.error;if(apps.error)throw apps.error;if(assets.error)throw assets.error;if(submissions.error)throw submissions.error;if(tracking.error)throw tracking.error;if(assetSelections.error)throw assetSelections.error;if(earnings.error)throw earnings.error;
+   const rows=req.data||[], campaigns=camp.data||[], applications=apps.data||[], earningRows=earnings.data||[], assetRows=assets.data||[], submissionRows=submissions.data||[], trackingRows=tracking.data||[], assetSelectionRows=assetSelections.data||[];
    document.getElementById("vxp-new").textContent=rows.filter(x=>x.status==="new").length;
    document.getElementById("vxp-review").textContent=rows.filter(x=>["reviewing","qualified","proposal_sent"].includes(x.status)).length;
    document.getElementById("vxp-active").textContent=campaigns.filter(x=>x.status==="active"&&x.public_listing).length;
@@ -6586,6 +6587,7 @@ async function vxBirthdaySave(creators){
    campaignsPanel.querySelectorAll("[data-camp-calc]").forEach(b=>b.addEventListener("click",()=>calculate(b.dataset.campCalc,b)));
    const assetList=document.getElementById("vx-brand-spot-assets-list");
    if(assetList){assetList.innerHTML='<div class="section-title">Materiale publicate ('+assetRows.length+')</div>'+(assetRows.length?'<div class="table-wrap"><table><thead><tr><th>TITLU</th><th>CAMPANIE</th><th>TIP / PLATFORMĂ</th><th>LINK</th><th>VIZIBIL</th></tr></thead><tbody>'+assetRows.map(a=>'<tr><td>'+esc(a.title)+'</td><td>'+(a.campaign_id?esc((campaigns.find(c=>c.id===a.campaign_id)||{}).title||"Campanie"):"General") +'</td><td>'+esc(a.asset_type)+' / '+esc(a.platform)+'</td><td><a href="'+esc(a.asset_url)+'" target="_blank" rel="noopener">Deschide ↗</a></td><td>'+(a.is_published?"Da":"Nu")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Nu există materiale încărcate.</div>');}
+   if(assetList){assetList.innerHTML+='<div class="section-title" style="margin-top:18px">MATERIALE ALESE DE CREATORI ('+assetSelectionRows.length+')</div>'+(assetSelectionRows.length?'<div class="table-wrap"><table><thead><tr><th>CREATOR</th><th>CAMPANIE</th><th>MATERIAL</th><th>DATA</th></tr></thead><tbody>'+assetSelectionRows.map(x=>{const t=trackingRows.find(r=>r.creator_id===x.creator_id&&r.campaign_id===x.campaign_id)||{},a=assetRows.find(r=>r.id===x.asset_id)||{},c=campaigns.find(r=>r.id===x.campaign_id)||{};return '<tr><td>@'+esc(t.tiktok_username||x.creator_id)+'</td><td>'+esc(c.title||"Campanie")+'</td><td>'+esc(a.title||x.asset_id)+'</td><td>'+esc(new Date(x.selected_at).toLocaleDateString("ro-RO"))+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty">Creatorii nu au selectat încă materiale.</div>');}
    const assetFormEl=document.getElementById("vx-brand-spot-asset-form");
    const campaignPicker=document.getElementById("vx-brand-spot-asset-campaign");
    if(campaignPicker)campaignPicker.innerHTML='<option value="">Material general VORTYX</option>'+campaigns.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+' · '+esc(c.company_name)+'</option>').join("");
