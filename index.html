@@ -6822,7 +6822,7 @@ async function vxBirthdaySave(creators){
   const originals=selectedOriginalFiles.length?selectedOriginalFiles.slice():imageLibrary.map(x=>x.file).filter(Boolean);
   if(!originals.length){status("Selectează fotografiile în câmpul «Încarcă fotografii» și așteaptă să apară miniaturile.");return;}
   if(originals.length>20){status("Galeria acceptă maximum 20 de fotografii într-o singură încărcare.");return;}
-  if(!window.vortyxSupabase||!vortyxSession){status("Sesiunea Manager nu este activă. Ieși și autentifică-te din nou în Manager.");return;}
+  if(!window.vortyxSupabase||typeof vortyxSession==="undefined"||!vortyxSession){status("Sesiunea Manager nu este activă. Ieși și autentifică-te din nou în Manager.");return;}
   updateFromInputs();
   const campaignId=String($("vxcs-campaign")?.value||"").trim();
   if(!campaignId){status("Alege mai întâi campania în care trebuie publicate fotografiile.");return;}
