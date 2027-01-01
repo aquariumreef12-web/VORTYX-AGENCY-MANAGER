@@ -1012,7 +1012,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
     <div class="vxcs-card"><div class="section-title">3. Stil și fundal</div>
      <label class="vxcs-label">Culoare accent<input id="vxcs-accent" type="color" value="#a77cff"></label>
      <label class="vxcs-label">Culoare fundal<input id="vxcs-bg" type="color" value="#11101b"></label>
-     <label class="vxcs-label">Fotografii pentru material (poți selecta mai multe)<input id="vxcs-image" class="field" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><div class="stat-note">Selectează mai multe fotografii dintr-o singură fereastră. Apoi apasă pe miniatura dorită pentru a o folosi ca fundal.</div><div id="vxcs-image-library" class="vxcs-image-library" aria-live="polite"></div>
+     <label class="vxcs-label">Galeria campaniei<select id="vxcs-campaign" class="field" required><option value="">Se încarcă lista campaniilor…</option></select></label><div class="stat-note">Alege campania în care trebuie să apară fotografiile. Fără o campanie selectată, materialele nu vor fi publicate în galeria unei campanii.</div><label class="vxcs-label">Fotografii pentru material (poți selecta mai multe)<input id="vxcs-image" class="field" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><div class="stat-note">Selectează mai multe fotografii dintr-o singură fereastră. Toate fotografiile selectate vor fi încărcate în galeria campaniei, nu doar miniatura aleasă ca fundal.</div><div id="vxcs-image-library" class="vxcs-image-library" aria-live="polite"></div>
      <label class="vxcs-label">Element selectat<select id="vxcs-layer" class="field"><option value="title">Titlu</option><option value="body">Descriere</option><option value="cta">CTA</option><option value="brand">Brand</option><option value="extra">Text suplimentar</option></select></label>
      <div class="stat-note">Poți muta textul direct pe planșă. Alege elementul din listă pentru a-l repoziționa.</div>
     </div>
@@ -6786,6 +6786,7 @@ async function vxBirthdaySave(creators){
  const canvas=()=>$("vxcs-canvas");
  const ctx=()=>canvas()?.getContext("2d");
  function status(t){if($("vxcs-status"))$("vxcs-status").textContent=t;}
+ async function loadCreativeCampaigns(){const select=$("vxcs-campaign");if(!select)return;if(!window.vortyxSupabase||typeof vortyxSession==="undefined"||!vortyxSession){select.innerHTML='<option value="">Autentifică-te în Manager pentru a încărca campaniile</option>';return;}try{const {data,error}=await window.vortyxSupabase.from("brand_partnership_campaigns").select("id,title,company_name,status").order("created_at",{ascending:false}).limit(100);if(error)throw error;const list=data||[];select.innerHTML='<option value="">Alege campania în care publici</option>'+list.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title||"Campanie")+' · '+esc(c.company_name||"VORTYX")+' · '+esc(c.status||"draft")+'</option>').join("");if(!list.length)select.innerHTML='<option value="">Nu există campanii create încă</option>';}catch(error){select.innerHTML='<option value="">Nu s-au putut încărca campaniile</option>';status("Nu am putut încărca lista campaniilor: "+String(error?.message||error));}}
  function sizeFor(format){return format==="story"?[1080,1920]:format==="square"?[1080,1080]:format==="landscape"?[1920,1080]:[1080,1350];}
  function syncCanvasSize(){const [w,h]=sizeFor(project.format);const c=canvas();if(!c)return;c.width=w;c.height=h;draw();}
  function fitText(text,maxWidth,fontSize,weight="700"){const c=ctx();let size=fontSize;c.font=weight+" "+size+"px Arial";while(c.measureText(text).width>maxWidth&&size>24){size-=2;c.font=weight+" "+size+"px Arial";}return size;}
@@ -6823,6 +6824,8 @@ async function vxBirthdaySave(creators){
   if(originals.length>20){status("Galeria acceptă maximum 20 de fotografii într-o singură încărcare.");return;}
   if(!window.vortyxSupabase||!vortyxSession){status("Sesiunea Manager nu este activă. Ieși și autentifică-te din nou în Manager.");return;}
   updateFromInputs();
+  const campaignId=String($("vxcs-campaign")?.value||"").trim();
+  if(!campaignId){status("Alege mai întâi campania în care trebuie publicate fotografiile.");return;}
   if(button){button.disabled=true;button.textContent="Se publică fotografiile…";}
   const statusEl=$("vx-brand-spot-assets-status");
   const titleBase=(project.title||"Galerie foto VORTYX").trim().slice(0,160)||"Galerie foto VORTYX";
@@ -6835,21 +6838,21 @@ async function vxBirthdaySave(creators){
     if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error(file.name+" nu este PNG, JPG sau WebP.");
     if(file.size>20*1024*1024)throw new Error(file.name+" depășește limita de 20 MB.");
     const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-    const path="general/"+Date.now()+"-"+i+"-"+safeName;
+    const path=campaignId+"/"+Date.now()+"-"+i+"-"+safeName;
     const message="Se publică fotografia "+(i+1)+" din "+originals.length+"…";
     status(message);if(statusEl)statusEl.textContent=message;
     const up=await window.vortyxSupabase.storage.from("brand-spot-assets").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
     if(up.error)throw up.error;
     uploaded.push(path);
     const assetUrl=window.vortyxSupabase.storage.from("brand-spot-assets").getPublicUrl(path).data.publicUrl;
-    rows.push({campaign_id:null,title:originals.length>1?(titleBase+" · "+file.name):titleBase,asset_type:"image",platform:"all",asset_url:assetUrl,is_published:true});
+    rows.push({campaign_id:campaignId,title:originals.length>1?(titleBase+" · "+file.name):titleBase,asset_type:"image",platform:"all",asset_url:assetUrl,is_published:true});
    }
    const result=await window.vortyxSupabase.from("brand_spot_assets").insert(rows);
    if(result.error)throw result.error;
    rowsInserted=true;
    selectedOriginalFiles=[];imageLibrary=[];renderImageLibrary();
-   if(statusEl)statusEl.textContent=originals.length+" fotografii publicate în galeria generală VORTYX.";
-   status(originals.length+" fotografii publicate cu succes. Le găsești în VORTYX Partnerships → Materiale publicate.");
+   if(statusEl)statusEl.textContent=originals.length+" fotografii publicate în galeria campaniei selectate.";
+   status(originals.length+" fotografii asociate campaniei și publicate. Creatorii le pot vedea în «Vezi galeria campaniei».");
    try{showModule("partnerships");document.getElementById("vx-partnerships-refresh")?.click();}catch(navError){console.warn("Navigare după publicare:",navError);}
   }catch(error){
    if(!rowsInserted&&uploaded.length){try{await window.vortyxSupabase.storage.from("brand-spot-assets").remove(uploaded);}catch(cleanupError){console.warn("Curățare fișiere incomplete:",cleanupError);}}
@@ -6865,7 +6868,7 @@ async function vxBirthdaySave(creators){
  function pointerDown(e){const c=canvas(),r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*c.height;const layer=$("vxcs-layer")?.value||"title";dragOffset=y-c.height*layerY(layer);dragging=true;c.setPointerCapture?.(e.pointerId);}
  function pointerMove(e){if(!dragging)return;const c=canvas(),r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*c.height;const layer=$("vxcs-layer")?.value||"title";project.positions[layer]=Math.max(.07,Math.min(.9,(y-dragOffset)/c.height));draw();}
  function pointerUp(){dragging=false;}
- function init(){if(ready||!canvas())return;ready=true;setInputs();syncCanvasSize();["title","body","cta","brand","bg","accent"].forEach(k=>$("vxcs-"+k)?.addEventListener("input",()=>{project[k]=$("vxcs-"+k).value;draw();}));$("vxcs-format")?.addEventListener("change",e=>{project.format=e.target.value;syncCanvasSize();});$("vxcs-template")?.addEventListener("change",e=>{project.template=e.target.value;});$("vxcs-image")?.addEventListener("change",e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;const valid=files.filter(f=>/^image\/(png|jpeg|webp)$/.test(f.type)&&f.size<=12*1024*1024);const rejected=files.length-valid.length;if(!valid.length){status("Alege fotografii PNG, JPG sau WebP de maximum 12 MB fiecare.");e.target.value="";return;}selectedOriginalFiles=valid.slice();imageLibrary=[];let pending=valid.length;valid.forEach(file=>{const reader=new FileReader();reader.onload=()=>{imageLibrary.push({name:file.name,data:reader.result,file});if(--pending===0){renderImageLibrary();selectLibraryImage(0);status("Au fost încărcate "+imageLibrary.length+" fotografii. Alege miniatura pe care vrei să o folosești.");if(rejected)status(imageLibrary.length+" fotografii încărcate; "+rejected+" fișiere respinse (format sau peste 12 MB).");}};reader.onerror=()=>{if(--pending===0){renderImageLibrary();if(imageLibrary.length)selectLibraryImage(0);status("Unele fotografii nu au putut fi citite.");}};reader.readAsDataURL(file);});e.target.value="";});canvas().addEventListener("pointerdown",pointerDown);canvas().addEventListener("pointermove",pointerMove);canvas().addEventListener("pointerup",pointerUp);canvas().addEventListener("pointercancel",pointerUp);renderProjects();}
+ function init(){if(ready||!canvas())return;ready=true;setInputs();loadCreativeCampaigns();syncCanvasSize();["title","body","cta","brand","bg","accent"].forEach(k=>$("vxcs-"+k)?.addEventListener("input",()=>{project[k]=$("vxcs-"+k).value;draw();}));$("vxcs-format")?.addEventListener("change",e=>{project.format=e.target.value;syncCanvasSize();});$("vxcs-template")?.addEventListener("change",e=>{project.template=e.target.value;});$("vxcs-image")?.addEventListener("change",e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;const valid=files.filter(f=>/^image\/(png|jpeg|webp)$/.test(f.type)&&f.size<=12*1024*1024);const rejected=files.length-valid.length;if(!valid.length){status("Alege fotografii PNG, JPG sau WebP de maximum 12 MB fiecare.");e.target.value="";return;}selectedOriginalFiles=valid.slice();imageLibrary=[];let pending=valid.length;valid.forEach(file=>{const reader=new FileReader();reader.onload=()=>{imageLibrary.push({name:file.name,data:reader.result,file});if(--pending===0){renderImageLibrary();selectLibraryImage(0);status("Au fost încărcate "+imageLibrary.length+" fotografii. Alege miniatura pe care vrei să o folosești.");if(rejected)status(imageLibrary.length+" fotografii încărcate; "+rejected+" fișiere respinse (format sau peste 12 MB).");}};reader.onerror=()=>{if(--pending===0){renderImageLibrary();if(imageLibrary.length)selectLibraryImage(0);status("Unele fotografii nu au putut fi citite.");}};reader.readAsDataURL(file);});e.target.value="";});canvas().addEventListener("pointerdown",pointerDown);canvas().addEventListener("pointermove",pointerMove);canvas().addEventListener("pointerup",pointerUp);canvas().addEventListener("pointercancel",pointerUp);renderProjects();}
  const observer=new MutationObserver(()=>{if($("module-creative")?.classList.contains("active"))init();});const mod=$("module-creative");if(mod)observer.observe(mod,{attributes:true,attributeFilter:["class"]});document.addEventListener("DOMContentLoaded",init);setTimeout(init,0);
 })();
 
