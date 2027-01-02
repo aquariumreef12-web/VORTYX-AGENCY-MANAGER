@@ -2144,12 +2144,22 @@ function backstageImportIdentity(value){
   return String(value??"").trim().replace(/^@/,"").toLowerCase();
 }
 function backstageDetectMetricMode(headers){
-  const labels=(headers||[]).map(backstageNormalize);
+  const labels=(headers||[]).map(backstageNormalize).filter(label=>/(diamond|live|minute|duration|day|zi)/.test(label));
   const dailyMarkers=["daily","perday","last24hours","last24h","today","ziua","zilnic","ultimele24ore","ultimele24h","last7days"];
-  const cumulativeMarkers=["monthly","monthtodate","cumulative","acumulat","cumulat","luna","monthlytotal","totaldiamonds","total"];
   if(labels.some(label=>dailyMarkers.some(marker=>label.includes(marker))))return "daily";
-  if(labels.some(label=>cumulativeMarkers.some(marker=>label.includes(marker))))return "cumulative";
   return "cumulative";
+}
+function backstagePeriodColumns(headers,cols,mode){
+  const result={...cols};
+  if(mode!=="daily")return result;
+  const normalized=(headers||[]).map(backstageNormalize);
+  const dailyMarkers=["daily","perday","last24hours","last24h","today","ziua","zilnic","ultimele24ore","ultimele24h","last7days"];
+  const terms={diamonds:["diamond"],duration:["live","duration","minute"],days:["live","day","zi"]};
+  for(const field of Object.keys(terms)){
+    const index=normalized.findIndex(label=>terms[field].some(term=>label.includes(term))&&dailyMarkers.some(marker=>label.includes(marker)));
+    if(index>=0)result[field]=index;
+  }
+  return result;
 }
 function backstageParseImportNumber(value){
   if(typeof value==="number"){
@@ -2447,8 +2457,10 @@ async function importBackstageFromCreators(){
     const importedCreators=[];
     const previousMonth=backstagePreviousMonth(month);
     const importedAt=new Date().toISOString();
+    const detectedMetricMode=backstageDetectMetricMode(rows[headerIndex]);
+    const metricCols=backstagePeriodColumns(rows[headerIndex],cols,detectedMetricMode);
     for(const row of rows.slice(headerIndex+1)){
-      const get=k=>cols[k]>=0?row[cols[k]]:"";
+      const get=k=>{const index=metricCols[k]??cols[k];return index>=0?row[index]:"";};
       const username=String(get("username")??"").trim().replace(/^@/,"");
       if(!username){skipped++;continue;}
       const identity=backstageImportIdentity(username);
@@ -2538,7 +2550,7 @@ async function importBackstageFromCreators(){
     }
     // Calculează automat LIVE REWARDS din același import Backstage, fără introducere manuală.
     try{
-      const metricMode=backstageDetectMetricMode(rows[headerIndex]);
+      const metricMode=detectedMetricMode;
       const scoreDate=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Bucharest"});
       const rewardRows=importedCreators.map(creator=>({
         creator_id:String(creator.supabaseId||creator.id||""),
