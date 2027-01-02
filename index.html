@@ -2476,6 +2476,9 @@ async function importBackstageFromCreators(){
       if(rawCreatorId&&!creatorId)warnings.push("ID TikTok nevalid pentru @"+username+" («"+rawCreatorId+"»); asocierea se face după username.");
       const byName=creatorByName.get(identity);
       const byId=creatorId?creatorByTikTokId.get(creatorId):null;
+      // Păstrăm cheia username-ului anterior pentru a o elimina după asocierea
+      // creatorului prin ID-ul TikTok stabil.
+      const idName=byId?backstageImportIdentity(byId.username||byId.handle||byId.tiktok_username):"";
       const storedId=String(byName?.tiktokCreatorId||"").trim();
       const sameTikTokIdentity=Boolean(byName&&byId&&byName!==byId&&storedId===creatorId&&String(byId.tiktokCreatorId||"")===creatorId);
       if(ambiguousNames.has(identity)||
@@ -2497,7 +2500,7 @@ async function importBackstageFromCreators(){
       if(beforeMetrics.diamonds>=10000&&incomingDiamonds<beforeMetrics.diamonds*.2)warnings.push("Scădere neobișnuită de diamante pentru @"+username+"; verifică rândul înainte să folosești raportul.");
       if(beforeMetrics.liveDays>=5&&incomingLiveDays===0)warnings.push("Raportul indică 0 zile LIVE pentru @"+username+", deși importul anterior avea activitate.");
       // Un ID TikTok stabil permite preluarea username-ului nou din raport.
-      if(byId&&idName&&idName!==identity)creatorByName.delete(idName);
+      if(byId&&idName&&idName!==identity&&creatorByName.get(idName)===byId)creatorByName.delete(idName);
       creatorByName.set(identity,creator);
       creator.backstagePresent=true;
       const name=String(get("name")||"").trim();
