@@ -5218,7 +5218,6 @@ function vortyxQueueSharedRealtimeRow(payload,pendingRows,agentOnly){
   const allowed=agentOnly?VORTYX_AGENT_SHARED_KEYS:VORTYX_SHARED_MODULE_KEYS;
   if(!allowed.includes(key))return;
   pendingRows.set(key,row);
-  const timerName=agentOnly?"vortyxCreatorActionsRefreshTimer":"vortyxSharedModulesRefreshTimer";
   clearTimeout(agentOnly?vortyxCreatorActionsRefreshTimer:vortyxSharedModulesRefreshTimer);
   const timer=setTimeout(()=>{
     vortyxFlushSharedRealtimeRows(pendingRows,agentOnly).catch(error=>console.error("Shared module realtime refresh:",error));
