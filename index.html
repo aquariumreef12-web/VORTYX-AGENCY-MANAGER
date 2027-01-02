@@ -3305,26 +3305,34 @@ async function vortyxInitializeAuth(){
     vortyxShowLogin();
   }
 
-  window.vortyxSupabase.auth.onAuthStateChange(
-    async(event,session)=>{
-      if(event==="SIGNED_OUT"){
-        vortyxSession=null;
-        vortyxProfile=null;
-        vortyxAcademyExplicitAdmin=false;
-        if(vortyxMatchesRealtimeChannel){
-          window.vortyxSupabase.removeChannel(vortyxMatchesRealtimeChannel);
-          vortyxMatchesRealtimeChannel=null;
-        }
-        remoteMatches=[];
-        renderMatches();
-        vortyxShowLogin();
+  // Supabase auth callbacks run inside the auth client's internal lock.
+  // Do not await database queries from inside onAuthStateChange: doing so can
+  // deadlock the client and leave the UI stuck at "Se încarcă profilul...".
+  window.vortyxSupabase.auth.onAuthStateChange((event,session)=>{
+    if(event==="SIGNED_OUT"){
+      vortyxSession=null;
+      vortyxProfile=null;
+      vortyxAcademyExplicitAdmin=false;
+      if(vortyxMatchesRealtimeChannel){
+        window.vortyxSupabase.removeChannel(vortyxMatchesRealtimeChannel);
+        vortyxMatchesRealtimeChannel=null;
       }
-
-      if(event==="SIGNED_IN" && session){
-        await vortyxLoadProfile(session);
-      }
+      remoteMatches=[];
+      renderMatches();
+      vortyxShowLogin();
+      return;
     }
-  );
+
+    if(event==="SIGNED_IN" && session){
+      setTimeout(()=>{
+        vortyxLoadProfile(session).catch(error=>{
+          console.error("VORTYX profile load after sign-in:",error);
+          vortyxShowLogin();
+          vortyxSetAuthError("Sesiunea este validă, dar profilul nu s-a putut încărca: "+(error?.message||"eroare necunoscută"));
+        });
+      },0);
+    }
+  });
 }
 
 async function vortyxLogin(){
