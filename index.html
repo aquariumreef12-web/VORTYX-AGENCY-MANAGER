@@ -912,7 +912,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
           <div class="toolbar" style="margin-top:14px;gap:10px;flex-wrap:wrap"><button class="btn" type="button" onclick="vxLiveRewardsSave()">Salvează punctajele selectate</button><button class="btn secondary" type="button" onclick="vxLiveRewardsSelectAll(true)">Selectează toți</button><button class="btn secondary" type="button" onclick="vxLiveRewardsSelectAll(false)">Deselectează</button></div>
           <div id="vxLrStatus" class="page-sub" role="status" style="margin-top:10px"></div>
         </div>
-        <div class="card" style="margin-top:14px"><div class="section-title">Clasamentul zilei · TOP 10</div><div class="page-sub">Sunt afișate numai scoruri verificate și creatori care sunt încă validați în lista Backstage.</div><div id="vxLrLeaderboard" style="margin-top:12px"><div class="empty">Alege data și actualizează clasamentul.</div></div></div>
+        <div class="card" style="margin-top:14px"><div class="section-head" style="margin-bottom:10px"><div><div class="section-title">Clasamentul zilei · TOP 10</div><div class="page-sub">Sunt afișate numai scoruri verificate și creatori care sunt încă validați în lista Backstage.</div></div><button class="btn gold-btn" id="vxLrPublishNowBtn" type="button" onclick="vxLiveRewardsPublishNow()">📣 Publică Telegram acum</button></div><div id="vxLrLeaderboard" style="margin-top:12px"><div class="empty">Alege data și actualizează clasamentul.</div></div></div>
       </div>
     </section>
 
@@ -1879,6 +1879,27 @@ async function vxLiveRewardsLoad(){
   if(host)host.innerHTML=rows.length?'<div style="overflow:auto"><table class="data-table" style="width:100%"><thead><tr><th>Loc</th><th>Creator</th><th>LIVE min.</th><th>Diamante</th><th>Puncte</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr><td><strong>#'+(i+1)+'</strong></td><td>'+escapeHTML(x.name||"Creator")+(x.username?'<div class="stat-note">@'+escapeHTML(String(x.username).replace(/^@/,""))+'</div>':'')+'</td><td>'+vxLrNum(x.live_minutes)+'</td><td>'+vxLrNum(x.diamonds)+'</td><td><strong>'+vxLrNum(x.total_points)+'</strong></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Nu există încă punctaje verificate pentru această zi.</div>';
   const saved=document.getElementById("vxLrSavedCount");if(saved)saved.textContent=rows.length;vxLrStatus("Clasament încărcat pentru "+date+". "+rows.length+" poziții verificate.");return data;
  }catch(error){if(host)host.innerHTML='<div class="empty">Clasamentul nu a putut fi încărcat.</div>';vxLrStatus(error.message,true);throw error;}
+}
+async function vxLiveRewardsPublishNow(){
+ const date=vxLrDate(),button=document.getElementById("vxLrPublishNowBtn");
+ if(!confirm("Publici acum clasamentul TOP 10 pentru "+date+" în topicul Telegram VORTYX LIVE REWARDS? Mesajul va fi trimis o singură dată pentru această dată."))return;
+ if(button){button.disabled=true;button.textContent="Se publică…";}
+ vxLrStatus("Se trimite clasamentul în Telegram…");
+ try{
+  const result=await vxLrApi("/api/live-rewards/publish-now","POST",{score_date:date});
+  if(result.published){
+   vxLrStatus("Publicat cu succes în Telegram · TOPIC 1088 · "+result.count+" creatori · "+date+".");
+   if(button)button.textContent="✓ Publicat în Telegram";
+  }else if(result.reason==="already_published"){
+   vxLrStatus("Clasamentul pentru "+date+" a fost deja publicat în Telegram. Nu am trimis un duplicat.",true);
+   if(button)button.textContent="Deja publicat";
+  }else{
+   throw new Error(result.reason==="no_verified_backstage_scores"?"Nu există punctaje verificate pentru această dată.":(result.reason||"Publicarea nu a fost efectuată."));
+  }
+ }catch(error){
+  vxLrStatus(error.message,true);
+  if(button){button.disabled=false;button.textContent="📣 Publică Telegram acum";}
+ }
 }
 async function vxLiveRewardsSave(){
  const date=vxLrDate(),selected=Array.from(document.querySelectorAll("#vxLrCreatorRows tr[data-creator-id]")).filter(row=>row.querySelector(".vx-lr-select")?.checked);
