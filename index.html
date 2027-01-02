@@ -5181,18 +5181,56 @@ async function vortyxLoadCreatorActionsForAgent(){
   return true;
 }
 
+const VORTYX_AGENT_SHARED_KEYS=["creatorActions","creatorGoals","creatorOnboarding","calendarEvents","recruitmentTargets","recruitmentAssignments","auditLog"];
+const vortyxCreatorActionsPendingRows=new Map();
+async function vortyxFlushSharedRealtimeRows(pendingRows,agentOnly){
+  if(document.visibilityState!=="visible"||!window.vortyxSupabase||!vortyxSession)return;
+  const events=Array.from(pendingRows.values());pendingRows.clear();
+  const allowed=agentOnly?VORTYX_AGENT_SHARED_KEYS:VORTYX_SHARED_MODULE_KEYS;
+  const rows=events.filter(row=>row&&allowed.includes(String(row.module_key||""))&&Array.isArray(row.payload));
+  const missing=events.filter(row=>row&&allowed.includes(String(row.module_key||""))&&!Array.isArray(row.payload)).map(row=>String(row.module_key));
+  if(missing.length){
+    const {data,error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
+      .select("module_key,payload,updated_at").in("module_key",[...new Set(missing)]);
+    if(error)throw error;
+    rows.push(...(data||[]));
+  }
+  let changed=false;
+  for(const row of rows){
+    const key=String(row.module_key||"");
+    const next=(Array.isArray(row.payload)?row.payload:[]).filter(item=>item?._vortyxDeleted!==true);
+    if(JSON.stringify(state[key]||[])===JSON.stringify(next))continue;
+    state[key]=next;changed=true;
+    if(key==="competitions"||key==="calendarEvents")vortyxRememberCampaignBaseline(key,next);
+  }
+  if(!changed)return;
+  vortyxBaseSaveState();
+  if(agentOnly){if(typeof renderAgentHome==="function")renderAgentHome();}
+  else{
+    if(typeof renderAll==="function")renderAll();
+    if(rows.some(row=>row.module_key==="competitions")&&typeof renderCompetitions==="function")renderCompetitions();
+  }
+}
+function vortyxQueueSharedRealtimeRow(payload,pendingRows,agentOnly){
+  if(payload?.eventType==="DELETE")return;
+  const row=payload?.new;
+  const key=String(row?.module_key||"");
+  const allowed=agentOnly?VORTYX_AGENT_SHARED_KEYS:VORTYX_SHARED_MODULE_KEYS;
+  if(!allowed.includes(key))return;
+  pendingRows.set(key,row);
+  const timerName=agentOnly?"vortyxCreatorActionsRefreshTimer":"vortyxSharedModulesRefreshTimer";
+  clearTimeout(agentOnly?vortyxCreatorActionsRefreshTimer:vortyxSharedModulesRefreshTimer);
+  const timer=setTimeout(()=>{
+    vortyxFlushSharedRealtimeRows(pendingRows,agentOnly).catch(error=>console.error("Shared module realtime refresh:",error));
+  },450);
+  if(agentOnly)vortyxCreatorActionsRefreshTimer=timer;else vortyxSharedModulesRefreshTimer=timer;
+}
 function vortyxSubscribeCreatorActions(){
   if(!window.vortyxSupabase||!vortyxSession)return;
   if(vortyxCreatorActionsChannel)window.vortyxSupabase.removeChannel(vortyxCreatorActionsChannel).catch(()=>{});
   vortyxCreatorActionsChannel=window.vortyxSupabase.channel("vortyx-creator-actions-live")
     .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},payload=>{
-      const key=String(payload?.new?.module_key||payload?.old?.module_key||"");
-      if(!["creatorActions","creatorGoals","creatorOnboarding","calendarEvents","recruitmentTargets","recruitmentAssignments","auditLog"].includes(key))return;
-      clearTimeout(vortyxCreatorActionsRefreshTimer);
-      vortyxCreatorActionsRefreshTimer=setTimeout(()=>{
-        if(document.visibilityState!=="visible")return;
-        vortyxLoadCreatorActionsForAgent().catch(error=>console.error("Creator actions refresh:",error));
-      },650);
+      vortyxQueueSharedRealtimeRow(payload,vortyxCreatorActionsPendingRows,true);
     }).subscribe();
 }
 
@@ -5270,6 +5308,7 @@ async function vortyxSaveSharedModulesToSupabase(){
   if(error)throw error;
 }
 
+const vortyxSharedModulesPendingRows=new Map();
 function vortyxSubscribeSharedModules(){
   if(!window.vortyxSupabase||!vortyxSession)return;
   if(vortyxSharedModulesChannel){
@@ -5278,13 +5317,7 @@ function vortyxSubscribeSharedModules(){
   }
   vortyxSharedModulesChannel=window.vortyxSupabase.channel("vortyx-agency-shared-modules-live")
     .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},payload=>{
-      const key=String(payload?.new?.module_key||payload?.old?.module_key||"");
-      if(!VORTYX_SHARED_MODULE_KEYS.includes(key))return;
-      clearTimeout(vortyxSharedModulesRefreshTimer);
-      vortyxSharedModulesRefreshTimer=setTimeout(()=>{
-        if(document.visibilityState!=="visible")return;
-        vortyxLoadSharedModulesFromSupabase().catch(error=>console.error("Shared modules live refresh:",error));
-      },650);
+      vortyxQueueSharedRealtimeRow(payload,vortyxSharedModulesPendingRows,false);
     }).subscribe();
 }
 
