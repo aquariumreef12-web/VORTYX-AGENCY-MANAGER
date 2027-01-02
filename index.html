@@ -2548,7 +2548,7 @@ async function importBackstageFromCreators(){
         live_minutes:Number(creator.liveMinutes)||0,
         live_days:Number(creator.liveDays)||0,
         raw_metrics:{report_month:month,source_headers:rows[headerIndex]}
-      })).filter(item=>/^[0-9a-f-]{36}$/i.test(item.creator_id)&&/^\\d{10,25}$/.test(item.tiktok_creator_id));
+      })).filter(item=>/^[0-9a-f-]{36}$/i.test(item.creator_id)&&/^\d{10,25}$/.test(item.tiktok_creator_id));
       if(!rewardRows.length)throw new Error("Nu au fost găsite ID-uri cloud și TikTok valide pentru punctaj.");
       const rewardResult=await vxLrApi("/api/live-rewards/backstage-import","POST",{
         score_date:scoreDate,metric_mode:metricMode,country,source_file_name:file.name,rows:rewardRows
