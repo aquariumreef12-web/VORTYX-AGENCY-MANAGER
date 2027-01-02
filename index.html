@@ -1312,6 +1312,9 @@ function toggleMenu(){
   document.getElementById("sidebar").classList.toggle("open");
 }
 function showModule(name){
+  if(vortyxSession && titles[name] && document.getElementById("module-"+name)){
+    try{localStorage.setItem("vortyx-manager-last-module",name);}catch(error){console.warn("Nu s-a putut salva pagina activă:",error);}
+  }
   document.querySelectorAll(".module").forEach(x=>x.classList.remove("active"));
   document.getElementById("module-"+name)?.classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(x=>{
@@ -1345,6 +1348,17 @@ function showModule(name){
 document.querySelectorAll(".nav-btn").forEach(btn=>{
   btn.addEventListener("click",()=>showModule(btn.dataset.module));
 });
+
+function vortyxRestoreLastModule(){
+  if(!vortyxSession)return false;
+  let saved="";
+  try{saved=localStorage.getItem("vortyx-manager-last-module")||"";}catch(error){}
+  const module=document.getElementById("module-"+saved);
+  const nav=Array.from(document.querySelectorAll(".nav-btn")).find(button=>button.dataset.module===saved);
+  const visible=nav && getComputedStyle(nav).display!=="none";
+  showModule(module && titles[saved] && visible ? saved : "dashboard");
+  return true;
+}
 
 function currentCountry(){
   return document.getElementById("globalCountry").value;
@@ -3045,6 +3059,14 @@ renderAll();
 console.log("VORTYX AGENCY frontend initialized.");
 </script>
 <style>
+body.vortyx-auth-checking .app{visibility:hidden}
+body.vortyx-auth-checking #vortyxAuth{display:flex}
+body.vortyx-auth-checking #vortyxAuth .auth-box>*:not(.auth-logo){display:none!important}
+body.vortyx-auth-checking #vortyxAuth .auth-logo::after{
+  content:"Se verifică sesiunea...";
+  display:block;font-size:12px;letter-spacing:1px;color:var(--muted);
+  font-weight:500;margin-top:18px
+}
 #vortyxAuth{
   position:fixed;
   inset:0;
@@ -3173,7 +3195,7 @@ function vortyxAuthConfigured() {
 
 
 function vortyxShowLogin() {
-    document.body.classList.remove("vortyx-authenticated");
+    document.body.classList.remove("vortyx-authenticated","vortyx-auth-checking");
 
     const login = document.getElementById("vortyxAuth");
     if (login) {
@@ -3182,6 +3204,7 @@ function vortyxShowLogin() {
 }
 
 function vortyxHideLogin() {
+    document.body.classList.remove("vortyx-auth-checking");
     document.body.classList.add("vortyx-authenticated");
 
     const login = document.getElementById("vortyxAuth");
@@ -3232,7 +3255,8 @@ function vortyxAuthConfigured() {
 
 async function vortyxInitializeAuth(){
 
-  vortyxShowLogin();
+  // Restaurăm sesiunea existentă fără să cerem din nou datele de login.
+  document.body.classList.add("vortyx-auth-checking");
 
   if(!vortyxAuthConfigured()){
     const status = document.getElementById("backendStatus");
@@ -3242,12 +3266,13 @@ async function vortyxInitializeAuth(){
         "Supabase neconfigurat – verifică datele proiectului.";
       status.className = "tag";
     }
-
+    vortyxShowLogin();
     return;
   }
 
 
   if(!window.supabase){
+    vortyxShowLogin();
     vortyxSetAuthError("Biblioteca Supabase nu a putut fi încărcată.");
     return;
   }
@@ -3708,6 +3733,10 @@ async function vortyxLoadProfile(session){
     console.error("VORTYX matches load:", matchSyncError);
     notify("Nu s-au putut încărca meciurile online: " + matchSyncError.message);
   }
+
+  // După restaurarea sesiunii și încărcarea permisiunilor, revenim la
+  // ultima rubrică folosită, nu la Command Center/Dashboard.
+  vortyxRestoreLastModule();
 }
 
 async function vortyxResetPassword(){
