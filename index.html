@@ -3567,7 +3567,7 @@ async function vortyxLoadProfile(session){
   const {data:roleRecord,error:roleError}=await vortyxAuthQueryWithRetry(()=>window.vortyxSupabase
     .from("user_roles")
     .select("role")
-    .eq("id",session.user.id)
+    .eq("user_id",session.user.id)
     .maybeSingle());
 
   if(roleError&&vortyxAuthIsTemporaryError(roleError)){
