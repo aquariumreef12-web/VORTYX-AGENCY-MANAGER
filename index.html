@@ -419,6 +419,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
   <button class="nav-btn" data-module="competitions">
     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v6a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 1v5m-5 3h10"/></svg></span> Competitions
   </button>
+  <button class="nav-btn" data-module="live-rewards" data-admin-only><span class="nav-icon">🏆</span> VORTYX LIVE REWARDS</button>
   <button class="nav-btn" data-module="academy">
     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6c4 4 8 4 12 0v-6m4-2v7"/></svg></span> Academy
   </button>
@@ -895,6 +896,26 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
       </div>
     </section>
 
+    <!-- VORTYX LIVE REWARDS -->
+    <section class="module" id="module-live-rewards" data-admin-only>
+      <div class="section">
+        <div class="section-head"><div><div class="section-title">🏆 VORTYX LIVE REWARDS</div><div class="page-sub">Administrare punctaje zilnice și clasament TOP 10 · exclusiv creatori validați TikTok Backstage</div></div><button class="btn secondary" type="button" onclick="vxLiveRewardsLoad()">Actualizează clasamentul</button></div>
+        <div class="grid" style="margin-top:16px">
+          <div class="card"><div class="stat-label">Creatori eligibili</div><div class="stat-value" id="vxLrEligibleCount">—</div><div class="stat-note">Sursa: Creators / Backstage, nu Recruitment</div></div>
+          <div class="card"><div class="stat-label">Poziții în TOP 10</div><div class="stat-value" id="vxLrSavedCount">—</div><div class="stat-note">Scoruri verificate pentru data selectată</div></div>
+          <div class="card"><div class="stat-label">Publicare Telegram</div><div class="stat-value">23:55</div><div class="stat-note">Topicul oficial VORTYX LIVE REWARDS · ID 1088</div></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="section-head"><div><div class="section-title">Import punctaje zilnice</div><div class="page-sub">Selectează creatorii și introdu valorile verificate pentru ziua aleasă.</div></div><input class="field" id="vxLrDate" type="date" style="max-width:180px"></div>
+          <div class="page-sub" style="margin:10px 0">Punctajele pe componente sunt introduse de administrator. Nu sunt estimate din totalurile lunare Backstage.</div>
+          <div style="overflow:auto;margin-top:12px"><table class="data-table" style="min-width:1050px;width:100%"><thead><tr><th>Selectează</th><th>Creator Backstage</th><th>LIVE min.</th><th>Diamante</th><th>Activitate pts</th><th>Diamante pts</th><th>Progres pts</th><th>Misiuni pts</th></tr></thead><tbody id="vxLrCreatorRows"><tr><td colspan="8" class="empty">Se încarcă lista creatorilor eligibili…</td></tr></tbody></table></div>
+          <div class="toolbar" style="margin-top:14px;gap:10px;flex-wrap:wrap"><button class="btn" type="button" onclick="vxLiveRewardsSave()">Salvează punctajele selectate</button><button class="btn secondary" type="button" onclick="vxLiveRewardsSelectAll(true)">Selectează toți</button><button class="btn secondary" type="button" onclick="vxLiveRewardsSelectAll(false)">Deselectează</button></div>
+          <div id="vxLrStatus" class="page-sub" role="status" style="margin-top:10px"></div>
+        </div>
+        <div class="card" style="margin-top:14px"><div class="section-title">Clasamentul zilei · TOP 10</div><div class="page-sub">Sunt afișate numai scoruri verificate și creatori care sunt încă validați în lista Backstage.</div><div id="vxLrLeaderboard" style="margin-top:12px"><div class="empty">Alege data și actualizează clasamentul.</div></div></div>
+      </div>
+    </section>
+
     <!-- ACADEMY -->
     <section class="module" id="module-academy">
       <div class="section">
@@ -1265,6 +1286,7 @@ const titles = {
   rising:["Rising Stars","Evoluție și progres"],
   datacenter:["Data Center","Import și administrare date"],
   competitions:["Competitions","Campanii și competiții"],
+  "live-rewards":["VORTYX LIVE REWARDS","Punctaje zilnice și clasament TOP 10"],
   academy:["Academy","Pregătirea creatorilor și managerilor"],
   "video-studio":["Video Studio","Creare videoclipuri cu Agnes AI"],
   "agent-home":["Panou agent","Creatorii mei și progresul LIVE"],
@@ -1300,6 +1322,7 @@ function showModule(name){
   document.getElementById("sidebar").classList.remove("open");
   renderAll();
   if(name === "agent-home")renderAgentHome();
+  if(name === "live-rewards")vxLiveRewardsInit();
   if(name === "matches")renderCalendar();
   if(name === "academy" && typeof renderAcademy === "function"){
     renderAcademy();
@@ -1805,6 +1828,63 @@ function renderAgentHome(){
   }).join(""):list.length?'<div class="empty">Nu sunt acțiuni de urmărit pe baza raportului curent.</div>':'<div class="empty">Nu am găsit creatori alocați acestui cont. Verifică dacă numele din profil corespunde agentului din importul Backstage.</div>';
   document.getElementById("agentCreatorList").innerHTML=list.length?list.slice().sort((a,b)=>(Number(monthStats(b).diamonds)||0)-(Number(monthStats(a).diamonds)||0)).map(c=>{const m=monthStats(c);const days=Number(m.liveDays)||0;const maxDays=30;const pct=Math.min(100,Math.round(days/maxDays*100));return `<div class="agent-creator"><div class="agent-creator-head"><div><div class="agent-creator-name">${c.username?'<a class="recruit-profile-link agent-profile-link" href="https://www.tiktok.com/@'+encodeURIComponent(String(c.username).replace(/^@/,""))+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(c.name||c.username)+'</a>':escapeHTML(c.name)}</div><div class="agent-creator-meta">${escapeHTML(c.username?"@"+String(c.username).replace(/^@/,""):"")} · ${escapeHTML(c.country||"")}</div></div><span class="tag">${(Number(m.diamonds)||0).toLocaleString("ro-RO")} diamante</span></div><div class="agent-progress-label"><span>${days} zile LIVE · ${Math.round(Number(m.liveMinutes)||0)} min</span><span>${pct}% din 30 zile</span></div><div class="progress"><span style="width:${pct}%"></span></div></div>`;}).join(""):'<div class="empty">Creatorii alocați vor apărea aici după potrivirea agentului din profil cu datele Backstage.</div>';
 }
+
+/* VORTYX LIVE REWARDS — admin console */
+const VX_LR_WORKER="https://vortyx-ai-engine-2026.aquarium-reef12.workers.dev";
+function vxLrIsEligible(c){
+ const m=c?.import_metadata||{};
+ const tid=String(m.tiktokCreatorId||"").trim();
+ return String(m.vortyx_source||"").toLowerCase()==="backstage" && Boolean(m.lastBackstageImport) &&
+  m.backstage_present!==false && /^\\d{10,25}$/.test(tid) && c?.is_archived!==true &&
+  (c?.backstagePresent??m.backstage_present)!==false;
+}
+function vxLrCreators(){
+ return (Array.isArray(state.creators)?state.creators:[]).filter(vxLrIsEligible)
+ .sort((a,b)=>String(a.full_name||a.name||a.tiktok_username||"").localeCompare(String(b.full_name||b.name||b.tiktok_username||""),"ro"));
+}
+function vxLrDate(){const el=document.getElementById("vxLrDate");return el?.value||new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Bucharest"});}
+function vxLrStatus(message,isError=false){const el=document.getElementById("vxLrStatus");if(el){el.textContent=message;el.style.color=isError?"#ff8b8b":"var(--muted)";}}
+function vxLrNum(value){const n=Number(value||0);return Number.isSafeInteger(n)&&n>=0?n:0;}
+function vxLiveRewardsInit(){
+ if(!["admin","administrator","owner"].includes(String(document.body.dataset.vortyxRole||"").toLowerCase())){notify("Modul disponibil numai administratorilor.");return;}
+ const date=document.getElementById("vxLrDate");if(date&&!date.value)date.value=vxLrDate();
+ const creators=vxLrCreators();const count=document.getElementById("vxLrEligibleCount");if(count)count.textContent=creators.length;
+ const body=document.getElementById("vxLrCreatorRows");
+ if(body)body.innerHTML=creators.length?creators.map(c=>{
+  const name=escapeHTML(c.full_name||c.name||c.tiktok_username||"Creator fără nume"),username=String(c.tiktok_username||c.username||"").replace(/^@/,""),id=String(c.id);
+  return '<tr data-creator-id="'+escapeHTML(id)+'"><td><input type="checkbox" class="vx-lr-select" aria-label="Selectează '+name+'"></td><td><strong>'+name+'</strong>'+(username?'<div class="stat-note">@'+escapeHTML(username)+'</div>':'')+'</td>'+
+  ['live_minutes','diamonds','activity_points','diamonds_points','progress_points','mission_points'].map(key=>'<td><input class="field vx-lr-value" data-field="'+key+'" type="number" min="0" step="1" value="0" style="width:105px" aria-label="'+key+'"></td>').join('')+'</tr>';
+ }).join(""):'<tr><td colspan="8" class="empty">Nu există creatori care îndeplinesc toate condițiile Backstage.</td></tr>';
+ vxLiveRewardsLoad().catch(e=>vxLrStatus(e.message,true));
+}
+function vxLiveRewardsSelectAll(checked){document.querySelectorAll("#vxLrCreatorRows .vx-lr-select").forEach(el=>el.checked=!!checked);}
+async function vxLrApi(path,method="GET",body){
+ if(!vortyxSession?.access_token)throw new Error("Sesiunea administratorului a expirat. Autentifică-te din nou.");
+ const response=await fetch(VX_LR_WORKER+path,{method,headers:{"Content-Type":"application/json","Authorization":"Bearer "+vortyxSession.access_token},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({ok:false,error:"Răspuns invalid de la serviciul LIVE REWARDS."}));
+ if(!response.ok||data.ok===false)throw new Error(data.error||("Eroare HTTP "+response.status));return data;
+}
+async function vxLiveRewardsLoad(){
+ const date=vxLrDate(),host=document.getElementById("vxLrLeaderboard");if(host)host.innerHTML='<div class="page-sub">Se actualizează…</div>';
+ try{
+  const data=await vxLrApi("/api/live-rewards/daily-scores?date="+encodeURIComponent(date)),rows=Array.isArray(data.leaderboard)?data.leaderboard:[];
+  if(host)host.innerHTML=rows.length?'<div style="overflow:auto"><table class="data-table" style="width:100%"><thead><tr><th>Loc</th><th>Creator</th><th>LIVE min.</th><th>Diamante</th><th>Puncte</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr><td><strong>#'+(i+1)+'</strong></td><td>'+escapeHTML(x.name||"Creator")+(x.username?'<div class="stat-note">@'+escapeHTML(String(x.username).replace(/^@/,""))+'</div>':'')+'</td><td>'+vxLrNum(x.live_minutes)+'</td><td>'+vxLrNum(x.diamonds)+'</td><td><strong>'+vxLrNum(x.total_points)+'</strong></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Nu există încă punctaje verificate pentru această zi.</div>';
+  const saved=document.getElementById("vxLrSavedCount");if(saved)saved.textContent=rows.length;vxLrStatus("Clasament încărcat pentru "+date+". "+rows.length+" poziții verificate.");return data;
+ }catch(error){if(host)host.innerHTML='<div class="empty">Clasamentul nu a putut fi încărcat.</div>';vxLrStatus(error.message,true);throw error;}
+}
+async function vxLiveRewardsSave(){
+ const date=vxLrDate(),selected=Array.from(document.querySelectorAll("#vxLrCreatorRows tr[data-creator-id]")).filter(row=>row.querySelector(".vx-lr-select")?.checked);
+ if(!selected.length){vxLrStatus("Selectează cel puțin un creator.",true);return;}
+ let scores;
+ try{scores=selected.map(row=>{const item={creator_id:row.dataset.creatorId};row.querySelectorAll(".vx-lr-value").forEach(input=>{const n=Number(input.value||0);if(!Number.isSafeInteger(n)||n<0)throw new Error("Valorile trebuie să fie numere întregi pozitive sau zero.");item[input.dataset.field]=n;});return item;});}
+ catch(e){vxLrStatus(e.message,true);return;}
+ if(!confirm("Salvezi punctajele pentru "+scores.length+" creatori la data "+date+"? Înregistrările existente pentru aceeași zi și creator vor fi actualizate."))return;
+ const button=document.querySelector('#module-live-rewards button[onclick="vxLiveRewardsSave()"]');if(button){button.disabled=true;button.textContent="Se salvează…";}
+ try{const result=await vxLrApi("/api/live-rewards/daily-scores","POST",{score_date:date,scores});vxLrStatus("Succes: "+result.imported+" punctaje salvate și verificate pentru "+date+".");await vxLiveRewardsLoad();notify("Punctajele VORTYX LIVE REWARDS au fost salvate.");}
+ catch(error){vxLrStatus(error.message,true);notify("Eroare LIVE REWARDS: "+error.message);}
+ finally{if(button){button.disabled=false;button.textContent="Salvează punctajele selectate";}}
+}
+
 function renderAll(){
   renderDashboard();renderCreators();renderTeam();renderRankings();renderRising();
   renderBackstageImportReport();
