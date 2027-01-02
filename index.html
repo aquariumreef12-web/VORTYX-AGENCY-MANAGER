@@ -2146,8 +2146,8 @@ function backstageImportIdentity(value){
 function backstageDetectMetricMode(headers){
   const labels=(headers||[]).map(backstageNormalize).filter(label=>/(diamond|live|minute|duration|day|zi)/.test(label));
   const dailyMarkers=["daily","perday","last24hours","last24h","today","ziua","zilnic","ultimele24ore","ultimele24h","last7days"];
-  if(labels.some(label=>dailyMarkers.some(marker=>label.includes(marker))))return "daily";
-  return "cumulative";
+  // Doar dacă toate coloanele de performanță indică explicit valori zilnice folosim modul daily.
+  return labels.length>=2&&labels.every(label=>dailyMarkers.some(marker=>label.includes(marker)))?"daily":"cumulative";
 }
 function backstagePeriodColumns(headers,cols,mode){
   const result={...cols};
