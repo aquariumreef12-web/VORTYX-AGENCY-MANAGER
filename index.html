@@ -3302,7 +3302,8 @@ async function vortyxLogin(){
     return;
   }
 
-  await vortyxLoadProfile(data.session);
+  // SIGNED_IN event loads the profile. Do not start a second concurrent profile lookup.
+  vortyxSetAuthError("Autentificare reușită. Se încarcă profilul și permisiunile...");
 }
 
 
@@ -3512,18 +3513,39 @@ async function vortyxLoadCreatorsFromSupabase(options={}) {
 
 
 
+function vortyxAuthIsTemporaryError(error){
+  const status=Number(error?.status||error?.statusCode||0);
+  const message=String(error?.message||error||"");
+  return [408,429,500,502,503,504,520,522,524].includes(status) ||
+    /timeout|temporar|network|fetch failed|gateway|connection reset/i.test(message);
+}
+async function vortyxAuthQueryWithRetry(run){
+  let result;
+  for(let attempt=0;attempt<3;attempt++){
+    result=await run();
+    if(!result?.error)return result;
+    if(!vortyxAuthIsTemporaryError(result.error)||attempt===2)break;
+    await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+  }
+  return result||{data:null,error:new Error("Serviciul de autentificare nu a răspuns.")};
+}
+
 async function vortyxLoadProfile(session){
   vortyxSession=session;
 
-  const {data,error}=await window.vortyxSupabase
+  const {data,error}=await vortyxAuthQueryWithRetry(()=>window.vortyxSupabase
     .from(VORTYX_SUPABASE_CONFIG.profileTable)
     .select("*")
     .eq("id",session.user.id)
-    .maybeSingle();
+    .maybeSingle());
 
   if(error){
-    vortyxSetAuthError("Nu s-a putut verifica profilul și rolul utilizatorului.");
-    console.error(error);
+    console.error("VORTYX profile lookup:",error);
+    if(vortyxAuthIsTemporaryError(error)){
+      vortyxSetAuthError("Conexiunea la baza de date este temporar lentă. Sesiunea a fost păstrată. Apasă «Conectare» din nou în câteva secunde.");
+      return;
+    }
+    vortyxSetAuthError("Nu s-a putut verifica profilul și rolul utilizatorului: "+error.message);
     await window.vortyxSupabase.auth.signOut();
     return;
   }
@@ -3535,12 +3557,17 @@ async function vortyxLoadProfile(session){
   }
 
   // Dublă verificare: profilul și registrul oficial de roluri trebuie să confirme accesul.
-  const {data:roleRecord,error:roleError}=await window.vortyxSupabase
+  const {data:roleRecord,error:roleError}=await vortyxAuthQueryWithRetry(()=>window.vortyxSupabase
     .from("user_roles")
     .select("role")
     .eq("id",session.user.id)
-    .maybeSingle();
+    .maybeSingle());
 
+  if(roleError&&vortyxAuthIsTemporaryError(roleError)){
+    console.error("VORTYX role lookup temporarily unavailable:",roleError);
+    vortyxSetAuthError("Verificarea rolului durează prea mult. Sesiunea a fost păstrată; încearcă din nou în câteva secunde.");
+    return;
+  }
   if(roleError||!roleRecord){
     vortyxSetAuthError("Acces refuzat: contul nu are un rol Manager autorizat.");
     console.error("VORTYX access role check:",roleError||"Missing user_roles row");
