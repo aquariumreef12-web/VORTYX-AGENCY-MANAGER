@@ -899,7 +899,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
     <!-- VORTYX LIVE REWARDS -->
     <section class="module" id="module-live-rewards" data-admin-only>
       <div class="section">
-        <div class="section-head"><div><div class="section-title">🏆 VORTYX LIVE REWARDS</div><div class="page-sub">Administrare punctaje zilnice și clasament TOP 10 · exclusiv creatori validați TikTok Backstage</div></div><button class="btn secondary" type="button" onclick="vxLiveRewardsLoad()">Actualizează clasamentul</button></div>
+        <div class="section-head"><div><div class="section-title">🏆 VORTYX LIVE REWARDS</div><div class="page-sub">Punctaj automat la fiecare import Backstage · TOP 10 zilnic · exclusiv creatori validați</div></div><button class="btn secondary" type="button" onclick="vxLiveRewardsLoad()">Actualizează clasamentul</button></div>
         <div class="grid" style="margin-top:16px">
           <div class="card"><div class="stat-label">Creatori eligibili</div><div class="stat-value" id="vxLrEligibleCount">—</div><div class="stat-note">Sursa: Creators / Backstage, nu Recruitment</div></div>
           <div class="card"><div class="stat-label">Poziții în TOP 10</div><div class="stat-value" id="vxLrSavedCount">—</div><div class="stat-note">Scoruri verificate pentru data selectată</div></div>
@@ -2143,6 +2143,14 @@ function getCreatorIdentity(username,name,country){
 function backstageImportIdentity(value){
   return String(value??"").trim().replace(/^@/,"").toLowerCase();
 }
+function backstageDetectMetricMode(headers){
+  const labels=(headers||[]).map(backstageNormalize);
+  const dailyMarkers=["daily","perday","last24hours","last24h","today","ziua","zilnic","ultimele24ore","ultimele24h","last7days"];
+  const cumulativeMarkers=["monthly","monthtodate","cumulative","acumulat","cumulat","luna","monthlytotal","totaldiamonds","total"];
+  if(labels.some(label=>dailyMarkers.some(marker=>label.includes(marker))))return "daily";
+  if(labels.some(label=>cumulativeMarkers.some(marker=>label.includes(marker))))return "cumulative";
+  return "cumulative";
+}
 function backstageParseImportNumber(value){
   if(typeof value==="number"){
     if(!Number.isFinite(value)||value<0)throw new Error("Număr invalid.");
@@ -2513,6 +2521,7 @@ async function importBackstageFromCreators(){
       },country);
     }
     let syncedNew=0,syncedUpdated=0;
+    let rewardImportSummary="";
     for(const creator of importedCreators){
       try{
         const temporaryId=creator.id;
@@ -2526,6 +2535,29 @@ async function importBackstageFromCreators(){
       }catch(syncError){
         throw new Error("Creatorul @"+creator.username+" a fost importat local, dar sincronizarea în public.creators a eșuat: "+syncError.message);
       }
+    }
+    // Calculează automat LIVE REWARDS din același import Backstage, fără introducere manuală.
+    try{
+      const metricMode=backstageDetectMetricMode(rows[headerIndex]);
+      const scoreDate=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Bucharest"});
+      const rewardRows=importedCreators.map(creator=>({
+        creator_id:String(creator.supabaseId||creator.id||""),
+        tiktok_creator_id:String(creator.tiktokCreatorId||creator.import_metadata?.tiktokCreatorId||""),
+        username:String(creator.username||creator.tiktok_username||""),
+        diamonds:Number(creator.diamonds)||0,
+        live_minutes:Number(creator.liveMinutes)||0,
+        live_days:Number(creator.liveDays)||0,
+        raw_metrics:{report_month:month,source_headers:rows[headerIndex]}
+      })).filter(item=>/^[0-9a-f-]{36}$/i.test(item.creator_id)&&/^\\d{10,25}$/.test(item.tiktok_creator_id));
+      if(!rewardRows.length)throw new Error("Nu au fost găsite ID-uri cloud și TikTok valide pentru punctaj.");
+      const rewardResult=await vxLrApi("/api/live-rewards/backstage-import","POST",{
+        score_date:scoreDate,metric_mode:metricMode,country,source_file_name:file.name,rows:rewardRows
+      });
+      rewardImportSummary=" LIVE REWARDS: "+rewardResult.scored+" punctaje calculate automat ("+(metricMode==="daily"?"valori zilnice":"diferențe față de importul anterior")+").";
+      if(rewardResult.baseline_only)rewardImportSummary+=" "+rewardResult.baseline_only+" creatori au fost setați ca bază inițială; punctajul lor se calculează la următorul import.";
+    }catch(rewardError){
+      warnings.push("LIVE REWARDS nu a putut calcula automat punctajul: "+rewardError.message);
+      rewardImportSummary=" LIVE REWARDS: calcul automat nereușit — "+rewardError.message;
     }
     let archived=0;
     const fullReport=document.getElementById("backstageFullReport")?.checked===true;
@@ -2564,7 +2596,7 @@ async function importBackstageFromCreators(){
     saveState();
     addActivity("Import Backstage "+country+": "+added+" noi, "+updated+" actualizați");
     renderAll();
-    status.textContent=`Import finalizat: ${added} creatori noi · ${updated} actualizați · ${skipped} ignorați · ${managerCreated} manageri noi · ${syncedNew} noi + ${syncedUpdated} actualizați în Supabase.`+
+    status.textContent=`Import finalizat: ${added} creatori noi · ${updated} actualizați · ${skipped} ignorați · ${managerCreated} manageri noi · ${syncedNew} noi + ${syncedUpdated} actualizați în Supabase.`+rewardImportSummary+
       (" · "+archived+" ascunși din lista activă.")+
       (warnings.length?" Avertismente: "+warnings.slice(0,5).join(" | ")+(warnings.length>5?" · Vezi raportul complet.":""):"");
     notify("Import Backstage și sincronizare Supabase finalizate.");
