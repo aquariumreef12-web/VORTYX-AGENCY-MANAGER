@@ -5849,7 +5849,7 @@ async function vortyxRefreshContactedRows(){
     for(let i=0;i<active.length;i+=150){
       const ids=active.slice(i,i+150).map(x=>x.id);
       const {data,error}=await window.vortyxSupabase.from(VORTYX_SUPABASE_CONFIG.recruitmentTable)
-        .select("id,stage,contacted_by_id,contacted_by_name,contacted_at").in("id",ids);
+        .select("id,stage,contacted_by_id,contacted_by_name,contacted_at").in("id",ids).not("contacted_at","is",null);
       if(error)throw error;
       const byId=new Map((data||[]).filter(r=>r.contacted_at).map(r=>[String(r.id),r]));
       for(const lead of active.slice(i,i+150)){const row=byId.get(String(lead.id));if(row&&!lead.contactedAt){vortyxApplyContactRow(lead,row);changed=true;}}
