@@ -3595,7 +3595,8 @@ async function vortyxLoadProfile(session){
   if(error){
     console.error("VORTYX profile lookup:",error);
     if(vortyxAuthIsTemporaryError(error)){
-      vortyxSetAuthError("Conexiunea la baza de date este temporar lentă. Sesiunea a fost păstrată. Apasă «Conectare» din nou în câteva secunde.");
+      vortyxShowLogin();
+      vortyxSetAuthError("Conexiunea la baza de date este temporar lentă. Sesiunea a fost păstrată. Reîncearcă în câteva secunde.");
       return;
     }
     vortyxSetAuthError("Nu s-a putut verifica profilul și rolul utilizatorului: "+error.message);
@@ -3618,7 +3619,8 @@ async function vortyxLoadProfile(session){
 
   if(roleError&&vortyxAuthIsTemporaryError(roleError)){
     console.error("VORTYX role lookup temporarily unavailable:",roleError);
-    vortyxSetAuthError("Verificarea rolului durează prea mult. Sesiunea a fost păstrată; încearcă din nou în câteva secunde.");
+    vortyxShowLogin();
+    vortyxSetAuthError("Verificarea rolului durează prea mult. Sesiunea a fost păstrată; reîncearcă în câteva secunde.");
     return;
   }
   if(roleError||!roleRecord){
