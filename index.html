@@ -5085,7 +5085,11 @@ let vortyxCloudStateWriteTimer=null;
 let vortyxSharedModulesRefreshTimer=null;
 let vortyxCreatorActionsRefreshTimer=null;
 const vortyxCampaignBaselines=new Map();
+const vortyxSharedModuleBaselines=new Map();
 const vortyxCopyCampaignItems=items=>JSON.parse(JSON.stringify(Array.isArray(items)?items:[]));
+const vortyxCanonicalJson=value=>value&&typeof value==="object"&&!Array.isArray(value)?Object.fromEntries(Object.keys(value).sort().map(key=>[key,vortyxCanonicalJson(value[key])])):Array.isArray(value)?value.map(vortyxCanonicalJson):value;
+const vortyxSameJson=(a,b)=>JSON.stringify(vortyxCanonicalJson(a))===JSON.stringify(vortyxCanonicalJson(b));
+const vortyxRememberSharedModuleBaseline=keys=>(keys||[]).forEach(key=>vortyxSharedModuleBaselines.set(key,JSON.parse(JSON.stringify(Array.isArray(state[key])?state[key]:[]))));
 function vortyxRememberCampaignBaseline(key,items){vortyxCampaignBaselines.set(key,vortyxCopyCampaignItems(items));}
 let vortyxSuppressCloudStateWrite=false;
 
@@ -5160,6 +5164,7 @@ async function vortyxLoadSharedModulesFromSupabase(){
       .upsert(initialRows,{onConflict:"module_key"});
     if(seedError)throw seedError;
   }
+  vortyxRememberSharedModuleBaseline(VORTYX_SHARED_MODULE_KEYS);
   ["competitions","calendarEvents"].forEach(key=>vortyxRememberCampaignBaseline(key,state[key]));
   localStorage.setItem("vortyx_shared_modules_sync_v1","done");
   renderAll();
@@ -5175,6 +5180,7 @@ async function vortyxLoadCreatorActionsForAgent(){
   const rows=new Map((data||[]).map(row=>[row.module_key,row.payload]));
   ["creatorActions","creatorGoals","creatorOnboarding","calendarEvents","recruitmentTargets","recruitmentAssignments","auditLog"].forEach(key=>state[key]=Array.isArray(rows.get(key))?rows.get(key):[]);
   vortyxRememberCampaignBaseline("calendarEvents",state.calendarEvents);
+  vortyxRememberSharedModuleBaseline(VORTYX_AGENT_SHARED_KEYS);
   vortyxCreatorActionsLoaded=true;
   vortyxBaseSaveState();
   renderAgentHome();
@@ -5201,6 +5207,7 @@ async function vortyxFlushSharedRealtimeRows(pendingRows,agentOnly){
     const next=(Array.isArray(row.payload)?row.payload:[]).filter(item=>item?._vortyxDeleted!==true);
     if(JSON.stringify(state[key]||[])===JSON.stringify(next))continue;
     state[key]=next;changed=true;
+    vortyxSharedModuleBaselines.set(key,JSON.parse(JSON.stringify(next)));
     if(key==="competitions"||key==="calendarEvents")vortyxRememberCampaignBaseline(key,next);
   }
   if(!changed)return;
@@ -5271,14 +5278,16 @@ async function vortyxSaveSharedModulesToSupabase(){
   if((role==="agent"?!vortyxCreatorActionsLoaded:!vortyxSharedModulesLoaded)||!window.vortyxSupabase||!vortyxSession)return;
   await vortyxSaveCampaignModule("calendarEvents");
   if(role!=="agent")await vortyxSaveCampaignModule("competitions");
+  const table=window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE);
   if(role==="agent"){
     if(!vortyxCreatorActionsLoaded)return;
-    const table=window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE);
     const agentKeys=["creatorActions","creatorOnboarding","auditLog"];
-    const current=await table.select("module_key,payload").in("module_key",agentKeys);
+    const changedKeys=agentKeys.filter(key=>!vortyxSameJson(state[key]||[],vortyxSharedModuleBaselines.get(key)||[]));
+    if(!changedKeys.length)return;
+    const current=await table.select("module_key,payload").in("module_key",changedKeys);
     if(current.error)throw current.error;
     const remote=new Map((current.data||[]).map(row=>[row.module_key,row.payload]));
-    const rows=agentKeys.map(module_key=>{
+    const rows=changedKeys.map(module_key=>{
       const merged=new Map();
       const merge=items=>(Array.isArray(items)?items:[]).forEach(item=>{const key=String(item?.id||"");if(!key)return;const old=merged.get(key);if(!old||String(item.updatedAt||"")>=String(old.updatedAt||""))merged.set(key,item);});
       merge(remote.get(module_key));merge(state[module_key]);
@@ -5287,24 +5296,30 @@ async function vortyxSaveSharedModulesToSupabase(){
     });
     const {error}=await table.upsert(rows,{onConflict:"module_key"});
     if(error)throw error;
+    vortyxRememberSharedModuleBaseline(changedKeys);
     vortyxBaseSaveState();
     renderAgentHome();
     return;
   }
-  const actionResult=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
-    .select("payload").eq("module_key","creatorActions").maybeSingle();
-  if(actionResult.error)throw actionResult.error;
-  const mergedActions=new Map();
-  const mergeActions=items=>{(Array.isArray(items)?items:[]).forEach(item=>{const key=String(item?.id||"");if(!key)return;const old=mergedActions.get(key);if(!old||String(item.updatedAt||"")>=String(old.updatedAt||""))mergedActions.set(key,item);});};
-  mergeActions(actionResult.data?.payload);mergeActions(state.creatorActions);
-  state.creatorActions=Array.from(mergedActions.values());
-  const rows=VORTYX_SHARED_MODULE_KEYS.filter(key=>!["competitions","calendarEvents"].includes(key)).map(module_key=>({
+  const sharedKeys=VORTYX_SHARED_MODULE_KEYS.filter(key=>!["competitions","calendarEvents"].includes(key));
+  const changedKeys=sharedKeys.filter(key=>!vortyxSameJson(state[key]||[],vortyxSharedModuleBaselines.get(key)||[]));
+  if(!changedKeys.length)return;
+  let rows=[];
+  if(changedKeys.includes("creatorActions")){
+    const actionResult=await table.select("payload").eq("module_key","creatorActions").maybeSingle();
+    if(actionResult.error)throw actionResult.error;
+    const mergedActions=new Map();
+    const mergeActions=items=>{(Array.isArray(items)?items:[]).forEach(item=>{const key=String(item?.id||"");if(!key)return;const old=mergedActions.get(key);if(!old||String(item.updatedAt||"")>=String(old.updatedAt||""))mergedActions.set(key,item);});};
+    mergeActions(actionResult.data?.payload);mergeActions(state.creatorActions);
+    state.creatorActions=Array.from(mergedActions.values());
+  }
+  rows=changedKeys.map(module_key=>({
     module_key,payload:Array.isArray(state[module_key])?state[module_key]:[],
     updated_by:vortyxSession.user.id,updated_at:new Date().toISOString()
   }));
-  const {error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
-    .upsert(rows,{onConflict:"module_key"});
+  const {error}=await table.upsert(rows,{onConflict:"module_key"});
   if(error)throw error;
+  vortyxRememberSharedModuleBaseline(changedKeys);
 }
 
 const vortyxSharedModulesPendingRows=new Map();
