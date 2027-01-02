@@ -7480,7 +7480,7 @@ async function vxBirthdaySave(creators){
  let busy=false,links={creator:"",partner:""};
  function sessionId(){try{return typeof vortyxSession!=="undefined"?String(vortyxSession?.user?.id||""):"";}catch(_){return "";}}
  function referralCode(){const id=sessionId().replace(/-/g,"").toUpperCase();return id?"VXT"+id.slice(0,10):"";}
- function makeLink(type){const p=new URLSearchParams({type:type,ref:referralCode(),source:"manager",campaign:"VORTYX-2027"});return baseUrl+"?"+p.toString();}
+ function makeLink(type){const p=new URLSearchParams({type:type,ref:referralCode(),utm_source:"manager",utm_campaign:"VORTYX-2027"});return baseUrl+"?"+p.toString();}
  function showLinks(){
   const code=referralCode();
   if(!code){$("vx-acq-creator-link").textContent="Autentifică-te pentru link personal."; $("vx-acq-partner-link").textContent="Autentifică-te pentru link personal.";return;}
