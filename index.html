@@ -5082,6 +5082,8 @@ let vortyxCreatorActionsChannel=null;
 let vortyxSharedModulesLoaded=false;
 let vortyxCreatorActionsLoaded=false;
 let vortyxCloudStateWriteTimer=null;
+let vortyxSharedModulesRefreshTimer=null;
+let vortyxCreatorActionsRefreshTimer=null;
 const vortyxCampaignBaselines=new Map();
 const vortyxCopyCampaignItems=items=>JSON.parse(JSON.stringify(Array.isArray(items)?items:[]));
 function vortyxRememberCampaignBaseline(key,items){vortyxCampaignBaselines.set(key,vortyxCopyCampaignItems(items));}
@@ -5126,7 +5128,8 @@ async function vortyxLoadSharedModulesFromSupabase(){
   const role=String(window.vortyxProfile?.role||window.vortyxProfile?.user_role||"").toLowerCase();
   if(!["admin","administrator","owner","manager"].includes(role))return false;
   const {data,error}=await window.vortyxSupabase.from(VORTYX_SHARED_MODULES_TABLE)
-    .select("module_key,payload,updated_at,updated_by");
+    .select("module_key,payload,updated_at,updated_by")
+    .in("module_key",VORTYX_SHARED_MODULE_KEYS);
   if(error)throw error;
   const rows=new Map((data||[]).map(row=>[row.module_key,row]));
   const initialRows=[];
@@ -5182,8 +5185,14 @@ function vortyxSubscribeCreatorActions(){
   if(!window.vortyxSupabase||!vortyxSession)return;
   if(vortyxCreatorActionsChannel)window.vortyxSupabase.removeChannel(vortyxCreatorActionsChannel).catch(()=>{});
   vortyxCreatorActionsChannel=window.vortyxSupabase.channel("vortyx-creator-actions-live")
-    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},()=>{
-      vortyxLoadCreatorActionsForAgent().catch(error=>console.error("Creator actions refresh:",error));
+    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},payload=>{
+      const key=String(payload?.new?.module_key||payload?.old?.module_key||"");
+      if(!["creatorActions","creatorGoals","creatorOnboarding","calendarEvents","recruitmentTargets","recruitmentAssignments","auditLog"].includes(key))return;
+      clearTimeout(vortyxCreatorActionsRefreshTimer);
+      vortyxCreatorActionsRefreshTimer=setTimeout(()=>{
+        if(document.visibilityState!=="visible")return;
+        vortyxLoadCreatorActionsForAgent().catch(error=>console.error("Creator actions refresh:",error));
+      },650);
     }).subscribe();
 }
 
@@ -5268,8 +5277,14 @@ function vortyxSubscribeSharedModules(){
     vortyxSharedModulesChannel=null;
   }
   vortyxSharedModulesChannel=window.vortyxSupabase.channel("vortyx-agency-shared-modules-live")
-    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},()=>{
-      vortyxLoadSharedModulesFromSupabase().catch(error=>console.error("Shared modules live refresh:",error));
+    .on("postgres_changes",{event:"*",schema:"public",table:VORTYX_SHARED_MODULES_TABLE},payload=>{
+      const key=String(payload?.new?.module_key||payload?.old?.module_key||"");
+      if(!VORTYX_SHARED_MODULE_KEYS.includes(key))return;
+      clearTimeout(vortyxSharedModulesRefreshTimer);
+      vortyxSharedModulesRefreshTimer=setTimeout(()=>{
+        if(document.visibilityState!=="visible")return;
+        vortyxLoadSharedModulesFromSupabase().catch(error=>console.error("Shared modules live refresh:",error));
+      },650);
     }).subscribe();
 }
 
@@ -5827,6 +5842,7 @@ function vortyxApplyContactRow(lead,row){
 let vortyxContactRefreshBusy=false;
 async function vortyxRefreshContactedRows(){
   if(vortyxContactRefreshBusy||!window.vortyxSupabase||!vortyxSession||!Array.isArray(state.recruitment))return;
+  if(!document.getElementById("module-recruitment")?.classList.contains("active"))return;
   vortyxContactRefreshBusy=true;let changed=false;
   try{
     const active=state.recruitment.filter(x=>x.id&&!x.contactedAt);
@@ -5843,8 +5859,14 @@ async function vortyxRefreshContactedRows(){
   finally{vortyxContactRefreshBusy=false;}
 }
 if(typeof window!=="undefined"){
-  setInterval(()=>{if(document.visibilityState==="visible")vortyxRefreshContactedRows();},30000);
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")vortyxRefreshContactedRows();});
+  // Recruitment contact status is refreshed only while its module is open.
+  // A 2-minute interval avoids repeated full lead-list checks in the background.
+  setInterval(()=>{
+    if(document.visibilityState==="visible"&&document.getElementById("module-recruitment")?.classList.contains("active"))vortyxRefreshContactedRows();
+  },120000);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"&&document.getElementById("module-recruitment")?.classList.contains("active"))vortyxRefreshContactedRows();
+  });
 }
 
 function openRecruitmentModal(){
