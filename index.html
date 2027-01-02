@@ -412,6 +412,7 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
   <button class="nav-btn" data-module="recruitment">
     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m3-12v8m-4-4h8"/></svg></span> Recruitment
   </button>
+  <button class="nav-btn" data-module="acquisition"><span class="nav-icon">📈</span> Acquisition Engine</button>
   <button class="nav-btn" data-module="partnerships"><span class="nav-icon">🤝</span> VORTYX Partnerships</button>
   <button class="nav-btn" data-module="creative" data-admin-only><span class="nav-icon">✦</span> VORTYX Creative Studio</button>
   <button class="nav-btn" data-module="matches">
@@ -788,6 +789,49 @@ body{background:radial-gradient(ellipse at 12% 9%,#35214b 0,transparent 38%),rad
         <div class="card" style="margin-top:16px">
           <div class="section-title">Bază de prospectare</div>
           <p class="stat-note">Aici încarci tabelul cu creatorii pe care echipa trebuie să îi contacteze. Lista este separată de creatorii deja afiliați importați din Backstage.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VORTYX ACQUISITION ENGINE: additive module, isolated from existing workflows -->
+    <section class="module" id="module-acquisition">
+      <div class="section">
+        <div class="section-head">
+          <div><div class="section-title">VORTYX ACQUISITION ENGINE</div>
+          <div class="page-sub">Performanța recrutării, recomandări și conversia aplicațiilor publice. Datele Backstage rămân separate de prospecte.</div></div>
+          <button class="btn secondary" id="vx-acq-refresh">Actualizează datele</button>
+        </div>
+        <div class="grid" id="vx-acq-kpis">
+          <div class="card"><div class="stat-label">Aplicații totale</div><div class="stat-value" id="vx-acq-total">—</div><div class="stat-note">Formulare publice primite</div></div>
+          <div class="card"><div class="stat-label">Aplicații în ultimele 30 zile</div><div class="stat-value" id="vx-acq-month">—</div><div class="stat-note">Fereastră mobilă de 30 zile</div></div>
+          <div class="card"><div class="stat-label">Prospecte Recruitment</div><div class="stat-value" id="vx-acq-leads">—</div><div class="stat-note">Nu sunt considerați creatori afiliați</div></div>
+          <div class="card"><div class="stat-label">Creatori Backstage</div><div class="stat-value" id="vx-acq-creators">—</div><div class="stat-note">Registru separat de agenție</div></div>
+        </div>
+        <div class="two-col" style="margin-top:15px">
+          <div class="section" style="margin:0">
+            <div class="section-title">Surse și campanii</div>
+            <div class="stat-note">Distribuție pe baza ultimelor 500 de aplicații disponibile.</div>
+            <div id="vx-acq-sources" class="empty">Se încarcă…</div>
+          </div>
+          <div class="section" style="margin:0">
+            <div class="section-title">Tipuri de solicitări</div>
+            <div class="stat-note">Creator, manager/partener și alte tipuri înregistrate.</div>
+            <div id="vx-acq-types" class="empty">Se încarcă…</div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-head"><div><div class="section-title">Linkuri individuale de recomandare</div>
+          <div class="stat-note">Codurile sunt generate din ID-ul contului autentificat; aplicațiile păstrează ref, source și campaign.</div></div></div>
+          <div id="vx-acq-links" class="two-col">
+            <div class="card"><div class="stat-note">Link Creator</div><div class="stat-value" style="font-size:13px" id="vx-acq-creator-link">Se pregătește…</div><button class="btn secondary" id="vx-acq-copy-creator">Copiază link Creator</button></div>
+            <div class="card"><div class="stat-note">Link Partner / Manager</div><div class="stat-value" style="font-size:13px" id="vx-acq-partner-link">Se pregătește…</div><button class="btn secondary" id="vx-acq-copy-partner">Copiază link Partner</button></div>
+          </div>
+          <div class="stat-note" style="margin-top:10px">Folosește linkurile în TikTok, bio, mesaje și Telegram. Codul este atribuit aplicației, nu acordă automat acces sau statut de creator.</div>
+        </div>
+        <div class="section">
+          <div class="section-title">Pipeline și următorii pași</div>
+          <div class="stat-note">Pentru contactare și schimbarea etapelor folosește în continuare modulul Recruitment. Acceptarea în agenție se confirmă numai prin fluxul Backstage.</div>
+          <div id="vx-acq-pipeline" class="empty">Se încarcă…</div>
         </div>
       </div>
     </section>
@@ -7423,4 +7467,83 @@ async function vxBirthdaySave(creators){
  document.addEventListener("DOMContentLoaded",()=>{if(isAdmin())setTimeout(()=>load().catch(e=>console.error("VORTYX regulations:",e)),1400);});
 })();
 
+</script>
+
+<script id="vx-acquisition-engine">
+(function(){
+ "use strict";
+ const module=document.getElementById("module-acquisition");
+ if(!module)return;
+ const $=id=>document.getElementById(id);
+ const esc=v=>typeof escapeHTML==="function"?escapeHTML(String(v??"")):String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+ const baseUrl="https://aquariumreef12-web.github.io/vortyx-international1/";
+ let busy=false,links={creator:"",partner:""};
+ function sessionId(){try{return typeof vortyxSession!=="undefined"?String(vortyxSession?.user?.id||""):"";}catch(_){return "";}}
+ function referralCode(){const id=sessionId().replace(/-/g,"").toUpperCase();return id?"VXT"+id.slice(0,10):"";}
+ function makeLink(type){const p=new URLSearchParams({type:type,ref:referralCode(),source:"manager",campaign:"VORTYX-2027"});return baseUrl+"?"+p.toString();}
+ function showLinks(){
+  const code=referralCode();
+  if(!code){$("vx-acq-creator-link").textContent="Autentifică-te pentru link personal."; $("vx-acq-partner-link").textContent="Autentifică-te pentru link personal.";return;}
+  links.creator=makeLink("creator");links.partner=makeLink("manager");
+  $("vx-acq-creator-link").textContent=links.creator;$("vx-acq-partner-link").textContent=links.partner;
+ }
+ async function copy(value){
+  if(!value){notify("Linkul personal apare după autentificare.");return;}
+  try{await navigator.clipboard.writeText(value);notify("Link copiat.");}
+  catch(_){const t=document.createElement("textarea");t.value=value;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy");notify("Link copiat.");}catch(e){notify("Copiază manual linkul afișat.");}t.remove();}
+ }
+ function counts(rows,key){
+  const m=new Map();rows.forEach(r=>{const k=String(r?.[key]||"direct").trim()||"direct";m.set(k,(m.get(k)||0)+1);});
+  return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
+ }
+ function listHtml(items){
+  if(!items.length)return '<div class="empty">Nu există date încă.</div>';
+  const max=Math.max(1,...items.map(x=>x[1]));
+  return items.map(([name,n])=>'<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><strong>'+esc(name)+'</strong><span>'+n+'</span></div><div class="progress" style="margin-top:6px"><span style="width:'+Math.round(n/max*100)+'%"></span></div></div>').join("");
+ }
+ function renderPipeline(){
+  let leads=[];try{leads=typeof state!=="undefined"&&Array.isArray(state.recruitment)?state.recruitment:[];}catch(_){}
+  const stages=["Nou","Contactat","În discuție","Înscris","Refuzat"];
+  const normalized=s=>String(s||"Nou").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  $("vx-acq-leads").textContent=String(leads.length);
+  const items=stages.map(stage=>{const key=normalized(stage);return [stage,leads.filter(x=>normalized(x.stage)===key||(!x.stage&&stage==="Nou")).length];});
+  $("vx-acq-pipeline").innerHTML=items.map(([name,n])=>'<span class="tag" style="margin:4px 6px 4px 0">'+esc(name)+': '+n+'</span>').join("");
+  let creators=0;try{creators=typeof state!=="undefined"&&Array.isArray(state.creators)?state.creators.length:0;}catch(_){}
+  $("vx-acq-creators").textContent=String(creators);
+ }
+ async function load(){
+  if(busy)return;busy=true;
+  const refresh=$("vx-acq-refresh");if(refresh){refresh.disabled=true;refresh.textContent="Se actualizează…";}
+  try{
+   if(!window.vortyxSupabase||!sessionId())throw new Error("Autentifică-te pentru a vedea statisticile.");
+   const db=window.vortyxSupabase;
+   const now=new Date(),since=new Date(now.getTime()-30*86400000).toISOString();
+   const [totalRes,monthRes,recentRes]=await Promise.all([
+    db.from("applications").select("id",{count:"exact",head:true}),
+    db.from("applications").select("id",{count:"exact",head:true}).gte("created_at",since),
+    db.from("applications").select("application_type,status,created_at,country_code,referral_code,referral_source,campaign_tag").order("created_at",{ascending:false}).limit(500)
+   ]);
+   if(totalRes.error)throw totalRes.error;if(monthRes.error)throw monthRes.error;if(recentRes.error)throw recentRes.error;
+   const rows=Array.isArray(recentRes.data)?recentRes.data:[];
+   $("vx-acq-total").textContent=String(totalRes.count??0);
+   $("vx-acq-month").textContent=String(monthRes.count??0);
+   $("vx-acq-sources").innerHTML=listHtml(counts(rows,"referral_source"));
+   $("vx-acq-types").innerHTML=listHtml(counts(rows,"application_type"));
+   renderPipeline();showLinks();
+   $("vx-acq-sources").insertAdjacentHTML("beforeend",'<div class="stat-note" style="margin-top:10px">Campanii: '+esc(counts(rows,"campaign_tag").map(x=>x[0]+ " ("+x[1]+")").join(" · ")||"Nicio campanie înregistrată")+'</div>');
+  }catch(error){
+   ["vx-acq-total","vx-acq-month"].forEach(id=>$(id).textContent="—");
+   $("vx-acq-sources").textContent="Statisticile nu au putut fi încărcate: "+(error.message||"eroare");
+   $("vx-acq-types").textContent="Verifică permisiunile de citire pentru applications.";
+   renderPipeline();showLinks();
+  }finally{busy=false;if(refresh){refresh.disabled=false;refresh.textContent="Actualizează datele";}}
+ }
+ $("vx-acq-refresh")?.addEventListener("click",load);
+ $("vx-acq-copy-creator")?.addEventListener("click",()=>copy(links.creator));
+ $("vx-acq-copy-partner")?.addEventListener("click",()=>copy(links.partner));
+ const observer=new MutationObserver(()=>{if(module.classList.contains("active")){showLinks();load();}});
+ observer.observe(module,{attributes:true,attributeFilter:["class"]});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&module.classList.contains("active"))load();});
+ document.addEventListener("DOMContentLoaded",()=>{showLinks();});
+})();
 </script>
