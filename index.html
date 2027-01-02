@@ -1835,7 +1835,7 @@ function vxLrIsEligible(c){
  const m=c?.import_metadata||{};
  const tid=String(m.tiktokCreatorId||"").trim();
  return String(m.vortyx_source||"").toLowerCase()==="backstage" && Boolean(m.lastBackstageImport) &&
-  m.backstage_present!==false && /^\\d{10,25}$/.test(tid) && c?.is_archived!==true &&
+  m.backstage_present!==false && /^\d{10,25}$/.test(tid) && c?.is_archived!==true &&
   (c?.backstagePresent??m.backstage_present)!==false;
 }
 function vxLrCreators(){
